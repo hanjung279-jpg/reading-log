@@ -393,7 +393,8 @@ function updateDay(date, fn) {
   if (!d) { d = blankDay(date); days.push(d); }
   fn(d); saveDays(days);
 }
-const profile = () => ({ name:'위지훈', grade:'초3', ...read(KEY_PROFILE, {}) });
+const profile = () => ({ name:'우리 아이', grade:'', ...read(KEY_PROFILE, {}) });
+const brandText = p => (p.grade ? p.name + ' · ' + p.grade : p.name);
 
 /* ---------- 기간 집계 ---------- */
 function range(period, anchor) {
@@ -1058,7 +1059,7 @@ function render() {
   renderNav();
   restoreExtraInputs();
   mountSaveIndicator();
-  $('brand').textContent = profile().name + ' · ' + profile().grade;
+  $('brand').textContent = brandText(profile());
   mountCovers($('app'));
   
   $('sectorBar').innerHTML = ['home', 'books'].includes(state.page) ? '' : CATS.map(c => `<button class="sector" data-act="registerCategory" data-arg="${c.key}">${menuIconHtml(c.key,c.label)}</button>`).join('') + `<button class="sector wide" data-act="go" data-arg="stats">${menuIconHtml('stats','독서통계')}</button>`;
@@ -2204,7 +2205,7 @@ document.addEventListener('input', e => {
   if(t.dataset.benchmark){const refs=read('readingBenchmarks',{}),k=t.dataset.benchKey;refs[k]??={};refs[k][t.dataset.benchmark]=t.value;write('readingBenchmarks',refs);}
   else if (t.dataset.navlabel !== undefined) { /* 수정 버튼에서 확인 후 반영 */ }
   else if (t.dataset.navicon !== undefined) { /* 수정 버튼에서 확인 후 반영 */ }
-  else if (t.dataset.profile) { const p = profile(); p[t.dataset.profile] = t.value; write(KEY_PROFILE, p); $('brand').textContent = p.name + ' · ' + p.grade; }
+  else if (t.dataset.profile) { const p = profile(); p[t.dataset.profile] = t.value; write(KEY_PROFILE, p); $('brand').textContent = brandText(p); }
   else if (t.dataset.nlkey !== undefined) write(KEY_NL, t.value.trim());
   else if (t.dataset.time) {
     const cat = t.dataset.cat, k = t.dataset.time;
@@ -2275,7 +2276,7 @@ document.addEventListener('change', async e => {
   else if (t.dataset.navfile && t.files[0]) { const url = await toDataUrl(t.files[0], 96); if(confirm('이 사진으로 하단 메뉴를 수정할까요?')){setNav(t.dataset.navfile, 'icon', url); render(); toast('하단 메뉴 사진을 바꿨습니다');} }
   else if (t.dataset.iconFile && t.files[0]) { const url = await toDataUrl(t.files[0],256); saveSharedIcon(t.dataset.iconFile,url); }
   else if (t.dataset.nlkey !== undefined) { write(KEY_NL, t.value.trim()); toast('인증키를 저장했습니다'); }
-  else if (t.dataset.profile) { const p = profile(); p[t.dataset.profile] = t.value; write(KEY_PROFILE, p); $('brand').textContent = p.name + ' · ' + p.grade; }
+  else if (t.dataset.profile) { const p = profile(); p[t.dataset.profile] = t.value; write(KEY_PROFILE, p); $('brand').textContent = brandText(p); }
   if (state.editId && t.closest && t.closest('#editSheet')) autoSaveEdit();
 });
 /* 오류가 난 표지는 ISBN 기반의 다음 출처로 넘어갑니다. */
