@@ -676,6 +676,7 @@ function printSelectedBooks() {
   let area = $('printArea');
   if (!area) { area = document.createElement('div'); area.id = 'printArea'; document.body.appendChild(area); }
   area.innerHTML = `<h2>읽은 책 목록 (${list.length}권)</h2><table><thead><tr><th>번호</th><th>도서명</th><th>저자</th><th>분류</th><th>날짜</th><th>쪽수</th><th>AR</th></tr></thead><tbody>${list.map((b, i) => `<tr><td>${i + 1}</td><td>${esc(b.title)}</td><td>${esc(b.author || '')}</td><td>${esc(catOf(b.cat)?.label || b.cat)}</td><td>${esc(b.date || '')}</td><td>${esc(String(b.pages || ''))}</td><td>${esc(String(b.ar || ''))}</td></tr>`).join('')}</tbody></table>`;
+  if (window.AndroidBridge) { toast('인쇄는 앱에서 지원하지 않습니다. 읽은 책 목록은 엑셀 저장으로 받을 수 있어요.'); return; }
   window.print();
 }
 function viewBooks() {
@@ -2097,7 +2098,7 @@ const acts = {
   disconnectFolder: () => disconnectBackupFolder(),
   backup: () => downloadBackup(),
   mergeFallbackDownload:()=>{if(state.mergeFallback)downloadJsonText(state.mergeFallback,'독서기록_병합결과_'+todayStr()+'.json');},
-  beforeMergeBackup:()=>{const raw=beforeMergeMemory||userStorage.getItem('readingBeforeMerge');if(!raw){toast('아직 백업을 합친 적이 없습니다.');return;}const u=URL.createObjectURL(new Blob([raw],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='독서기록_합치기전.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);},
+  beforeMergeBackup:()=>{const raw=beforeMergeMemory||userStorage.getItem('readingBeforeMerge');if(!raw){toast('아직 백업을 합친 적이 없습니다.');return;}downloadJsonText(raw,'독서기록_합치기전.json');},
   restore: () => $('restoreFile').click(),
   editBook: id => openEdit(id),
   editSave: () => saveEdit(),
