@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 책 본문 -->
+    <path
+        android:fillColor="#FFFBFaf1"
+        android:pathData="M32,34 h44 a9,9 0 0 1 9,9 v32 a9,9 0 0 1 -9,9 h-44 a9,9 0 0 1 -9,-9 v-32 a9,9 0 0 1 9,-9 z" />
+    <!-- 책등 -->
+    <path
+        android:fillColor="#FF4A8132"
+        android:pathData="M23,34 h10 v50 h-10 a9,9 0 0 1 -9,-9 v-32 a9,9 0 0 1 9,-9 z" />
+    <!-- 페이지 선 -->
+    <path
+        android:fillColor="#FFD7E7C9"
+        android:pathData="M42,47 h32 v4.5 h-32 z" />
+    <path
+        android:fillColor="#FFD7E7C9"
+        android:pathData="M42,58 h26 v4.5 h-26 z" />
+    <path
+        android:fillColor="#FFD7E7C9"
+        android:pathData="M42,69 h30 v4.5 h-30 z" />
+    <!-- 책갈피 -->
+    <path
+        android:fillColor="#FFFFD75E"
+        android:pathData="M66,34 h11 v20 l-5.5,-6 -5.5,6 z" />
+</vector>
