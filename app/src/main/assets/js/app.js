@@ -1599,8 +1599,15 @@ let beforeMergeMemory=null;
 function downloadJsonText(raw,name){return saveTextFile(name,'application/json',raw);}
 async function restoreBackup(file){
  if(!file)return;
+ let raw=null;
+ try{raw=await readFileText(file);}catch(e){alert('가져오기를 완료하지 못했습니다. '+(e.message||'백업 파일을 확인해 주세요.'));}
+ if(raw!==null)await importBackupText(raw);
+ if($('restoreFile'))$('restoreFile').value='';
+}
+/* 내 파일 → 공유/열기로 들어온 백업도 #restoreFile 과 똑같은 병합 경로를 씁니다. */
+async function importBackupText(rawText){
  try{
-  const incoming=JSON.parse(await readFileText(file));
+  const incoming=JSON.parse(rawText);
   const current=backupSnapshot(),result=mergeBackupData(current,incoming),n=result.stats;
   if(!confirm('현재 사용자 '+profile().name+'의 기록에 백업을 합칠까요?\n\n새 책 기록 '+n.added+'건\n정보 업데이트 '+n.updated+'건\n중복 통합 '+n.duplicates+'건\n\n같은 분류·날짜의 ISBN(없으면 제목·저자)이 같은 기록을 합칩니다. 다른 날짜의 재독은 유지합니다. 같은 날짜의 시간은 더 큰 값을 유지합니다. 같은 책의 입력된 정보는 가져온 파일을 우선합니다. 기존 설정은 유지합니다.'))return;
   if(pendingWrites.size)throw Error('저장하지 못한 입력이 있습니다. 저장 문제를 해결한 뒤 다시 가져와 주세요.');
@@ -1622,7 +1629,6 @@ async function restoreBackup(file){
   }
   state.mergeFallback=null;rebuildCats();notifySaved();state.mergeReport='가져오기 완료 · 추가 '+n.added+'건 · 업데이트 '+n.updated+'건 · 중복 통합 '+n.duplicates+'건';render();alert(state.mergeReport);
  }catch(e){alert('가져오기를 완료하지 못했습니다. '+(e.message||'백업 파일을 확인해 주세요.'));}
- finally{if($('restoreFile'))$('restoreFile').value='';}
 }
 
 /* ---------- 토스트 ---------- */
@@ -2427,4 +2433,4 @@ window.addEventListener('beforeunload',e=>{
 setInterval(()=>{if(pendingWrites.size)retryPendingWrites();if(shelfPending!==undefined&&!shelfWorker)flushShelfWrites().then(()=>notifySaved()).catch(()=>{});},3000);
 
 const storageLoading=document.createElement('div');storageLoading.style='position:fixed;inset:0;z-index:99999;background:white;display:grid;place-items:center';storageLoading.textContent='책장 저장소를 확인하고 있습니다…';document.body.append(storageLoading);
-initializeShelfDb().then(()=>{rebuildCats();applyDisplay();render();restoreBackupFolder();storageLoading.remove();if(!shelfDb)showSaveStatus('대용량 책장 저장소 사용 불가 · 기존 기록을 백업해 주세요.');});
+initializeShelfDb().then(()=>{rebuildCats();applyDisplay();render();restoreBackupFolder();storageLoading.remove();if(!shelfDb)showSaveStatus('대용량 책장 저장소 사용 불가 · 기존 기록을 백업해 주세요.');try{if(typeof window.__checkPendingImport==='function')window.__checkPendingImport();}catch(e){}});

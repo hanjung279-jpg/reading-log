@@ -74,4 +74,38 @@
     } catch (e) { /* noop */ }
     return false;
   };
+
+  /* 5. 내 파일 → 공유/열기로 들어온 백업 파일 가져오기
+   *  - MainActivity 가 파일을 다 읽으면 window.__checkPendingImport() 를 부릅니다.
+   *  - 콜드 스타트에서는 app.js 가 부팅을 마칠 때 직접 부릅니다(그때까지 기다립니다).
+   *  - 가져오기는 파일 선택(#restoreFile)과 같은 importBackupText 를 씁니다. */
+  var queuedImport = null;
+  var importWaits = 0;
+  function runPendingImport(raw) {
+    if (typeof global.importBackupText !== 'function') {
+      // app.js 가 아직 준비 전이면 잠시 뒤에 다시 시도합니다(최대 12초).
+      queuedImport = raw;
+      if (importWaits < 40) {
+        importWaits += 1;
+        setTimeout(function () { if (queuedImport !== null) global.__checkPendingImport(); }, 300);
+      }
+      return;
+    }
+    queuedImport = null;
+    importWaits = 0;
+    try {
+      var pending = global.importBackupText(raw);
+      if (pending && typeof pending.then === 'function') pending.catch(function () {});
+    } catch (e) { /* importBackupText 가 직접 알립니다 */ }
+  }
+  global.__checkPendingImport = function () {
+    var raw = null;
+    try {
+      raw = typeof bridge.consumePendingImportJson === 'function' ? bridge.consumePendingImportJson() : null;
+    } catch (e) { raw = null; }
+    if (typeof raw === 'string' && raw.length) queuedImport = raw;
+    if (queuedImport === null) return false;
+    runPendingImport(queuedImport);
+    return true;
+  };
 })(typeof window !== 'undefined' ? window : this);
