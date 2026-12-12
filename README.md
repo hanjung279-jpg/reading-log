@@ -1,166 +1,148 @@
 # 독서 기록장 (Reading Log) · 안드로이드 앱
 
-아이의 **영어도서 · 한글도서 · 영어듣기 · 영어 흘려듣기** 기록을 날짜별로 남기고,
-통계·달력·일기로 확인하는 안드로이드 앱입니다.
-카메라로 책의 **ISBN 바코드를 스캔**하면 도서 정보를 자동으로 채워 줍니다.
+아이의 **영어책 · 한글책 · 집중듣기 · 흘려듣기** 기록을 날짜별로 남기고, 표지·단계·통계로 확인하는 안드로이드 앱입니다.
+화면은 사용자가 만든 독서기록장 HTML(공통메뉴 · 사진이모티콘)을 그대로 앱에 넣었습니다.
+책 뒤의 **ISBN 바코드를 카메라로 비추면** 바로 인식해 도서 정보를 검색합니다.
 
-앱 화면은 `app/src/main/assets/` 안의 웹 자산(HTML/CSS/JS)으로 만들고,
-안드로이드의 `WebViewAssetLoader`가 이를 **`https://appassets.androidplatform.net/assets/`** 주소로 제공합니다.
-덕분에 일반 HTTPS 사이트와 똑같이 `localStorage`, 후면 카메라(`getUserMedia`), 녹음(`MediaRecorder`),
-진동, 외부 도서 API 호출이 모두 동작합니다.
+앱 화면은 `app/src/main/assets/` 안의 웹 자산(HTML/CSS/JS)이고,
+안드로이드의 `WebViewAssetLoader`가 **`https://appassets.androidplatform.net/assets/`** 주소로 제공합니다.
+덕분에 일반 HTTPS 사이트처럼 `localStorage`·IndexedDB, 후면 카메라(`getUserMedia`), 진동, 도서 API 호출이 동작합니다.
 
 ---
 
-## 1. 주요 기능
+## 1. 화면
 
 | 화면 | 내용 |
 | --- | --- |
-| **홈** | `OO의 독서 기록` 제목, 나무늘보 마스코트, 4개 분류 카드(영어도서·한글도서·영어듣기·영어 흘려듣기) + 직접 추가한 분류, 달력·일기·바코드 바로가기, 최근 기록 |
-| **도서 검색** | 제목·저자·ISBN 검색, ISBN 바코드 스캔, 전체/영어도서/한글도서 필터 |
-| **기록 추가** | 도서 선택, 읽은 날짜, 읽은 분량(전체/일부), 읽은 시간(± 버튼), 일기 메모, 사진 첨부, 음성 메모, 잠수네 JK / 영어 J 단계 추천 |
-| **통계** | 주간·월간·연간 탭, 기간 이동, 총 권수, 일평균 독서 시간·독서량, 일별 막대 그래프, 분류별 권수, 지난 기간 대비 증감 |
-| **달력** | 월 단위 달력에 기록이 있는 날을 초록 원으로 표시, 날짜를 누르면 그날 기록 표시 |
-| **기록 전체** | 날짜별 그룹(최신순), 분류 필터, 항목을 누르면 상세·수정·삭제 |
-| **일기·메모** | 날짜별 메모를 종이 질감 카드로 표시 |
-| **마이** | 프로필 추가·전환·이름 변경, 국립중앙도서관 인증키 저장·연결 확인·삭제, JSON 백업 내보내기/가져오기, CSV 가져오기, 분류 추가, 단계 분류 기준 안내 |
+| **홈** | 월 달력(기록한 날 노란 동그라미) + 선택한 날의 분류별 요약, 표지 5개씩 보기/목록 보기, 공부 기록 |
+| **책 등록** | 제목·ISBN 검색(구글 북스·Open Library·국립중앙도서관), 카메라 바코드, 표지 사진, 단계·AR 추천 |
+| **매일** | 날짜별 분류 기록, 시간 입력, 그날 읽은 책 표지, 분류별 사진 기록, 공부 기록 |
+| **읽은 책** | 전체/분류 필터, J단계 필터, 정렬·페이지, 검색(바코드 사진 포함), 수정·삭제, 선택 인쇄, 책장으로 보내기 |
+| **책장** | 앞으로 읽을 책장(영어/한글), 표지 자동 찾기, 엑셀 가져오기·내보내기, 중복 정리 |
+| **독서통계** | 주간·월간·연간, 일평균 시간·권수, 막대 그래프, 한글 JK단계·영어 J/AR별 표, 책 종류별 분포, 학년 비교 |
+| **마이** | 사용자(아이) 추가·전환, 이름·학년, 저장·백업, 엑셀·CSV 가져오기, 하단 메뉴, 글씨체·크기·배경색, 메뉴 사진 |
 
-### 도서 정보 자동 채우기 순서
-1. **국립중앙도서관 ISBN 서지정보** (`https://www.nl.go.kr/seoji/SearchApi.do`, 인증키 필요) — 한글 검색어일 때 우선
-2. **구글 북스 API** (키 없이 호출)
-3. **Open Library** (키 없이 호출, 쪽수 보충용)
+## 2. ISBN 바코드 인식
 
-쪽수가 0이면 ISBN으로 구글 북스 `pageCount` → Open Library `number_of_pages` 순서로 보충합니다.
-표지·저자·출판사·ISBN은 **비어 있는 값만** 채우고 기존 값을 덮어쓰지 않습니다.
-모든 요청은 `AbortController`로 10초 제한이 걸려 있고, CORS가 막히면 안드로이드 네이티브 브리지(`AndroidBridge.httpGet`)로 자동 재시도합니다.
+- **실시간 카메라**: WebView에서 `navigator.mediaDevices.getUserMedia`로 후면 카메라를 직접 열고,
+  화면 가운데 띠를 150ms 간격으로 읽습니다. 해석은 기기에 `BarcodeDetector`가 있으면 그것을,
+  없으면 앱에 포함된 **ZXing**(EAN-13)을 씁니다.
+  - 연속 자동 초점은 `getCapabilities().focusMode`에 `continuous`가 있을 때만 적용합니다
+    (지원하지 않는 기기에서 `OverconstrainedError`로 카메라가 열리지 않던 문제를 피합니다).
+  - 카메라가 열리지 않으면 기기에서 실제로 난 오류 이름을 화면에 작게 보여 주고,
+    **사진으로 인식** 또는 **ISBN 직접 입력**으로 넘어갈 수 있습니다.
+  - 플래시(토치) 지원 여부를 확인해 지원 기기에서만 켭니다. 전면/후면 전환 버튼이 있습니다.
+- **사진 인식**: 찍거나 고른 사진을 4방향으로 돌려 ZXing으로 읽습니다(바코드가 작아도 인식).
+- ISBN 978·979 접두사 + 체크섬 검증, ISBN-10 → ISBN-13 변환, 성공 시 진동.
 
-### ISBN 바코드 인식
-- **실시간**: `html5-qrcode` — 후면 카메라, 연속 자동 초점(지원 기기), 플래시 토글(지원 기기), EAN-13 가로형 스캔 영역, 10fps
-- **사진 보조 인식**: `ZXing-WASM` — 사진을 3개 영역으로 나누고 가로 1,500px로 확대·재표본화한 뒤 `tryHarder` / `tryRotate` / `tryInvert` 옵션으로 검사
-- ISBN 978·979 접두사 + 체크섬 검증, ISBN-10 → ISBN-13 자동 변환, 인식 성공 시 진동·중복 방지·카메라 자동 종료, 인식된 ISBN으로 도서 정보 자동 검색
-- 라이브러리와 WASM 파일은 `assets/vendor/`에 **앱 내부에 포함**되어 있어 외부 CDN 없이 동작합니다.
+## 3. 백업 · 가져오기
 
-### 단계 추천 규칙
-- **한글책(잠수네 JK1~JK10)**: ① 제목 키워드 → ② 쪽수 구간(20·44·72·120·160·220·300·360·450쪽) → ③ 제목만 있으면 JK3 → ④ 둘 다 없으면 추천하지 않음
-- **영어책(J1~J10)**: ① 제목 키워드 → ② AR 지수 구간 → ③ 쪽수 구간 → ④ 제목만 있으면 J3
-- 화면에는 `✨ 추천 단계: JK3 (분량(60쪽) 기준 본격 그림책 추천)` 형태로 근거와 함께 표시되고, **[적용]** 버튼 한 번으로 반영됩니다. 직접 선택으로 언제든 바꿀 수 있습니다.
+- **백업 저장 / 가져오기**: 마이 → 저장·백업. JSON 파일은 `다운로드/ReadingLog/` 폴더에 저장됩니다
+  (Android 10 미만은 `Android/data/com.readinglog.app/files/Download/ReadingLog`).
+- **가져오기는 두 형식을 모두 읽습니다**
+  - 이 앱(독서기록장 HTML)의 백업: `books` · `days` · `shelf`
+  - 이전 APK(reading-log 1.0.0)의 백업: `data.records`
+  같은 분류·날짜의 ISBN(없으면 제목·저자)이 같은 기록은 합치고, 다른 날짜의 재독은 따로 남깁니다.
+- 이전 APK로 기기에 입력해 둔 기록은 **첫 실행 때 자동으로 새 형식으로 옮겨집니다**(`js/migrate.js`).
+- **엑셀·CSV 가져오기**: SheetJS가 앱에 포함되어 있어 인터넷 없이도 .xlsx/.xls/.csv를 읽습니다.
+  제목 열을 자동으로 찾고, 열 이름이 다르면 열을 직접 연결하는 화면이 뜹니다.
+- **파일 선택**: `.json`·`.xlsx`·`.csv`를 고를 때는 파일 선택기를 `*/*`로 열어,
+  안드로이드가 `.json`을 회색으로 막거나 목록에서 감추는 문제를 피합니다.
 
----
+## 4. 빌드 방법
 
-## 2. 빌드 방법
+### 방법 A. Android Studio
+1. **Android Studio**에서 이 폴더를 엽니다.
+2. Gradle 동기화가 끝나면 **Build → Build App Bundle(s) / APK(s) → Build APK(s)**.
+3. 결과: `app/build/outputs/apk/debug/app-debug.apk`
 
-### 방법 A. Android Studio (권장)
-1. **Android Studio** (Ladybug 이상) 실행 → `Open` → 이 `reading-log-android` 폴더 선택
-2. 처음 열면 Gradle 동기화가 자동으로 진행됩니다 (인터넷 필요, 5~10분)
-3. 상단 메뉴 **Build → Build App Bundle(s) / APK(s) → Build APK(s)**
-4. 완성된 파일: `app/build/outputs/apk/debug/app-debug.apk`
-   - 메뉴의 **Run ▶** 으로 USB 연결된 휴대폰에 바로 설치할 수도 있습니다.
-
-> 필요 환경: JDK 17 (Android Studio에 포함), Android SDK Platform 34, Build-Tools 34
+> 필요 환경: JDK 17, Android SDK Platform 34, Build-Tools 34
 
 ### 방법 B. GitHub Actions (안드로이드 스튜디오 없이)
-1. GitHub에 새 저장소를 만들고 이 프로젝트를 그대로 올립니다 (`.github/workflows/build-apk.yml` 포함).
-2. 저장소 **Actions** 탭 → **Build debug APK** → **Run workflow**
-3. 2~4분 뒤 실행 결과 페이지 아래 **Artifacts** 에서 `reading-log-debug-apk.zip` 다운로드 → 압축을 풀면 `app-debug.apk`
-
-> 워크플로는 `./gradlew assembleDebug` 로 빌드하며, 서명되지 않은 **debug APK**를 만듭니다.
-> 개인 휴대폰 설치용으로는 debug APK로 충분합니다. 플레이스토어 배포용은 별도 서명(release keystore)이 필요합니다.
+1. 저장소 **Actions** 탭 → **Build debug APK** → **Run workflow** (또는 main에 push).
+2. 1~2분 뒤 실행 결과 아래 **Artifacts** 에서 `reading-log-debug-apk.zip` 다운로드 → 압축을 풀면 `app-debug.apk`.
 
 ### 방법 C. 명령줄
 ```bash
-cd reading-log-android
 ./gradlew assembleDebug
 # 결과: app/build/outputs/apk/debug/app-debug.apk
 ```
 
 ---
 
-## 3. 휴대폰에 설치하기
-1. 위에서 만든 `app-debug.apk`를 카카오톡·메일·USB 등으로 휴대폰에 옮깁니다.
+## 5. 휴대폰에 설치하기
+1. `app-debug.apk`를 카카오톡·메일·USB 등으로 휴대폰에 옮깁니다.
 2. 파일을 열면 “출처를 알 수 없는 앱 설치” 안내가 나옵니다 → **설정 → 허용** 후 설치.
-3. 처음 실행하면 **카메라**와 **마이크** 권한을 요청합니다. 바코드 스캔·음성 메모를 쓰려면 허용해 주세요.
+3. 처음 바코드 버튼을 누르면 **카메라** 권한을 요청합니다. 허용해야 카메라가 열립니다.
    (거부해도 기록 작성·통계·달력 등 나머지 기능은 모두 사용할 수 있습니다.)
 
 ---
 
-## 4. 사용 팁
-- **프로필**: 마이 → 프로필 추가/전환. 아이별로 기록·메모·분류가 완전히 분리 저장됩니다.
-- **국립중앙도서관 인증키**: [서지정보 유통지원시스템](https://www.nl.go.kr/seoji/)에서 발급 → 마이 → 인증키 입력 → **저장** → **연결 확인**.
-  인증키가 없어도 구글 북스로 검색되지만, 한글 도서 검색 정확도는 인증키가 있을 때 훨씬 좋습니다.
-- **백업**: 마이 → **JSON 내보내기**. 안드로이드에서는 `다운로드/ReadingLog/` 폴더에 파일이 저장됩니다.
-  휴대폰을 바꾸기 전에 꼭 백업하고, 새 기기에서 **JSON 가져오기**로 복원하세요.
-- **CSV 가져오기**: 엑셀에서 `날짜,분류,제목,저자,ISBN,시간,쪽수,메모` 순서로 저장한 CSV를 그대로 가져올 수 있습니다(한글 Excel의 EUC-KR 저장도 지원).
-- **사진·녹음**: 사진은 자동으로 압축(최대 1280px, JPEG)되고 최대 3장까지, 녹음은 최대 60초까지 첨부됩니다.
-
----
-
-## 5. 데이터 저장 위치와 주의사항
-- 모든 기록은 **기기(앱) 내부의 localStorage**에만 저장됩니다. 서버로 전송되지 않습니다.
+## 6. 데이터 저장 위치와 주의사항
+- 모든 기록은 **기기(앱) 내부의 localStorage·IndexedDB**에만 저장됩니다. 서버로 보내지 않습니다.
+- 책장처럼 큰 목록은 IndexedDB(`reading-large-bookshelves-v1`)에 저장합니다.
 - 앱을 삭제하거나 “데이터 삭제”를 하면 기록도 함께 사라집니다. **JSON 백업**을 주기적으로 받아 두세요.
-- 사진·음성 메모를 많이 넣으면 저장 공간(약 5~10MB)이 부족해질 수 있습니다.
-  저장에 실패하면 토스트로 알려 주며, 이때는 사진을 줄이거나 백업 후 정리해 주세요.
+- 사진을 많이 넣으면 저장 공간이 부족해질 수 있습니다. 저장에 실패하면 화면에 알려 줍니다.
 
 ---
 
-## 6. 프로젝트 구조
+## 7. 프로젝트 구조
 ```
 reading-log-android/
 ├── settings.gradle.kts / build.gradle.kts / gradle.properties
-├── gradlew, gradlew.bat, gradle/wrapper/          # Gradle 8.7 래퍼
+├── gradlew, gradlew.bat, gradle/wrapper/
 ├── .github/workflows/build-apk.yml                # GitHub Actions APK 빌드
 ├── app/
 │   ├── build.gradle.kts                           # compileSdk 34 · minSdk 24 · targetSdk 34
 │   └── src/main/
 │       ├── AndroidManifest.xml
-│       ├── java/com/readinglog/app/MainActivity.kt # WebView + 자산 로더 + 카메라/파일/백업 브리지
-│       ├── res/values/{colors,strings,themes}.xml
-│       ├── res/drawable/ic_launcher_*.xml          # 벡터 아이콘
-│       ├── res/mipmap-*/ic_launcher*.png           # 런처 아이콘(48~192px)
-│       ├── res/mipmap-anydpi-v26/ic_launcher*.xml  # 적응형 아이콘(API 26+)
-│       ├── res/xml/{file_paths,backup_rules,data_extraction_rules}.xml
+│       ├── java/com/readinglog/app/MainActivity.kt # WebView + 자산 로더 + 카메라/파일/다이얼로그/백업 브리지
+│       ├── res/…
 │       └── assets/
-│           ├── index.html
-│           ├── css/app.css
-│           ├── js/core.js       # 날짜·ISBN·단계 추천·통계 (순수 함수)
-│           ├── js/store.js      # localStorage 저장소·프로필·백업·CSV
-│           ├── js/books.js      # 국립중앙도서관·구글 북스·Open Library
-│           ├── js/scan.js       # html5-qrcode + ZXing-WASM 바코드 인식
-│           ├── js/app.js        # 8개 화면 렌더링·라우팅·이벤트
-│           └── vendor/          # html5-qrcode.min.js, zxing-reader.iife.js, zxing_reader.wasm
+│           ├── index.html                          # 화면 뼈대
+│           ├── css/app.css                         # 화면 스타일 + 카메라 스캐너 스타일
+│           ├── images/                             # 상단 메뉴 아이콘 5종
+│           ├── js/compat.js                        # 구형 WebView 보완
+│           ├── js/migrate.js                       # 이전 APK 기록 자동 이전
+│           ├── js/app.js                           # 화면·기록·통계·백업 (사용자 HTML의 앱 코드)
+│           ├── js/scanner.js                       # ISBN 카메라 스캐너
+│           ├── js/android.js                       # 외부 링크·뒤로가기 등 앱 보정
+│           └── vendor/                             # xlsx.full.min.js(SheetJS), zxing.min.js
 ```
 
 ---
 
-## 7. 권한
+## 8. 권한
 
 | 권한 | 사용 목적 |
 | --- | --- |
 | `INTERNET` | 도서 검색 API, 표지 이미지 |
-| `CAMERA` | ISBN 바코드 실시간 스캔, 사진 촬영 |
-| `RECORD_AUDIO` | 음성 메모 녹음 |
+| `CAMERA` | ISBN 바코드 카메라 인식, 사진 촬영 |
 | `VIBRATE` | 바코드 인식 성공 진동 |
-| `READ_MEDIA_IMAGES` / `READ_EXTERNAL_STORAGE`(API 32 이하) | 갤러리에서 사진 첨부 |
+| `READ_MEDIA_IMAGES` / `READ_EXTERNAL_STORAGE`(API 32 이하) | 갤러리에서 사진 선택 |
+| `RECORD_AUDIO` | 선언만 되어 있고 현재 화면에서는 쓰지 않음 |
 
-카메라·마이크는 앱 실행 중에만, 사용자가 해당 기능을 열 때 요청합니다.
+카메라 권한은 사용자가 바코드·사진 기능을 열 때 요청합니다.
 
 ---
 
-## 8. 문제 해결
+## 9. 문제 해결
 
 | 증상 | 확인할 점 |
 | --- | --- |
-| 바코드 카메라가 안 열림 | 설정 → 앱 → 독서 기록장 → 권한 → 카메라 허용. 카메라 앱이 다른 앱에서 사용 중이면 닫고 다시 시도 |
-| 플래시 버튼이 안 됨 | 일부 기기는 토치를 지원하지 않습니다(메시지로 안내). 사진 인식 또는 직접 입력을 사용 |
-| 도서 검색 결과가 없음 | 인터넷 연결 확인, ISBN 13자리 확인, 국립중앙도서관 인증키 등록 여부 확인 |
-| 백업 파일을 못 찾음 | 안드로이드 10 이상: `내 파일 → 다운로드 → ReadingLog`, 이전 버전: `Android/data/com.readinglog.app/files/Download/ReadingLog` |
-| 앱을 지웠더니 기록이 사라짐 | localStorage는 앱과 함께 삭제됩니다. 다음부터는 JSON 백업 후 삭제하세요 |
-| 빌드 시 `SDK location not found` | Android Studio에서 열면 자동 해결. 명령줄 빌드라면 `local.properties`에 `sdk.dir=...` 추가 |
+| 카메라가 안 열림 | 설정 → 앱 → 독서 기록장 → 권한 → 카메라 허용. 화면에 표시되는 괄호 안 오류 이름(예: NotAllowedError)을 확인 |
+| 플래시 버튼이 안 됨 | 토치를 지원하지 않는 기기입니다(안내 표시). 사진 인식 또는 직접 입력 사용 |
+| 백업 JSON을 고를 수 없음 | 파일 선택기에서 “내 파일 → 다운로드 → ReadingLog”. 최근 항목에 안 보이면 폴더에서 직접 고르세요 |
+| 도서 검색 결과가 없음 | 인터넷 연결, ISBN 13자리(978·979) 확인. 한글 검색 정확도는 마이 → 도서 검색 키(국립중앙도서관) 등록 시 좋아집니다 |
+| 앱을 지웠더니 기록이 사라짐 | localStorage·IndexedDB는 앱과 함께 삭제됩니다. 백업 후 삭제하세요 |
+| 빌드 시 `SDK location not found` | Android Studio에서 열면 자동 해결. 명령줄이라면 `local.properties`에 `sdk.dir=...` 추가 |
 
 ---
 
-## 9. 사용한 라이브러리 / 라이선스
-- [html5-qrcode](https://github.com/mebjas/html5-qrcode) 2.3.8 — Apache-2.0
-- [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) 3.1.9 (+ `zxing_reader.wasm`) — MIT
+## 10. 사용한 라이브러리 / 라이선스
+- [SheetJS Community Edition](https://sheetjs.com) 0.20.3 (Apache-2.0) — 엑셀·CSV 읽기/쓰기, 앱에 포함
+- [ZXing ("zxing-js/library")](https://github.com/zxing-js/library) (Apache-2.0) — 바코드 해석, 앱에 포함
 - AndroidX (appcompat, core-ktx, activity-ktx, webkit) — Apache-2.0
-- 폰트는 기기 기본 한글 글꼴(맑은 고딕 / Noto Sans KR 계열)을 사용합니다.
+- 글꼴은 기기 기본 한글 글꼴을 사용합니다.
 
 빌드 정보: Gradle 8.7 · Android Gradle Plugin 8.5.2 · Kotlin 2.0.0 · JDK 17 · compileSdk/targetSdk 34 · minSdk 24
