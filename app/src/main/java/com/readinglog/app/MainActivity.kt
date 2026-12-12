@@ -229,6 +229,12 @@ class MainActivity : AppCompatActivity() {
              * type="*/*" 로 연다. application/json 으로 좁히면 안드로이드 문서 선택기가
              * .json 파일을 회색으로 막거나 목록에서 아예 감추는 경우가 흔하고,
              * .json 을 application/octet-stream / text/plain 으로 보는 기기도 있다.
+             *
+             * 문서 파일은 ACTION_GET_CONTENT + createChooser 대신 ACTION_OPEN_DOCUMENT 로
+             * 바로 연다. 삼성 One UI(안드로이드 13~15)에서는 GET_CONTENT 를 선택창으로
+             * 감싸면 사진/미디어 위주 선택기로 연결되거나 다운로드 폴더의 .json 이
+             * 목록에서 빠지는 일이 있어, 문서 선택기(문서 앱)를 직접 띄운다.
+             * 문서 앱이 없어 열지 못하면 예전 방식으로 한 번 더 시도한다.
              */
             override fun onShowFileChooser(
                 view: WebView?,
@@ -249,12 +255,11 @@ class MainActivity : AppCompatActivity() {
                 val multiple = params?.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE
 
                 val target: Intent = if (!imageOnly) {
-                    val documentIntent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                    Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                         addCategory(Intent.CATEGORY_OPENABLE)
                         type = "*/*"
                         if (multiple) putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
                     }
-                    Intent.createChooser(documentIntent, "파일 선택")
                 } else {
                     val cameraIntent = buildCameraIntent()
                     if (cameraIntent != null && params?.isCaptureEnabled == true) {
@@ -273,6 +278,15 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
                 if (launchChooser(target)) return true
+                if (!imageOnly) {
+                    // 문서 선택기(ACTION_OPEN_DOCUMENT)를 열 앱이 없을 때만 예전 방식으로.
+                    val legacyIntent = Intent.createChooser(Intent(Intent.ACTION_GET_CONTENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "*/*"
+                        if (multiple) putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                    }, "파일 선택")
+                    if (launchChooser(legacyIntent)) return true
+                }
                 // 아무 앱도 열 수 없으면 웹뷰가 기다리지 않도록 취소를 돌려준다.
                 filePathCallback = null
                 cameraImageUri = null
@@ -618,7 +632,7 @@ class MainActivity : AppCompatActivity() {
         private const val ASSETS_HOST = "appassets.androidplatform.net"
         private const val START_URL = "https://appassets.androidplatform.net/assets/index.html"
         private const val DOWNLOAD_FOLDER = "ReadingLog"
-        private const val VERSION_NAME = "1.1.0"
+        private const val VERSION_NAME = "1.1.1"
         private val CREAM_COLOR = 0xFFFBFAF1.toInt()
 
         // 앱 내부 화면 이동/모달 닫기를 먼저 시도하고, 처리되지 않았으면 false를 반환합니다.
