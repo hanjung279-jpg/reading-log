@@ -165,61 +165,60 @@
   }
 
   // 사진 한 장을 3구역으로 나눠 ISBN-13 을 찾습니다.
-  function scanFile(file) {
-    if (!file) return Promise.resolve('');
-    return ensureZXing().then(function (lib) {
-      return loadImage(file).then(function (loaded) {
-        var image = loaded.image;
-        var width = image.naturalWidth || image.width || PHOTO_WIDTH;
-        var height = image.naturalHeight || image.height || PHOTO_WIDTH;
-        var canvas = global.document.createElement('canvas');
-        var ctx = canvas.getContext('2d', { willReadFrequently: true });
-        canvas.width = PHOTO_WIDTH;
+  // 3구역 모두 놓쳤을 때만 원본 해상도(폭 2,000px 이하)로 한 번 더 읽습니다.
+  async function scanFile(file) {
+    if (!file) return '';
+    const lib = await ensureZXing();
+    const loaded = await loadImage(file);
+    try {
+      const image = loaded.image;
+      const width = image.naturalWidth || image.width || PHOTO_WIDTH;
+      const height = image.naturalHeight || image.height || PHOTO_WIDTH;
+      const canvas = global.document.createElement('canvas');
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
-        var index = 0;
-        function nextRegion() {
-          if (index >= PHOTO_REGIONS.length) return Promise.resolve('');
-          var region = PHOTO_REGIONS[index];
-          index += 1;
-          canvas.height = regionHeight(width, height, region);
-          ctx.imageSmoothingEnabled = true;
-          ctx.imageSmoothingQuality = 'high';
-          try {
-            ctx.drawImage(
-              image,
-              0, Math.round(region.start * height), width, Math.round(region.part * height),
-              0, 0, canvas.width, canvas.height
-            );
-          } catch (e) {
-            return nextRegion();
-          }
-          var pixels;
-          try { pixels = ctx.getImageData(0, 0, canvas.width, canvas.height); }
-          catch (e) { return nextRegion(); }
-          return Promise.resolve(lib.readBarcodes(pixels, {
+      async function readRegion(targetWidth, start, part) {
+        canvas.width = targetWidth;
+        canvas.height = Math.max(1, Math.min(3500, Math.round(targetWidth * (height * part) / Math.max(1, width))));
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        try {
+          ctx.drawImage(
+            image,
+            0, Math.round(start * height), width, Math.round(part * height),
+            0, 0, canvas.width, canvas.height
+          );
+        } catch (e) { return ''; }
+        let pixels;
+        try { pixels = ctx.getImageData(0, 0, canvas.width, canvas.height); } catch (e) { return ''; }
+        let codes;
+        try {
+          codes = await lib.readBarcodes(pixels, {
             formats: ['EAN13'],
             tryHarder: true,
             tryRotate: true,
             tryInvert: true
-          })).then(function (codes) {
-            var list = codes || [];
-            for (var i = 0; i < list.length; i += 1) {
-              var found = extractIsbn(list[i] && (list[i].text || list[i].rawValue));
-              if (found) return found;
-            }
-            return nextRegion();
-          }).catch(function () { return nextRegion(); });
+          });
+        } catch (e) { return ''; }
+        const list = codes || [];
+        for (let i = 0; i < list.length; i += 1) {
+          const found = extractIsbn(list[i] && (list[i].text || list[i].rawValue));
+          if (found) return found;
         }
+        return '';
+      }
 
-        return nextRegion().then(function (isbn) {
-          try { global.URL.revokeObjectURL(loaded.url); } catch (e) { /* noop */ }
-          return isbn;
-        }, function (error) {
-          try { global.URL.revokeObjectURL(loaded.url); } catch (e) { /* noop */ }
-          throw error;
-        });
-      });
-    });
+      for (let i = 0; i < PHOTO_REGIONS.length; i += 1) {
+        const region = PHOTO_REGIONS[i];
+        const found = await readRegion(PHOTO_WIDTH, region.start, region.part);
+        if (found) return found;
+      }
+      // 마지막 시도: 사진 전체를 원본 해상도(너무 크면 2,000px)로 한 번 더.
+      const wide = Math.min(2000, Math.max(1, width));
+      return await readRegion(wide, 0, 1);
+    } finally {
+      try { global.URL.revokeObjectURL(loaded.url); } catch (e) { /* noop */ }
+    }
   }
 
   /* ---------- 화면 ---------- */
@@ -253,7 +252,6 @@
       '</div>',
       '<div class="rlscan-stage">',
       '<div id="rlscan-reader" class="rlscan-reader"></div>',
-      '<div class="rlscan-frame" aria-hidden="true"></div>',
       '<p class="rlscan-note" id="rlscan-note" hidden></p>',
       '</div>',
       '<p class="rlscan-hint" id="rlscan-hint">책 뒤의 978·979 바코드를 가로로 맞춰 주세요</p>',
@@ -532,6 +530,8 @@
   /* ---------- 열기 / 닫기 ---------- */
 
   function open(next) {
+    // 이미 열려 있으면(버튼을 두 번 눌렀을 때) 먼저 닫고 새로 시작합니다.
+    if (isOpen()) close();
     build();
     options = next || {};
     done = false;
