@@ -1,8 +1,8 @@
 # 독서 기록장 (Reading Log) · 안드로이드 앱
 
 아이의 **영어책 · 한글책 · 집중듣기 · 흘려듣기** 기록을 날짜별로 남기고, 표지·단계·통계로 확인하는 안드로이드 앱입니다.
-화면은 사용자가 만든 독서기록장 HTML(공통메뉴 · 사진이모티콘)을 그대로 앱에 넣었습니다.
-책 뒤의 **ISBN 바코드를 카메라로 비추면** 바로 인식해 도서 정보를 검색합니다.
+화면은 사용자가 만든 독서기록장 HTML(**바로촬영** 화면)을 그대로 앱에 넣었습니다.
+책 뒤의 **ISBN 바코드를 카메라로 비추면** 바로 인식해 도서 정보를 검색합니다(v1.3.0).
 
 앱 화면은 `app/src/main/assets/` 안의 웹 자산(HTML/CSS/JS)이고,
 안드로이드의 `WebViewAssetLoader`가 **`https://appassets.androidplatform.net/assets/`** 주소로 제공합니다.
@@ -22,18 +22,35 @@
 | **독서통계** | 주간·월간·연간, 일평균 시간·권수, 막대 그래프, 한글 JK단계·영어 J/AR별 표, 책 종류별 분포, 학년 비교 |
 | **마이** | 사용자(아이) 추가·전환, 이름·학년, 저장·백업, 엑셀·CSV 가져오기, 하단 메뉴, 글씨체·크기·배경색, 메뉴 사진 |
 
-## 2. ISBN 바코드 인식
+## 2. ISBN 바코드 인식 (v1.3.0 · 책장·읽은 책·등록 공통)
 
-- **실시간 카메라**: WebView에서 `navigator.mediaDevices.getUserMedia`로 후면 카메라를 직접 열고,
-  화면 가운데 띠를 150ms 간격으로 읽습니다. 해석은 기기에 `BarcodeDetector`가 있으면 그것을,
-  없으면 앱에 포함된 **ZXing**(EAN-13)을 씁니다.
-  - 연속 자동 초점은 `getCapabilities().focusMode`에 `continuous`가 있을 때만 적용합니다
-    (지원하지 않는 기기에서 `OverconstrainedError`로 카메라가 열리지 않던 문제를 피합니다).
-  - 카메라가 열리지 않으면 기기에서 실제로 난 오류 이름을 화면에 작게 보여 주고,
-    **사진으로 인식** 또는 **ISBN 직접 입력**으로 넘어갈 수 있습니다.
-  - 플래시(토치) 지원 여부를 확인해 지원 기기에서만 켭니다. 전면/후면 전환 버튼이 있습니다.
-- **사진 인식**: 찍거나 고른 사진을 4방향으로 돌려 ZXing으로 읽습니다(바코드가 작아도 인식).
-- ISBN 978·979 접두사 + 체크섬 검증, ISBN-10 → ISBN-13 변환, 성공 시 진동.
+바코드 인식은 **한 곳(`js/scanner.js` · `BookScanner`)** 에서 만들고, **책장 · 읽은 책 · 책 등록**
+세 화면이 같은 인식기를 씁니다. 모든 화면에 **📷 바코드(실시간 카메라)** 와 **🖼 사진** 버튼이 있고,
+책 등록의 **ISBN 칸에도 바코드·사진 버튼**이 있습니다.
+
+- **실시간 카메라 — html5-qrcode 2.3.8** (앱에 포함, `vendor/html5-qrcode.min.js`)
+  - 후면 카메라 `{facingMode:'environment'}`, EAN-13, `fps: 10`.
+  - 인식 상자는 화면의 약 **80% × 30%** 로 가로로 넓게 잡아 책 뒤 바코드에 맞춥니다.
+  - **초점은 `start()` 제약에 넣지 않습니다.** 스트림이 열린 뒤
+    `getCapabilities().focusMode` 에 `continuous` 가 있을 때만 `applyConstraints` 로 겁니다
+    (안드로이드 웹뷰에서 `OverconstrainedError` 로 카메라가 안 열리던 문제 회피).
+  - 카메라 제약이 기기에서 거부되면 `{facingMode:{ideal:…}}` → 해상도 지정 순서로 다시 시도합니다.
+  - 플래시(토치)는 `getCapabilities().torch` 가 있을 때만 버튼을 보여 줍니다.
+  - 바코드를 읽으면 **한 번만** 처리합니다(중복 잠금 + 2초 디바운스) → `navigator.vibrate(100)`
+    → **카메라 자동 종료·화면 닫기** → 바로 책 정보 검색/목록 이동.
+  - 카메라가 안 되면 오류 이름을 보여 주고 **사진 인식·ISBN 직접 입력**으로 넘어갑니다.
+- **사진 인식 — ZXing-WASM 3.1.9** (앱에 포함, `vendor/zxing-reader.iife.js` + `vendor/zxing_reader.wasm`)
+  - `zxing_reader.wasm` 을 **로컬 파일**에서 읽습니다(`prepareZXingModule` + `locateFile`, 외부 CDN 없음).
+  - 사진을 **3구역(위 0~45% · 가운데 27.5~72.5% · 아래 55~100%)** 으로 나눠,
+    구역마다 **폭 1,500px** 로 늘려(`imageSmoothingQuality:'high'`) 차례로 읽습니다.
+  - ZXing 옵션 `tryHarder · tryRotate · tryInvert` 를 모두 켜서 기울거나 어두운 사진도 읽습니다.
+- **ISBN 규칙**: **978·979** 로 시작하는 13자리 + **EAN-13 검증 숫자**만 통과.
+  **ISBN-10** 으로 읽히면 `978` + 9자리 + 다시 계산한 검증 숫자로 **ISBN-13 으로 바꿔** 돌려줍니다.
+- **읽은 뒤 흐름**
+  - 책장: 그 책이 책장에 있으면 **해당 책장(영어/한글)으로 이동해 그 책만 보여 주고**,
+    없으면 책 정보를 검색해 결과에서 골라 **책장에 등록**합니다.
+  - 읽은 책: 목록에 있으면 **그 책으로 목록을 걸러 주고**, 없으면 검색 결과에서 골라 등록합니다.
+  - 책 등록: 검색창에서 바로 책 정보를 찾고, ISBN 칸에 넣으면 등록 정보의 ISBN 이 바뀝니다.
 
 ## 3. 백업 · 가져오기
 
@@ -74,6 +91,16 @@
 ./gradlew assembleDebug
 # 결과: app/build/outputs/apk/debug/app-debug.apk
 ```
+
+### 방법 D. HTML 한 파일로 만들기 (v1.3.0)
+앱과 똑같은 화면을 **파일 하나(.html)** 로 묶습니다. CSS·JS 는 물론
+**ZXing-WASM(wasm) 까지 base64 로 안에 들어가** 인터넷이나 같은 폴더의 다른 파일 없이 열립니다.
+```bash
+python3 tools/build-standalone.py --out 독서기록장_바코드완성.html
+```
+- 사진 바코드 인식·ISBN 직접 입력은 파일을 직접 열어도(`file://`) 동작합니다.
+- **실시간 카메라는 브라우저 보안 규칙 때문에 HTTPS 주소(또는 localhost)에서만** 열립니다.
+  파일을 직접 연 경우 📷 를 누르면 기기 카메라(사진 촬영)로 넘어가 **사진 인식**으로 바코드를 읽습니다.
 
 ---
 
@@ -117,9 +144,11 @@ reading-log-android/
 │           ├── js/native-store.js                  # localStorage 할당량 대신 앱 내부 파일 저장 (v1.2.0)
 │           ├── js/migrate.js                       # 이전 APK 기록 자동 이전
 │           ├── js/app.js                           # 화면·기록·통계·백업 (사용자 HTML의 앱 코드)
-│           ├── js/scanner.js                       # ISBN 카메라 스캐너
+│           ├── js/scanner.js                       # ISBN 인식 통합(실시간 html5-qrcode + 사진 ZXing-WASM) (v1.3.0)
 │           ├── js/android.js                       # 외부 링크·뒤로가기 등 앱 보정
-│           └── vendor/                             # xlsx.full.min.js(SheetJS), zxing.min.js
+│           └── vendor/                             # html5-qrcode.min.js(2.3.8), zxing-reader.iife.js,
+│                                                   # zxing_reader.wasm, xlsx.full.min.js(SheetJS)
+├── tools/build-standalone.py                       # 앱 자산을 HTML 한 파일로 묶기 (v1.3.0)
 ```
 
 ---
@@ -149,14 +178,17 @@ reading-log-android/
 | 10MB 넘는 백업을 가져오니 저장 공간 부족 | v1.2.0부터 앱 내부 파일 저장소를 씁니다. 1.1.1 이하에서는 실패합니다 |
 | 도서 검색 결과가 없음 | 인터넷 연결, ISBN 13자리(978·979) 확인. 한글 검색 정확도는 마이 → 도서 검색 키(국립중앙도서관) 등록 시 좋아집니다 |
 | 앱을 지웠더니 기록이 사라짐 | localStorage·IndexedDB는 앱과 함께 삭제됩니다. 백업 후 삭제하세요 |
+| HTML 파일을 직접 열었더니 카메라가 안 됨 | 브라우저가 `file://` 에서 카메라를 막습니다. 📷 를 누르면 사진 촬영으로 넘어가니 그대로 찍으면 인식됩니다. 실시간으로 쓰려면 HTTPS 주소로 올려서 여세요 |
+| 사진으로 바코드가 안 읽힘 | 바코드가 사진에서 크게 보이도록 가까이 찍으세요. 3구역(위·가운데·아래)을 1,500px 로 늘려 읽지만, 흐리거나 잘린 사진은 읽지 못할 수 있습니다. ISBN 을 직접 입력해도 됩니다 |
 | 빌드 시 `SDK location not found` | Android Studio에서 열면 자동 해결. 명령줄이라면 `local.properties`에 `sdk.dir=...` 추가 |
 
 ---
 
 ## 10. 사용한 라이브러리 / 라이선스
 - [SheetJS Community Edition](https://sheetjs.com) 0.20.3 (Apache-2.0) — 엑셀·CSV 읽기/쓰기, 앱에 포함
-- [ZXing ("zxing-js/library")](https://github.com/zxing-js/library) (Apache-2.0) — 바코드 해석, 앱에 포함
+- [html5-qrcode](https://github.com/mebjas/html5-qrcode) 2.3.8 (Apache-2.0) — 실시간 카메라 EAN-13, 앱에 포함
+- [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) 3.1.9 / ZXing C++ (Apache-2.0) — 사진 바코드 해석(WASM), 앱에 포함
 - AndroidX (appcompat, core-ktx, activity-ktx, webkit) — Apache-2.0
 - 글꼴은 기기 기본 한글 글꼴을 사용합니다.
 
-빌드 정보: Gradle 8.7 · Android Gradle Plugin 8.5.2 · Kotlin 2.0.0 · JDK 17 · compileSdk/targetSdk 34 · minSdk 24 · **앱 버전 1.2.0 (versionCode 4)**
+빌드 정보: Gradle 8.7 · Android Gradle Plugin 8.5.2 · Kotlin 2.0.0 · JDK 17 · compileSdk/targetSdk 34 · minSdk 24 · **앱 버전 1.3.0 (versionCode 5)**
