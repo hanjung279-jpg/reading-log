@@ -363,6 +363,11 @@ html.dk .cover-toggle-btn {
 
 .shelf-card.compact-shelf{margin:0;padding:0;border:0;border-bottom:1px solid #ddd;border-radius:0;background:transparent}.compact-shelf>details{margin:0;padding:0}.compact-shelf-title{display:flex;gap:4.32px;padding:4.61px 0!important;list-style:none;font-size:.9em;font-weight:400;line-height:1.28;cursor:pointer;color:var(--ink)}.compact-shelf-title::-webkit-details-marker{display:none}.compact-level{flex:none;color:var(--teal);font-size:.94em;font-weight:600;max-width:38%;overflow-wrap:anywhere}.compact-shelf-title>span:last-child{min-width:0;overflow-wrap:anywhere}.compact-shelf-body{padding:5.76px 0}.compact-shelf .shelf-actions{margin:6.91px 0;gap:3.46px}.compact-shelf .shelf-fields{gap:6.91px}
 
+/* ===== 기록 사진 보기 ===== */
+.rlviewer { position: fixed; inset: 0; z-index: 90; background: #0b1220; display: flex; align-items: center; justify-content: center; padding: 14px; }
+.rlviewer img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 10px; }
+.rlviewer button { position: absolute; top: calc(env(safe-area-inset-top) + 10px); right: 12px; width: 40px; height: 40px; border: 0; border-radius: 999px; background: #1e293b; color: #f8fafc; font: inherit; font-size: 17px; }
+
 /* ===== ISBN 카메라 스캐너 ===== */
 body.rlscan-open { overflow: hidden; }
 .rlscan { position: fixed; inset: 0; z-index: 80; background: #0b1220; color: #f8fafc; display: flex; flex-direction: column; font-family: inherit; }
