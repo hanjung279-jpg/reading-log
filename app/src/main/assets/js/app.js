@@ -1,2112 +1,2428 @@
-/*!
- * 독서 기록장 · app.js
- * 화면 렌더링 / 라우팅 / 이벤트 처리
- */
-(function (global) {
-  'use strict';
+// Each page instance is permanently bound to one user; switching reloads the page.
+const USER_LIST_KEY='readingUsersV1', USER_ACTIVE_KEY='readingActiveUserV1';
+function registeredUsers(){try{const a=JSON.parse(localStorage.getItem(USER_LIST_KEY));return Array.isArray(a)&&a.some(x=>x.id==='legacy')?a:[{id:'legacy',name:'기존 사용자'}];}catch{return [{id:'legacy',name:'기존 사용자'}];}}
+const selectedUserId=sessionStorage.getItem(USER_ACTIVE_KEY)||localStorage.getItem(USER_ACTIVE_KEY)||'legacy';
+const ACTIVE_USER=registeredUsers().some(x=>x.id===selectedUserId)?selectedUserId:'legacy';
+const userKey=k=>ACTIVE_USER==='legacy'?k:'readingUser:'+ACTIVE_USER+':'+k;
 
-  var RL = global.RL = global.RL || {};
-  var U = RL.util;
-  var ISBN = RL.isbn;
-  var LV = RL.level;
-  var ST = RL.stats;
-  var S = RL.store;
-  var Books = RL.books;
+// Versioned, lossless UTF-8 LZW blocks. Codes avoid surrogate code units.
+const PACK_PREFIX='READING_LZW1:';
+function packReading(text){
+ const bytes=new TextEncoder().encode(text),parts=[PACK_PREFIX];
+ for(let start=0;start<bytes.length;start+=48000){
+  const block=bytes.subarray(start,start+48000),dict=new Map();let next=256,w='',codes=[];
+  for(const byte of block){const c=String.fromCharCode(byte),wc=w+c;
+   if(w===''||dict.has(wc)){w=wc;continue;}
+   codes.push(w.length===1?w.charCodeAt(0):dict.get(w));dict.set(wc,next++);w=c;
+  }
+  if(w)codes.push(w.length===1?w.charCodeAt(0):dict.get(w));
+  parts.push(String.fromCharCode(codes.length+32));
+  for(let i=0;i<codes.length;i+=8000)parts.push(String.fromCharCode(...codes.slice(i,i+8000).map(n=>n+32)));
+ }
+ const packed=parts.join('');return packed.length<text.length?packed:text;
+}
+function unpackReading(text){
+ if(text===null||!text.startsWith(PACK_PREFIX))return text;
+ const blocks=[];let total=0;
+ for(let pos=PACK_PREFIX.length;pos<text.length;){
+  const count=text.charCodeAt(pos++)-32;if(count<1||pos+count>text.length)throw Error('저장 데이터 손상');
+  const dict=Array.from({length:256},(_,i)=>String.fromCharCode(i));let w=dict[text.charCodeAt(pos++)-32];
+  if(w===undefined)throw Error('저장 데이터 손상');const out=[w];
+  for(let i=1;i<count;i++){const code=text.charCodeAt(pos++)-32;const entry=dict[code]??(code===dict.length?w+w[0]:null);if(entry===null)throw Error('저장 데이터 손상');out.push(entry);dict.push(w+entry[0]);w=entry;}
+  const raw=out.join(''),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));blocks.push(bytes);total+=bytes.length;
+ }
+ const bytes=new Uint8Array(total);let offset=0;for(const b of blocks){bytes.set(b,offset);offset+=b.length;}
+ return new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+}
+const PACK_KEYS=new Set(['readingFutureShelf','jamsuneStyleBooks','jamsuneStyleDays','readingInputRecovery','readingFormDraft']);
 
-  var ROUTES = {
-    home: { tab: 'home', title: '홈' },
-    search: { tab: 'add', title: '도서 검색' },
-    add: { tab: 'add', title: '기록 추가' },
-    records: { tab: 'records', title: '기록' },
-    stats: { tab: 'stats', title: '통계' },
-    calendar: { tab: 'records', title: '달력' },
-    memos: { tab: 'records', title: '일기·메모' },
-    my: { tab: 'my', title: '마이' }
+const SHELF_DB_KEY='readingFutureShelf';
+let shelfDb=null,shelfCache=null,shelfPending=undefined,shelfWorker=null,shelfDbError=null;
+function shelfTransaction(value,readOnly=false){
+ return new Promise((resolve,reject)=>{
+  let tx,request;try{tx=shelfDb.transaction('shelves',readOnly?'readonly':'readwrite');const store=tx.objectStore('shelves');request=readOnly?store.get(userKey(SHELF_DB_KEY)):store.put(value,userKey(SHELF_DB_KEY));}catch(e){reject(e);return;}
+  tx.oncomplete=()=>resolve(readOnly?request.result:value);
+  tx.onabort=()=>reject(tx.error||Error('책장 저장이 중단되었습니다.'));tx.onerror=()=>{};
+ });
+}
+async function initializeShelfDb(){
+ try{
+  shelfDb=await new Promise((resolve,reject)=>{
+   const req=indexedDB.open('reading-large-bookshelves-v1',1);
+   req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('shelves'))req.result.createObjectStore('shelves');};
+   req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+   req.onblocked=()=>reject(Error('다른 독서기록장 창을 닫은 뒤 다시 열어 주세요.'));
+  });
+  const saved=await shelfTransaction(undefined,true);
+  if(saved!==undefined){shelfCache=saved;}
+  else{
+   const legacy=unpackReading(localStorage.getItem(userKey(SHELF_DB_KEY)));
+   shelfCache=legacy;
+   if(legacy!==null){JSON.parse(legacy);await shelfTransaction(legacy);if(await shelfTransaction(undefined,true)!==legacy)throw Error('책장 이전 확인 실패');}
+  }
+  // Remove only the old shelf copy, after a successful durable read/migration.
+  localStorage.removeItem(userKey(SHELF_DB_KEY));
+  shelfDb.onversionchange=()=>{shelfDb.close();shelfDb=null;shelfDbError=Error('저장소가 변경되었습니다. 새로고침해 주세요.');};
+ }catch(e){shelfDbError=e;if(shelfDb)shelfDb.close();shelfDb=null;shelfCache=unpackReading(localStorage.getItem(userKey(SHELF_DB_KEY)));}
+}
+function runShelfWrites(){
+ if(shelfWorker)return shelfWorker;
+ shelfWorker=(async()=>{
+  while(shelfPending!==undefined){
+   const value=shelfPending;
+   try{await shelfTransaction(value);shelfDbError=null;if(shelfPending===value)shelfPending=undefined;}
+   catch(e){shelfDbError=e;break;}
+  }
+ })().finally(()=>{shelfWorker=null;});
+ return shelfWorker;
+}
+async function flushShelfWrites(){
+ if(shelfPending!==undefined)await runShelfWrites();else if(shelfWorker)await shelfWorker;
+ if(shelfPending!==undefined)throw shelfDbError||Error('책장 저장을 완료하지 못했습니다.');
+}
+const userStorage={
+ getItem:k=>k===SHELF_DB_KEY?shelfCache:unpackReading(localStorage.getItem(userKey(k))),
+ setItem:(k,v)=>{
+  const raw=String(v);
+  if(k===SHELF_DB_KEY){
+   if(!shelfDb)throw Error('대용량 책장 저장소를 열지 못했습니다. 기존 기록은 유지됩니다. 이 브라우저에서 저장을 허용한 뒤 다시 열어 주세요. '+(shelfDbError?.message||''));
+   shelfCache=raw;shelfPending=raw;runShelfWrites();return;
+  }
+  const packed=PACK_KEYS.has(k)?packReading(raw):raw;if(unpackReading(packed)!==raw)throw Error('저장 압축 검증 실패');localStorage.setItem(userKey(k),packed);
+ },
+ removeItem:k=>{if(k===SHELF_DB_KEY){if(!shelfDb)throw Error('책장 저장소를 사용할 수 없습니다.');shelfCache=null;shelfPending=null;runShelfWrites();}else localStorage.removeItem(userKey(k));}
+};
+
+function userName(u){try{return JSON.parse(localStorage.getItem(u.id==='legacy'?'readingProfile':'readingUser:'+u.id+':readingProfile'))?.name||u.name;}catch{return u.name;}}
+function userPanel(){return `<section class="card"><h2>👤 사용자</h2><label class="lbl">현재 사용자</label><select id="userSelect">${registeredUsers().map(u=>`<option value="${esc(u.id)}" ${u.id===ACTIVE_USER?'selected':''}>${esc(userName(u))}</option>`).join('')}</select><button class="btn" data-act="switchUser">선택한 사용자로 전환</button><div class="grid2"><input id="newUserName" placeholder="새 사용자 이름" aria-label="새 사용자 이름"><input id="newUserGrade" placeholder="학년 (선택)" aria-label="새 사용자 학년"></div><button class="btn primary" data-act="addUser">사용자 추가</button></section>`;}
+let userSwitchRunning=false;
+async function changeUser(id){
+ if(userSwitchRunning||!registeredUsers().some(u=>u.id===id)||id===ACTIVE_USER)return;
+ userSwitchRunning=true;flushCurrentInputs();
+ try{await flushShelfWrites();}catch{userSwitchRunning=false;toast("책장 저장이 완료되지 않아 사용자 전환을 멈췄습니다.");return;}
+ if(pendingWrites.size){userSwitchRunning=false;toast('저장하지 못한 내용이 있어 전환을 멈췄습니다. 백업 후 다시 시도해 주세요.');return;}
+ if(backupFolder){backupDirty=true;await flushFolderBackup();while(backupRunning)await new Promise(r=>setTimeout(r,50));}
+ try{sessionStorage.setItem(USER_ACTIVE_KEY,id);localStorage.setItem(USER_ACTIVE_KEY,id);location.reload();}catch{userSwitchRunning=false;toast('사용자 전환을 저장하지 못했습니다.');}
+}
+async function addUser(){
+ const name=$('newUserName').value.trim(),grade=$('newUserGrade').value.trim();if(!name){toast('사용자 이름을 입력하세요');return;}
+ const id=uid(), users=registeredUsers();
+ try{localStorage.setItem('readingUser:'+id+':readingProfile',JSON.stringify({name,grade}));localStorage.setItem(USER_LIST_KEY,JSON.stringify([...users,{id,name}]));}catch{toast('저장 공간이 부족해 사용자를 추가하지 못했습니다.');return;}
+ await changeUser(id);
+}
+const $ = id => document.getElementById(id);
+const KEY_BOOK='jamsuneStyleBooks', KEY_DAY='jamsuneStyleDays', KEY_PROFILE='readingProfile',
+      KEY_ICONS='readingIcons', KEY_NL='readingNlKey', KEY_DRAFT='readingFormDraft';
+const BASE_CATS = [
+  {key:'영어책읽기', label:'영어책', reading:true,  icon:'images/english.png'},
+  {key:'한글책읽기', label:'한글책', reading:true,  icon:'images/korean.png'},
+  {key:'집중듣기',   label:'집중듣기', reading:false, icon:'images/focus.png'},
+  {key:'흘려듣기',   label:'흘려듣기', reading:false, icon:'images/listen.png'}
+];
+let CATS = BASE_CATS.slice(); // 기본 분류 + 마이에서 만든 기록 항목 (rebuildCats로 갱신)
+const ICON_SLOTS = [...CATS.map(c => ({key:c.key, label:c.label, def:c.icon})), {key:'stats', label:'독서통계', def:'images/stats.png'}];
+const catOf = k => CATS.find(c => c.key === k);
+const PASTEL_PALETTES = [
+  { bg: '#FCE7F3', border: '#F9A8D4', text: '#831843', sub: '#BE185D' }, // 파스텔 핑크
+  { bg: '#E0F2FE', border: '#7DD3FC', text: '#0C4A6E', sub: '#0369A1' }, // 파스텔 스카이
+  { bg: '#DCFCE7', border: '#86EFAC', text: '#14532D', sub: '#15803D' }, // 파스텔 민트
+  { bg: '#FEF3C7', border: '#FCD34D', text: '#78350F', sub: '#B45309' }, // 파스텔 옐로우
+  { bg: '#EDE9FE', border: '#C4B5FD', text: '#4C1D95', sub: '#6D28D9' }, // 파스텔 라벤더
+  { bg: '#FFEDD5', border: '#FDBA74', text: '#7C2D12', sub: '#C2410C' }, // 파스텔 피치
+  { bg: '#CCFBF1', border: '#5EEAD4', text: '#134E4A', sub: '#0F766E' }, // 파스텔 틸
+  { bg: '#F1F5F9', border: '#CBD5E1', text: '#1E293B', sub: '#475569' }  // 파스텔 블루그레이
+];
+
+function wrapCoverTitle(title, maxChars = 7, maxLines = 4) {
+  const clean = String(title || '제목 없음').trim() || '제목 없음';
+  const lines = [];
+  let current = '';
+  for (const ch of clean) {
+    if (ch === '\n') {
+      if (current) lines.push(current);
+      current = '';
+      continue;
+    }
+    current += ch;
+    if (current.length >= maxChars) {
+      lines.push(current);
+      current = '';
+      if (lines.length >= maxLines) break;
+    }
+  }
+  if (current && lines.length < maxLines) lines.push(current);
+  if (lines.length === maxLines && clean.length > lines.join('').length) {
+    lines[maxLines - 1] = lines[maxLines - 1].slice(0, Math.max(1, maxChars - 1)) + '…';
+  }
+  return lines;
+}
+
+function pastelCoverDataUrl(b) {
+  const title = String(b?.title || '제목 없음').trim() || '제목 없음';
+  let hash = 0;
+  for (let i = 0; i < title.length; i++) {
+    hash = ((hash << 5) - hash + title.charCodeAt(i)) | 0;
+  }
+  const pal = PASTEL_PALETTES[Math.abs(hash) % PASTEL_PALETTES.length];
+  const lines = wrapCoverTitle(title, 7, 4);
+  const fontSize = lines.length <= 2 ? 15 : lines.length === 3 ? 13.5 : 12;
+  const lineHeight = fontSize * 1.32;
+  const totalHeight = lines.length * lineHeight;
+  const startY = (168 - totalHeight) / 2 + fontSize * 0.85;
+
+  const escXml = s => String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+  const textNodes = lines.map((line, idx) =>
+    `<text x="62" y="${(startY + idx * lineHeight).toFixed(1)}" text-anchor="middle" font-family="'Gowun Batang','Malgun Gothic',sans-serif" font-size="${fontSize}" font-weight="700" fill="${pal.text}">${escXml(line)}</text>`
+  ).join('');
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="168" viewBox="0 0 120 168">
+    <rect width="120" height="168" rx="6" fill="${pal.bg}"/>
+    <rect x="0" y="0" width="8" height="168" fill="${pal.border}" opacity="0.65"/>
+    <rect x="13" y="10" width="97" height="148" rx="4" fill="none" stroke="${pal.border}" stroke-width="1.2"/>
+    ${textNodes}
+  </svg>`;
+
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+const FALLBACK = pastelCoverDataUrl({ title: '독서 기록장' });
+
+const pendingWrites = new Map();
+const read = (k, d) => { try { return JSON.parse(pendingWrites.has(k)?pendingWrites.get(k):userStorage.getItem(k)) ?? d; } catch { return d; } };
+const write = (k, v) => {
+  const json=JSON.stringify(v); pendingWrites.set(k,json);
+  try { userStorage.setItem(k,json); if(userStorage.getItem(k)!==json)throw Error('verify'); pendingWrites.delete(k); notifySaved(); return true; }
+  catch { showSaveStatus('저장 실패 · 현재 화면을 닫지 마세요. 공간을 확보하면 자동 재시도합니다.'); return false; }
+};
+function retryPendingWrites(){
+  for(const [k,json] of pendingWrites){try{userStorage.setItem(k,json);if(userStorage.getItem(k)===json)pendingWrites.delete(k);}catch{}}
+  if(!pendingWrites.size)notifySaved();
+}
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const uid = () => (crypto.randomUUID?.() || String(Date.now() + Math.random()));
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const todayStr = () => ymd(new Date());
+const addDays = (s, n) => { const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return ymd(d); };
+const fmtMin = m => { m = Math.round(m) || 0; const h = Math.floor(m / 60), r = m % 60; return (h ? h + '시간 ' : '') + (r || !h ? r + '분' : ''); };
+const normCat = v => CATS.some(c => c.key === v) ? v : v === '한글책' || v === '한글책읽기' ? '한글책읽기' : v === '집중듣기' ? '집중듣기' : v === '흘려듣기' ? '흘려듣기' : '영어책읽기';
+const SHARED_ICONS_KEY='readingSharedMenuIconsV1';
+function sharedIcons(){
+ const raw=localStorage.getItem(SHARED_ICONS_KEY);
+ if(raw!==null){try{return JSON.parse(raw)||{};}catch(e){return {};}}
+ const initial=read(KEY_ICONS,{});
+ localStorage.setItem(SHARED_ICONS_KEY,JSON.stringify(initial));
+ return initial;
+}
+function saveSharedIcon(key,value){
+ const m=sharedIcons();if(value===undefined)delete m[key];else m[key]=value;
+ try{localStorage.setItem(SHARED_ICONS_KEY,JSON.stringify(m));render();toast('모든 사용자에게 메뉴 설정을 적용했습니다');}
+ catch(e){toast('이미지 저장 공간이 부족합니다. 더 작은 사진을 선택해 주세요.');}
+}
+const iconSrc = key => {const m=sharedIcons();return m[key]===null?'':m[key] || (ICON_SLOTS.find(s=>s.key===key)||{}).def || customIconSrc(key);};
+function menuIconHtml(key,label,style=''){
+ const src=iconSrc(key);return src?`<img src="${esc(src)}" alt="${esc(label)}" style="${style}">`:`<span class="menu-text-only">${esc(label)}</span>`;
+}
+
+let state = { page:'home', date:todayStr(), filterCat:'전체', searchCat:'영어책읽기', q:'', draft:null, pickCat:null, period:'month', statDate:todayStr(), lastResults:[], nlNote:'' };
+{ const saved = read(KEY_DRAFT, null); if (saved) { state.q = saved.q || ''; state.searchCat = saved.searchCat || state.searchCat; state.draft = saved.draft || null; } }
+
+/* ---------- 표지: ISBN 보존 및 이미지 실패 시 다음 출처 사용 ---------- */
+function normalizeIsbn(value) {
+  const n = String(value || '').replace(/^ISBN(?:-1[03])?\s*:?\s*/i, '').replace(/[\s-]/g, '').toUpperCase();
+  if (/^97[89]\d{10}$/.test(n)) {
+    const sum = [...n.slice(0,12)].reduce((v,c,i) => v + Number(c) * (i % 2 ? 3 : 1), 0);
+    return (10 - sum % 10) % 10 === Number(n[12]) ? n : '';
+  }
+  if (/^\d{9}[\dX]$/.test(n) && [...n].reduce((v,c,i) => v + (c === 'X' ? 10 : Number(c)) * (10-i), 0) % 11 === 0) {
+    const base = '978' + n.slice(0,9);
+    const sum = [...base].reduce((v,c,i) => v + Number(c) * (i % 2 ? 3 : 1), 0);
+    return base + (10 - sum % 10) % 10;
+  }
+  return '';
+}
+function extractIsbn(value) {
+  const direct = normalizeIsbn(value); if (direct) return direct;
+  const parts = String(value || '').match(/97[89](?:[\s-]?\d){10}|\b\d{9}[\dX]\b/gi) || [];
+  return parts.map(normalizeIsbn).find(Boolean) || '';
+}
+function safeCover(url) {
+  const s = String(url || '').trim();
+  if (!s) return '';
+  if (/^data:image\/(png|jpeg|webp|gif|svg\+xml);/i.test(s)) return s;
+  const normalized = s.startsWith('//') ? 'https:' + s : s.replace(/^http:\/\//i, 'https://');
+  try {
+    const u = new URL(normalized);
+    return u.protocol === 'https:' ? u.href : '';
+  } catch {
+    return '';
+  }
+}
+const coverCache = new Map();
+function coverKey(b) { return normalizeIsbn(b.isbn) || b.id || b.title + '|' + (b.author || ''); }
+function coverUrls(b) {
+  const isbn = normalizeIsbn(b.isbn);
+  const direct = safeCover(b.cover || b.coverUrl || b.image || b.thumbnail);
+  const urls = [
+    direct.startsWith('data:') ? direct : '',
+    direct,
+    coverCache.get(coverKey(b)),
+    ...(b.coverCandidates || [])
+  ];
+  if (isbn) {
+    urls.push('https://contents.kyobobook.co.kr/sih/fit-in/200x0/pdt/' + isbn + '.jpg');
+    urls.push('https://covers.openlibrary.org/b/isbn/' + isbn + '-M.jpg?default=false');
+  }
+  return [...new Set(urls.map(safeCover).filter(Boolean))];
+}
+function coverFields(b) {
+  return {
+    isbn: normalizeIsbn(b.isbn),
+    cover: safeCover(b.cover) || coverCache.get(coverKey(b)) || '',
+    coverCandidates: coverUrls(b)
   };
-
-  var state = {
-    route: 'home',
-    params: {},
-    modal: false,
-    confirmResolver: null,
-    stats: { mode: 'week', anchor: new Date() },
-    calendar: { anchor: new Date(), selected: U.todayKey() },
-    search: { title: '', author: '', isbn: '', filter: 'all', results: null, loading: false, notes: [], isbnNote: '', via: '' },
-    add: null,
-    recordsFilter: 'all',
-    recording: false,
-    busy: false
-  };
-
-  var recorder = null;
-  var recorderChunks = [];
-  var recorderStream = null;
-  var recorderTimer = null;
-  var recorderStartAt = 0;
-  var toastTimer = null;
-
-  /* ================================================================
-   * 공통 헬퍼
-   * ================================================================ */
-  function $(id) {
-    return document.getElementById(id);
-  }
-
-  function el(html) {
-    var wrap = document.createElement('div');
-    wrap.innerHTML = html;
-    return wrap.firstElementChild;
-  }
-
-  function toast(message) {
-    var box = $('toast');
-    if (!box) return;
-    box.textContent = String(message);
-    box.classList.add('show');
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () {
-      box.classList.remove('show');
-    }, 2600);
-  }
-
-  function vibrate(ms) {
-    try {
-      if (navigator.vibrate) navigator.vibrate(ms || 20);
-    } catch (e) { /* noop */ }
-  }
-
-  function profileName() {
-    return S.currentProfile().name || '우리 아이';
-  }
-
-  function tabOf(route) {
-    var def = ROUTES[route];
-    return def ? def.tab : 'home';
-  }
-
-  /* ================================================================
-   * 공용 컴포넌트
-   * ================================================================ */
-  function slothSvg(className) {
-    return '' +
-      '<svg class="' + (className || 'sloth') + '" viewBox="0 0 120 120" aria-hidden="true" focusable="false">' +
-      '<ellipse cx="60" cy="62" rx="43" ry="39" fill="#c2ad93"/>' +
-      '<ellipse cx="30" cy="40" rx="10" ry="8" fill="#a8927a"/>' +
-      '<ellipse cx="90" cy="40" rx="10" ry="8" fill="#a8927a"/>' +
-      '<ellipse cx="60" cy="70" rx="31" ry="27" fill="#f6ecdf"/>' +
-      '<ellipse cx="44" cy="60" rx="13" ry="15" fill="#8d7359"/>' +
-      '<ellipse cx="76" cy="60" rx="13" ry="15" fill="#8d7359"/>' +
-      '<circle cx="44" cy="60" r="5.2" fill="#2f2a25"/>' +
-      '<circle cx="76" cy="60" r="5.2" fill="#2f2a25"/>' +
-      '<circle cx="46" cy="58" r="1.9" fill="#ffffff"/>' +
-      '<circle cx="78" cy="58" r="1.9" fill="#ffffff"/>' +
-      '<ellipse cx="60" cy="74" rx="7" ry="5.2" fill="#4a3f35"/>' +
-      '<path d="M52 82 q8 7 16 0" stroke="#4a3f35" stroke-width="3" fill="none" stroke-linecap="round"/>' +
-      '<path d="M44 92 q16 6 32 0" stroke="#e2d3bf" stroke-width="4" fill="none" stroke-linecap="round"/>' +
-      '</svg>';
-  }
-
-  function categoryChipHtml(category, active) {
-    return '<button class="chip' + (active ? ' active' : '') + '" data-action="pick-category" data-id="' +
-      U.escapeAttr(category.id) + '" style="--chip-bg:' + U.escapeAttr(category.bg || '#f1f1f1') +
-      ';--chip-fg:' + U.escapeAttr(category.color || '#333') + '">' +
-      '<span class="chip-emoji">' + U.escapeHtml(category.emoji || '📚') + '</span>' +
-      U.escapeHtml(category.name) + '</button>';
-  }
-
-  function categoryChips(selected) {
-    return S.categories().map(function (category) {
-      return categoryChipHtml(category, category.id === selected);
-    }).join('');
-  }
-
-  function categoryOf(id) {
-    return S.categoryById(id);
-  }
-
-  function recordBadges(record) {
-    var badges = [];
-    if (record.level) badges.push('<span class="badge">' + U.escapeHtml(record.level) + '</span>');
-    if (record.amountType === 'part') {
-      badges.push('<span class="badge badge-soft">' + U.formatNumber(record.pagesRead) + '쪽</span>');
-    } else if (U.toNumber(record.pageCount) > 0) {
-      badges.push('<span class="badge badge-soft">전체 ' + U.formatNumber(record.pageCount) + '쪽</span>');
-    } else {
-      badges.push('<span class="badge badge-soft">전체</span>');
-    }
-    if (record.audio && record.audio.dataUrl) badges.push('<span class="badge badge-soft">🎙</span>');
-    if (record.photos && record.photos.length) badges.push('<span class="badge badge-soft">📷 ' + record.photos.length + '</span>');
-    return badges.join('');
-  }
-
-  function recordItemHtml(record) {
-    var category = categoryOf(record.category);
-    var cover = record.cover
-      ? '<img class="rec-thumb-img" src="' + U.escapeAttr(record.cover) + '" alt="" loading="lazy" referrerpolicy="no-referrer">'
-      : '<span class="rec-thumb-emoji">' + U.escapeHtml(category.emoji || '📚') + '</span>';
-    return '<button class="rec-item" data-action="open-record" data-id="' + U.escapeAttr(record.id) + '">' +
-      '<span class="rec-thumb" style="background:' + U.escapeAttr(category.bg || '#f3f3ec') + '">' + cover + '</span>' +
-      '<span class="rec-body">' +
-      '<span class="rec-title">' + U.escapeHtml(record.title || '제목 없음') + '</span>' +
-      '<span class="rec-meta">' + U.escapeHtml(category.name) + ' · ' +
-      U.escapeHtml(U.formatMinutes(record.minutes)) +
-      (record.author ? ' · ' + U.escapeHtml(record.author) : '') + '</span>' +
-      '<span class="rec-badges">' + recordBadges(record) + '</span>' +
-      '</span>' +
-      '<span class="rec-arrow">›</span>' +
-      '</button>';
-  }
-
-  function emptyState(emoji, title, description, actionHtml) {
-    return '<div class="empty">' +
-      '<div class="empty-emoji">' + U.escapeHtml(emoji) + '</div>' +
-      '<div class="empty-title">' + U.escapeHtml(title) + '</div>' +
-      '<div class="empty-desc">' + U.escapeHtml(description) + '</div>' +
-      (actionHtml || '') +
-      '</div>';
-  }
-
-  function textField(label, field, value, placeholder, options) {
-    var opts = options || {};
-    return '<label class="field"><span class="field-label">' + U.escapeHtml(label) + '</span>' +
-      '<input class="input" type="' + (opts.type || 'text') + '" data-field="' + U.escapeAttr(field) +
-      '" value="' + U.escapeAttr(value === undefined || value === null ? '' : value) +
-      '" placeholder="' + U.escapeAttr(placeholder || '') + '"' +
-      (opts.inputmode ? ' inputmode="' + U.escapeAttr(opts.inputmode) + '"' : '') +
-      (opts.min !== undefined ? ' min="' + U.escapeAttr(opts.min) + '"' : '') +
-      ' autocomplete="off" spellcheck="false"></label>';
-  }
-
-  function sectionHead(title, actionHtml) {
-    return '<div class="section-head"><h2>' + U.escapeHtml(title) + '</h2>' +
-      (actionHtml || '') + '</div>';
-  }
-
-  /* ================================================================
-   * 홈
-   * ================================================================ */
-  function renderHome() {
-    var records = S.listRecords();
-    var today = U.todayKey();
-    var monthRange = ST.periodRange('month', new Date());
-    var monthRecords = ST.recordsInRange(records, monthRange.startKey, monthRange.endKey);
-    var todayRecords = records.filter(function (r) { return r.date === today; });
-    var todayMinutes = todayRecords.reduce(function (sum, r) { return sum + U.toNumber(r.minutes); }, 0);
-    var categories = S.categories();
-
-    var catCards = categories.map(function (category) {
-      var count = monthRecords.filter(function (r) { return r.category === category.id; }).length;
-      return '<button class="cat-card" data-action="cat-records" data-id="' + U.escapeAttr(category.id) + '" ' +
-        'style="background:' + U.escapeAttr(category.bg || '#f3f3ec') + ';color:' + U.escapeAttr(category.color || '#333') + '">' +
-        '<span class="cat-emoji">' + U.escapeHtml(category.emoji || '📚') + '</span>' +
-        '<span class="cat-name">' + U.escapeHtml(category.name) + '</span>' +
-        '<span class="cat-count">이번 달 ' + count + '권</span>' +
-        '</button>';
-    }).join('');
-
-    var recent = records.slice(0, 4);
-    var recentHtml = recent.length
-      ? recent.map(recordItemHtml).join('')
-      : emptyState('🌱', '아직 기록이 없어요', '첫 책을 기록해 볼까요?', '<button class="btn btn-primary" data-action="tab" data-id="add">기록 추가하기</button>');
-
-    return '<div class="home">' +
-      '<div class="home-hero">' +
-      '<div class="home-hero-text">' +
-      '<span class="home-date">' + U.escapeHtml(U.formatKoreanDate(today)) + '</span>' +
-      '<h1 class="home-title">' + U.escapeHtml(profileName()) + '의 독서 기록</h1>' +
-      '<p class="home-sub">오늘 ' + todayRecords.length + '권 · ' + U.escapeHtml(U.formatMinutes(todayMinutes)) + '</p>' +
-      '</div>' +
-      '<div class="home-mascot">' + slothSvg('sloth') + '</div>' +
-      '</div>' +
-
-      sectionHead('분류', '<button class="link-btn" data-action="tab" data-id="add">+ 기록</button>') +
-      '<div class="cat-grid">' + catCards + '</div>' +
-
-      '<div class="quick-row">' +
-      '<button class="quick-card" data-action="go-calendar"><span class="quick-emoji">📅</span><span>달력</span></button>' +
-      '<button class="quick-card" data-action="go-memos"><span class="quick-emoji">📝</span><span>일기·메모</span></button>' +
-      '<button class="quick-card" data-action="open-scan"><span class="quick-emoji">📷</span><span>바코드</span></button>' +
-      '</div>' +
-
-      sectionHead('최근 기록', '<button class="link-btn" data-action="go-records">전체 보기</button>') +
-      '<div class="record-list">' + recentHtml + '</div>' +
-      '</div>';
-  }
-
-  /* ================================================================
-   * 도서 검색
-   * ================================================================ */
-  function filterChipsHtml(selected) {
-    var items = [
-      { id: 'all', name: '전체' },
-      { id: 'english', name: '영어도서' },
-      { id: 'korean', name: '한글도서' }
-    ];
-    return items.map(function (item) {
-      return '<button class="chip chip-plain' + (item.id === selected ? ' active' : '') +
-        '" data-action="search-filter" data-id="' + item.id + '">' + item.name + '</button>';
-    }).join('');
-  }
-
-  function bookResultHtml(book, index) {
-    var cover = book.cover
-      ? '<img class="book-cover-img" src="' + U.escapeAttr(book.cover) + '" alt="" loading="lazy" referrerpolicy="no-referrer">'
-      : '<span class="book-cover-emoji">📕</span>';
-    var meta = [book.author, book.publisher, book.year].filter(Boolean).join(' · ');
-    var sub = [];
-    if (book.pageCount) sub.push(U.formatNumber(book.pageCount) + '쪽');
-    if (book.isbn) sub.push('ISBN ' + book.isbn);
-    if (book.source) sub.push(book.source);
-
-    return '<div class="book-card">' +
-      '<div class="book-cover">' + cover + '</div>' +
-      '<div class="book-info">' +
-      '<div class="book-title">' + U.escapeHtml(book.title) + '</div>' +
-      '<div class="book-meta">' + U.escapeHtml(meta || '정보 없음') + '</div>' +
-      '<div class="book-sub">' + U.escapeHtml(sub.join(' · ')) + '</div>' +
-      '<div class="book-actions">' +
-      '<button class="btn btn-mini btn-primary" data-action="use-book" data-id="' + index + '">이 책으로 기록</button>' +
-      '<button class="btn btn-mini" data-action="search-by-title" data-id="' + index + '">같은 책 더 찾기</button>' +
-      '</div></div></div>';
-  }
-
-  function renderSearch() {
-    var s = state.search;
-    var html = '';
-    html += '<div class="screen-head">' +
-      '<button class="icon-btn" data-action="go-home" aria-label="뒤로">←</button>' +
-      '<h1>도서 검색</h1><span class="head-spacer"></span></div>';
-
-    html += '<div class="card">' +
-      textField('제목', 'search.title', s.title, '예: 구름빵') +
-      textField('저자', 'search.author', s.author, '저자 (선택)') +
-      '<div class="isbn-row">' +
-      '<div class="isbn-field">' + textField('ISBN', 'search.isbn', s.isbn, '978...', { inputmode: 'numeric' }) + '</div>' +
-      '<button class="btn btn-scan" data-action="open-scan">📷 바코드</button>' +
-      '</div>' +
-      '<div class="chips">' + filterChipsHtml(s.filter) + '</div>' +
-      '<button class="btn btn-primary btn-block" data-action="do-search"' + (s.loading ? ' disabled' : '') + '>' +
-      (s.loading ? '검색 중…' : '🔍 검색') + '</button>' +
-      '</div>';
-
-    if (s.isbnNote) {
-      html += '<p class="note">' + U.escapeHtml(s.isbnNote) + '</p>';
-    }
-    if (s.notes && s.notes.length) {
-      html += '<div class="notes">' + s.notes.map(function (note) {
-        return '<p class="note">' + U.escapeHtml(note) + '</p>';
-      }).join('') + '</div>';
-    }
-    if (s.loading) {
-      html += '<div class="card skeleton-card"><div class="skeleton"></div><div class="skeleton small"></div></div>';
-    } else if (s.results) {
-      if (s.results.length === 0) {
-        html += emptyState('🔍', '검색 결과가 없어요', '다른 검색어를 넣거나 ISBN을 직접 입력해 보세요.',
-          '<button class="btn" data-action="tab" data-id="add">직접 입력으로 기록</button>');
-      } else {
-        html += '<div class="results-head">' + s.results.length + '권을 찾았어요' +
-          (s.via === 'native' ? ' <span class="badge badge-soft">앱 네트워크</span>' : '') + '</div>';
-        html += s.results.map(bookResultHtml).join('');
-      }
-    } else {
-      html += '<div class="card tips">' +
-        '<p>· 한글 제목은 국립중앙도서관 서지정보를 먼저 확인해요.</p>' +
-        '<p>· 인증키가 없으면 구글 북스로 검색합니다. (마이 → 인증키)</p>' +
-        '<p>· 쪽수가 없으면 구글 북스 → Open Library 순서로 채워요.</p>' +
-        '</div>';
-    }
-    return html;
-  }
-
-  /* ================================================================
-   * 기록 추가
-   * ================================================================ */
-  function newAddForm() {
-    return {
-      editingId: '',
-      bookKey: '',
-      title: '',
-      author: '',
-      publisher: '',
-      isbn: '',
-      pageCount: 0,
-      cover: '',
-      category: 'korean',
-      date: U.todayKey(),
-      amountType: 'all',
-      pagesRead: 0,
-      minutes: 20,
-      memo: '',
-      level: '',
-      levelAuto: true,
-      ar: '',
-      photos: [],
-      audio: null
-    };
-  }
-
-  function formFromRecord(record) {
-    return {
-      editingId: record.id,
-      bookKey: '',
-      title: record.title || '',
-      author: record.author || '',
-      publisher: record.publisher || '',
-      isbn: record.isbn || '',
-      pageCount: U.toNumber(record.pageCount, 0),
-      cover: record.cover || '',
-      category: record.category || 'korean',
-      date: record.date || U.todayKey(),
-      amountType: record.amountType === 'part' ? 'part' : 'all',
-      pagesRead: U.toNumber(record.pagesRead, 0),
-      minutes: U.toNumber(record.minutes, 0),
-      memo: record.memo || '',
-      level: record.level || '',
-      levelAuto: record.levelAuto !== false,
-      ar: record.ar || '',
-      photos: Array.isArray(record.photos) ? record.photos.slice() : [],
-      audio: record.audio || null
-    };
-  }
-
-  function levelBoxHtml() {
-    var form = state.add;
-    if (!form) return '';
-    var system = LV.system(form.category);
-    var recommendation = LV.recommend(form.category, form.title, form.pageCount, form.ar);
-    var currentLevel = form.level || '';
-    var description = currentLevel ? LV.describe(form.category, currentLevel) : '';
-
-    var options = LV.list(form.category).map(function (item) {
-      return '<option value="' + U.escapeAttr(item.code) + '"' +
-        (item.code === currentLevel ? ' selected' : '') + '>' +
-        U.escapeHtml(item.code) + ' · ' + U.escapeHtml(item.guide) + '</option>';
-    }).join('');
-
-    var recommendationHtml;
-    if (recommendation) {
-      var applied = currentLevel === recommendation.level;
-      recommendationHtml = '<div class="recommend ' + (applied ? 'applied' : '') + '">' +
-        '<span class="recommend-text">' + U.escapeHtml(LV.formatRecommendation(recommendation)) + '</span>' +
-        (applied
-          ? '<span class="recommend-done">적용됨</span>'
-          : '<button class="btn btn-mini btn-recommend" data-action="apply-level">적용</button>') +
-        '</div>';
-    } else {
-      recommendationHtml = '<div class="recommend muted"><span class="recommend-text">제목이나 쪽수를 입력하면 단계를 추천해 드려요.</span></div>';
-    }
-
-    return '<div class="level-box" id="level-box">' +
-      '<div class="level-head">' +
-      '<span class="level-chip">' + U.escapeHtml(currentLevel || '단계 미정') + '</span>' +
-      '<span class="level-desc">' + U.escapeHtml(description || (system === 'jk' ? '잠수네 JK 단계' : '영어 J 단계')) + '</span>' +
-      '</div>' +
-      recommendationHtml +
-      '<label class="field field-compact"><span class="field-label">단계 직접 선택</span>' +
-      '<select class="input" data-field="add.level">' +
-      '<option value=""' + (currentLevel ? '' : ' selected') + '>선택 안 함</option>' +
-      options +
-      '</select></label>' +
-      '</div>';
-  }
-
-  function renderAdd() {
-    if (!state.add) state.add = newAddForm();
-    var form = state.add;
-    var isEditing = !!form.editingId;
-    var category = categoryOf(form.category);
-
-    var html = '';
-    html += '<div class="screen-head">' +
-      '<button class="icon-btn" data-action="' + (isEditing ? 'go-records' : 'go-home') + '" aria-label="뒤로">←</button>' +
-      '<h1>' + (isEditing ? '기록 수정' : '기록 추가') + '</h1><span class="head-spacer"></span></div>';
-
-    html += '<div class="card book-pick">' +
-      '<div class="book-pick-row">' +
-      '<div class="book-pick-cover" style="background:' + U.escapeAttr(category.bg) + '">' +
-      (form.cover
-        ? '<img src="' + U.escapeAttr(form.cover) + '" alt="" referrerpolicy="no-referrer">'
-        : '<span>' + U.escapeHtml(category.emoji) + '</span>') +
-      '</div>' +
-      '<div class="book-pick-info">' +
-      '<div class="book-pick-title">' + U.escapeHtml(form.title || '책을 선택해 주세요') + '</div>' +
-      '<div class="book-pick-meta">' + U.escapeHtml([form.author, form.publisher].filter(Boolean).join(' · ') || '제목을 직접 입력할 수 있어요') + '</div>' +
-      '</div>' +
-      '<button class="btn btn-mini" data-action="go-search">검색</button>' +
-      '</div>' +
-      '<div class="book-pick-fields">' +
-      textField('제목', 'add.title', form.title, '책 제목') +
-      '<div class="field-row">' +
-      textField('저자', 'add.author', form.author, '저자') +
-      textField('쪽수', 'add.pageCount', form.pageCount || '', '예: 60', { inputmode: 'numeric' }) +
-      '</div>' +
-      '<div class="field-row">' +
-      textField('출판사', 'add.publisher', form.publisher, '출판사') +
-      textField('ISBN', 'add.isbn', form.isbn, '978...', { inputmode: 'numeric' }) +
-      '</div>' +
-      '<button class="btn btn-scan btn-block" data-action="scan-add">📷 ISBN 바코드로 채우기</button>' +
-      '</div>' +
-      '</div>';
-
-    html += '<div class="card">' +
-      '<div class="field-label">분류</div>' +
-      '<div class="chips">' + categoryChips(form.category) + '</div>' +
-      '</div>';
-
-    html += '<div class="card">' +
-      '<label class="field"><span class="field-label">읽은 날짜</span>' +
-      '<input class="input" type="date" data-field="add.date" value="' + U.escapeAttr(form.date) + '"></label>' +
-
-      '<div class="field-label">읽은 분량</div>' +
-      '<div class="chips">' +
-      '<button class="chip chip-plain' + (form.amountType === 'all' ? ' active' : '') + '" data-action="amount-all">전체</button>' +
-      '<button class="chip chip-plain' + (form.amountType === 'part' ? ' active' : '') + '" data-action="amount-part">일부</button>' +
-      '</div>' +
-      (form.amountType === 'part'
-        ? '<div class="field-row">' +
-        '<label class="field"><span class="field-label">읽은 쪽수</span>' +
-        '<input class="input" type="number" inputmode="numeric" min="1" data-field="add.pagesRead" value="' +
-        U.escapeAttr(form.pagesRead || '') + '" placeholder="예: 20"></label>' +
-        '<label class="field"><span class="field-label">전체 쪽수</span>' +
-        '<input class="input" type="number" inputmode="numeric" min="0" data-field="add.pageCount" value="' +
-        U.escapeAttr(form.pageCount || '') + '" placeholder="예: 60"></label>' +
-        '</div>'
-        : '') +
-
-      '<div class="field-label">읽은 시간</div>' +
-      '<div class="stepper">' +
-      '<button class="step-btn" data-action="minutes-minus" aria-label="5분 줄이기">−</button>' +
-      '<input class="input step-input" type="number" inputmode="numeric" min="0" step="5" data-field="add.minutes" value="' +
-      U.escapeAttr(form.minutes) + '">' +
-      '<span class="step-unit">분</span>' +
-      '<button class="step-btn" data-action="minutes-plus" aria-label="5분 늘리기">+</button>' +
-      '</div>' +
-      '</div>';
-
-    html += '<div class="card">' + levelBoxHtml() + '</div>';
-
-    html += '<div class="card">' +
-      '<label class="field"><span class="field-label">일기 메모</span>' +
-      '<textarea class="input textarea" data-field="add.memo" rows="4" placeholder="오늘 읽은 느낌을 적어 보세요.">' +
-      U.escapeHtml(form.memo) + '</textarea></label>' +
-
-      '<div class="attach-row">' +
-      '<button class="attach-btn" data-action="pick-photo">📷 사진 추가</button>' +
-      '<button class="attach-btn' + (state.recording ? ' recording' : '') + '" data-action="toggle-record">' +
-      (state.recording ? '⏹ 녹음 중지' : '🎙 음성 메모') + '</button>' +
-      '</div>' +
-
-      (form.photos && form.photos.length
-        ? '<div class="photo-grid">' + form.photos.map(function (photo, index) {
-          return '<div class="photo-item">' +
-            '<img src="' + U.escapeAttr(photo) + '" alt="첨부 사진">' +
-            '<button class="photo-remove" data-action="remove-photo" data-id="' + index + '" aria-label="사진 삭제">✕</button>' +
-            '</div>';
-        }).join('') + '</div>'
-        : '') +
-
-      (form.audio && form.audio.dataUrl
-        ? '<div class="audio-item">' +
-        '<audio controls src="' + U.escapeAttr(form.audio.dataUrl) + '"></audio>' +
-        '<button class="photo-remove" data-action="remove-audio" aria-label="음성 삭제">✕</button>' +
-        '</div>'
-        : '') +
-      '</div>';
-
-    html += '<div class="save-bar">' +
-      (isEditing ? '<button class="btn" data-action="cancel-edit">취소</button>' : '') +
-      '<button class="btn btn-primary btn-block" data-action="save-record">' +
-      (isEditing ? '수정 저장' : '저장하기') + '</button>' +
-      '</div>';
-
-    return html;
-  }
-
-  /* ================================================================
-   * 통계
-   * ================================================================ */
-  function deltaHtml(delta, unit, digits) {
-    var value = digits === undefined ? Math.round(delta.value) : delta.value;
-    var text;
-    if (delta.value === 0) {
-      text = '지난 기간과 같음';
-      return '<span class="delta same">– ' + text + '</span>';
-    }
-    var sign = delta.value > 0 ? '+' : '';
-    text = sign + (digits === undefined ? U.formatNumber(value) : value.toFixed(digits)) + unit;
-    var pct = '';
-    if (delta.pct !== null && isFinite(delta.pct)) {
-      pct = ' (' + (delta.pct > 0 ? '+' : '') + delta.pct.toFixed(0) + '%)';
-    }
-    return '<span class="delta ' + (delta.value > 0 ? 'up' : 'down') + '">' +
-      (delta.value > 0 ? '▲ ' : '▼ ') + U.escapeHtml(text) + U.escapeHtml(pct) + '</span>';
-  }
-
-  function svgBarChart(series, valueKey) {
-    if (!series || !series.length) return '';
-    var W = 320;
-    var H = 150;
-    var padTop = 10;
-    var padBottom = 26;
-    var values = series.map(function (item) { return U.toNumber(item[valueKey]); });
-    var max = Math.max.apply(null, values.concat([1]));
-    var n = series.length;
-    var gap = n > 20 ? 1.5 : 3;
-    var barW = Math.max(2.5, (W - gap * (n - 1)) / n);
-    var chartH = H - padTop - padBottom;
-    var bars = '';
-    var labels = '';
-
-    series.forEach(function (item, index) {
-      var value = U.toNumber(item[valueKey]);
-      var height = value > 0 ? Math.max(3, Math.round((value / max) * chartH)) : 2;
-      var x = index * (barW + gap);
-      var y = padTop + chartH - height;
-      var fill = value > 0 ? '#5b9a3d' : '#e6e6d8';
-      bars += '<rect x="' + x.toFixed(2) + '" y="' + y.toFixed(2) + '" width="' + barW.toFixed(2) +
-        '" height="' + height + '" rx="' + Math.min(4, barW / 2).toFixed(2) + '" fill="' + fill + '"></rect>';
-
-      var showLabel = false;
-      if (n <= 8) showLabel = true;
-      else if (n <= 12) showLabel = index % 2 === 0;
-      else showLabel = index === 0 || index === n - 1 || (index + 1) % 5 === 0;
-      if (showLabel) {
-        labels += '<text x="' + (x + barW / 2).toFixed(2) + '" y="' + (H - 8) +
-          '" font-size="9" text-anchor="middle" fill="#8a9585">' + U.escapeHtml(item.label) + '</text>';
-      }
-    });
-
-    return '<svg class="bar-chart" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="일별 막대 그래프">' +
-      '<line x1="0" y1="' + (padTop + chartH) + '" x2="' + W + '" y2="' + (padTop + chartH) +
-      '" stroke="#eaeadf" stroke-width="1"></line>' +
-      bars + labels + '</svg>';
-  }
-
-  function monthlySeries(range, records) {
-    var year = range.start.getFullYear();
-    var series = [];
-    var m;
-    for (m = 0; m < 12; m++) {
-      series.push({ key: year + '-' + U.pad2(m + 1), label: (m + 1) + '월', minutes: 0, pages: 0, count: 0 });
-    }
-    (records || []).forEach(function (record) {
-      if (!record.date || record.date.slice(0, 4) !== String(year)) return;
-      var index = U.toNumber(record.date.slice(5, 7), 1) - 1;
-      if (index < 0 || index > 11) return;
-      series[index].minutes += U.toNumber(record.minutes);
-      series[index].pages += ST.recordPages(record);
-      series[index].count += 1;
-    });
-    return series;
-  }
-
-  function makeAvgDelta(currentAvg, previousAvg) {
-    var value = currentAvg - previousAvg;
-    var pct = previousAvg > 0 ? (value / previousAvg) * 100 : null;
-    return { value: value, pct: pct };
-  }
-
-  function renderStats() {
-    var records = S.listRecords();
-    var range = ST.periodRange(state.stats.mode, state.stats.anchor);
-    var computed = ST.computeStats(records, range);
-    var current = computed.current;
-    var series;
-    if (state.stats.mode === 'year') {
-      series = monthlySeries(range, ST.recordsInRange(records, range.startKey, range.endKey));
-    } else {
-      series = ST.dailySeries(range, current.daily);
-    }
-    var valueKey = state.stats.mode === 'year' ? 'pages' : 'minutes';
-
-    function tabButton(mode, label) {
-      return '<button class="seg-btn' + (state.stats.mode === mode ? ' active' : '') +
-        '" data-action="stats-mode" data-id="' + mode + '">' + label + '</button>';
-    }
-
-    var html = '<div class="screen-head">' +
-      '<button class="icon-btn" data-action="go-home" aria-label="뒤로">←</button>' +
-      '<h1>통계</h1><span class="head-spacer"></span></div>';
-
-    html += '<div class="segmented">' + tabButton('week', '주간') + tabButton('month', '월간') + tabButton('year', '연간') + '</div>';
-
-    html += '<div class="period-head">' +
-      '<button class="icon-btn" data-action="stats-prev" aria-label="이전 기간">‹</button>' +
-      '<div class="period-label">' + U.escapeHtml(range.label) +
-      (range.isCurrent ? '<span class="badge badge-soft">진행 중</span>' : '') + '</div>' +
-      '<button class="icon-btn" data-action="stats-next" aria-label="다음 기간">›</button>' +
-      '</div>';
-
-    var avgMinutesDelta = makeAvgDelta(current.avgMinutesPerDay, computed.previous.avgMinutesPerDay);
-    var avgPagesDelta = makeAvgDelta(current.avgPagesPerDay, computed.previous.avgPagesPerDay);
-
-    html += '<div class="stat-grid">' +
-      '<div class="stat-card"><span class="stat-label">총 권수</span>' +
-      '<span class="stat-value">' + U.formatNumber(current.count) + '<em>권</em></span>' +
-      deltaHtml(computed.delta.count, '권') + '</div>' +
-      '<div class="stat-card"><span class="stat-label">일평균 독서 시간</span>' +
-      '<span class="stat-value">' + Math.round(current.avgMinutesPerDay) + '<em>분</em></span>' +
-      deltaHtml(avgMinutesDelta, '분') + '</div>' +
-      '<div class="stat-card"><span class="stat-label">일평균 독서량</span>' +
-      '<span class="stat-value">' + Math.round(current.avgPagesPerDay) + '<em>쪽</em></span>' +
-      deltaHtml(avgPagesDelta, '쪽') + '</div>' +
-      '<div class="stat-card"><span class="stat-label">총 독서 시간</span>' +
-      '<span class="stat-value">' + Math.round(current.totalMinutes) + '<em>분</em></span>' +
-      deltaHtml(computed.delta.minutes, '분') + '</div>' +
-      '</div>';
-
-    html += '<div class="card">' + sectionHead('일별 ' + (valueKey === 'minutes' ? '독서 시간(분)' : '독서량(쪽)')) +
-      svgBarChart(series, valueKey) + '</div>';
-
-    var categories = S.categories();
-    var catRows = categories.map(function (category) {
-      var count = current.categories[category.id] || 0;
-      var pct = current.count > 0 ? Math.round((count / current.count) * 100) : 0;
-      return '<div class="cat-bar-row">' +
-        '<span class="cat-bar-name">' + U.escapeHtml(category.emoji + ' ' + category.name) + '</span>' +
-        '<span class="cat-bar-track"><span class="cat-bar-fill" style="width:' + pct +
-        '%;background:' + U.escapeAttr(category.color) + '"></span></span>' +
-        '<span class="cat-bar-count">' + count + '권</span>' +
-        '</div>';
-    }).join('');
-
-    html += '<div class="card">' + sectionHead('분류별 권수') + catRows + '</div>';
-
-    html += '<div class="card compare-card">' + sectionHead('지난 기간과 비교') +
-      '<div class="compare-row"><span>권수</span>' + deltaHtml(computed.delta.count, '권') + '</div>' +
-      '<div class="compare-row"><span>독서 시간</span>' + deltaHtml(computed.delta.minutes, '분') + '</div>' +
-      '<div class="compare-row"><span>독서량</span>' + deltaHtml(computed.delta.pages, '쪽') + '</div>' +
-      '<p class="note">이전 기간: ' + U.escapeHtml(range.prevStartKey) + ' ~ ' + U.escapeHtml(range.prevEndKey) + '</p>' +
-      '</div>';
-
-    return html;
-  }
-
-  /* ================================================================
-   * 달력
-   * ================================================================ */
-  function renderCalendar() {
-    var anchor = state.calendar.anchor;
-    var year = anchor.getFullYear();
-    var month = anchor.getMonth();
-    var records = S.listRecords();
-    var byDate = {};
-    records.forEach(function (record) {
-      if (!byDate[record.date]) byDate[record.date] = [];
-      byDate[record.date].push(record);
-    });
-
-    var firstDay = new Date(year, month, 1).getDay();
-    var total = U.daysInMonth(year, month);
-    var cells = '';
-    var i;
-    for (i = 0; i < firstDay; i++) {
-      cells += '<span class="cal-cell empty"></span>';
-    }
-    for (i = 1; i <= total; i++) {
-      var dateKey = year + '-' + U.pad2(month + 1) + '-' + U.pad2(i);
-      var dayRecords = byDate[dateKey] || [];
-      var isToday = dateKey === U.todayKey();
-      var isSelected = dateKey === state.calendar.selected;
-      cells += '<button class="cal-cell day' + (dayRecords.length ? ' has-record' : '') +
-        (isToday ? ' today' : '') + (isSelected ? ' selected' : '') +
-        '" data-action="cal-day" data-id="' + dateKey + '">' +
-        '<span class="cal-num">' + i + '</span>' +
-        (dayRecords.length ? '<span class="cal-dot"></span>' : '') +
-        '</button>';
-    }
-
-    var selectedRecords = byDate[state.calendar.selected] || [];
-    var selectedHtml = selectedRecords.length
-      ? selectedRecords.map(recordItemHtml).join('')
-      : '<p class="note">이 날은 기록이 없어요.</p>';
-
-    return '<div class="screen-head">' +
-      '<button class="icon-btn" data-action="go-home" aria-label="뒤로">←</button>' +
-      '<h1>달력</h1><span class="head-spacer"></span></div>' +
-
-      '<div class="period-head">' +
-      '<button class="icon-btn" data-action="cal-prev" aria-label="이전 달">‹</button>' +
-      '<div class="period-label">' + year + '년 ' + (month + 1) + '월</div>' +
-      '<button class="icon-btn" data-action="cal-next" aria-label="다음 달">›</button>' +
-      '</div>' +
-
-      '<div class="card calendar">' +
-      '<div class="cal-week">' + U.WEEKDAYS.map(function (name) {
-        return '<span class="cal-week-name">' + name + '</span>';
-      }).join('') + '</div>' +
-      '<div class="cal-grid">' + cells + '</div>' +
-      '</div>' +
-
-      '<div class="card">' +
-      sectionHead(U.formatKoreanDate(state.calendar.selected),
-        '<button class="link-btn" data-action="add-on-date" data-id="' + U.escapeAttr(state.calendar.selected) + '">+ 기록</button>') +
-      '<div class="record-list">' + selectedHtml + '</div>' +
-      '</div>';
-  }
-
-  /* ================================================================
-   * 기록 전체
-   * ================================================================ */
-  function renderRecords() {
-    var records = S.listRecords();
-    if (state.recordsFilter !== 'all') {
-      records = records.filter(function (r) { return r.category === state.recordsFilter; });
-    }
-
-    var groups = [];
-    var currentDate = '';
-    records.forEach(function (record) {
-      if (record.date !== currentDate) {
-        currentDate = record.date;
-        groups.push({ date: record.date, items: [] });
-      }
-      groups[groups.length - 1].items.push(record);
-    });
-
-    var chips = '<div class="chips chips-scroll">' +
-      '<button class="chip chip-plain' + (state.recordsFilter === 'all' ? ' active' : '') +
-      '" data-action="records-filter" data-id="all">전체</button>' +
-      S.categories().map(function (category) {
-        return '<button class="chip chip-plain' + (state.recordsFilter === category.id ? ' active' : '') +
-          '" data-action="records-filter" data-id="' + U.escapeAttr(category.id) + '">' +
-          U.escapeHtml(category.emoji + ' ' + category.name) + '</button>';
-      }).join('') + '</div>';
-
-    var body = groups.length
-      ? groups.map(function (group) {
-        var totalMinutes = group.items.reduce(function (sum, r) { return sum + U.toNumber(r.minutes); }, 0);
-        return '<div class="date-group">' +
-          '<div class="date-head"><span>' + U.escapeHtml(U.formatKoreanDate(group.date)) + '</span>' +
-          '<span class="date-sum">' + group.items.length + '권 · ' + U.escapeHtml(U.formatMinutes(totalMinutes)) + '</span></div>' +
-          group.items.map(recordItemHtml).join('') +
-          '</div>';
-      }).join('')
-      : emptyState('📚', '기록이 없어요', '책을 읽고 기록을 남겨 보세요.', '<button class="btn btn-primary" data-action="tab" data-id="add">기록 추가하기</button>');
-
-    return '<div class="screen-head">' +
-      '<button class="icon-btn" data-action="go-home" aria-label="뒤로">←</button>' +
-      '<h1>기록 전체</h1><span class="head-spacer"></span>' +
-      '<button class="icon-btn" data-action="go-calendar" aria-label="달력">📅</button>' +
-      '</div>' +
-      chips +
-      '<div class="records-body">' + body + '</div>';
-  }
-
-  /* ================================================================
-   * 일기 · 메모
-   * ================================================================ */
-  function renderMemos() {
-    var memos = S.listMemos();
-    var cards = memos.map(function (memo) {
-      return '<div class="memo-card">' +
-        '<div class="memo-head">' +
-        '<span class="memo-date">' + U.escapeHtml(U.formatKoreanDate(memo.date)) + '</span>' +
-        '<span class="memo-actions">' +
-        '<button class="icon-btn small" data-action="edit-memo" data-id="' + U.escapeAttr(memo.id) + '" aria-label="수정">✏️</button>' +
-        '<button class="icon-btn small" data-action="delete-memo" data-id="' + U.escapeAttr(memo.id) + '" aria-label="삭제">🗑</button>' +
-        '</span></div>' +
-        '<p class="memo-text">' + U.escapeHtml(memo.text).replace(/\n/g, '<br>') + '</p>' +
-        '</div>';
-    }).join('');
-
-    return '<div class="screen-head">' +
-      '<button class="icon-btn" data-action="go-home" aria-label="뒤로">←</button>' +
-      '<h1>일기·메모</h1><span class="head-spacer"></span>' +
-      '<button class="link-btn" data-action="new-memo">+ 쓰기</button>' +
-      '</div>' +
-      (memos.length ? '<div class="memo-list">' + cards + '</div>'
-        : emptyState('📝', '아직 메모가 없어요', '오늘의 독서 일기를 남겨 보세요.',
-          '<button class="btn btn-primary" data-action="new-memo">메모 쓰기</button>'));
-  }
-
-  /* ================================================================
-   * 마이
-   * ================================================================ */
-  function renderMy() {
-    var profiles = S.loadProfiles();
-    var current = S.currentProfile();
-    var settings = S.getSettings();
-    var usage = S.storageUsageBytes();
-    var categories = S.categories();
-    var customCategories = categories.filter(function (c) { return !c.fixed; });
-
-    var profileChips = profiles.map(function (profile) {
-      return '<button class="chip chip-plain' + (profile.id === current.id ? ' active' : '') +
-        '" data-action="switch-profile" data-id="' + U.escapeAttr(profile.id) + '">' +
-        U.escapeHtml(profile.name) + '</button>';
-    }).join('');
-
-    var guideRows = LV.list('korean').map(function (item) {
-      return '<div class="guide-row"><span class="guide-level">' + U.escapeHtml(item.code) +
-        '</span><span class="guide-desc">' + U.escapeHtml(item.guide) + '</span></div>';
-    }).join('');
-
-    var guideRowsEn = LV.list('english').map(function (item) {
-      return '<div class="guide-row"><span class="guide-level">' + U.escapeHtml(item.code) +
-        '</span><span class="guide-desc">' + U.escapeHtml(item.guide) + '</span></div>';
-    }).join('');
-
-    var certStatus = settings.certKey ? (settings.certVerifiedAt ? '✅ 연결 확인됨 (' + settings.certVerifiedAt + ')' : '• 저장됨 (연결 확인 전)') : '• 등록되지 않음';
-
-    return '<div class="screen-head">' +
-      '<button class="icon-btn" data-action="go-home" aria-label="뒤로">←</button>' +
-      '<h1>마이</h1><span class="head-spacer"></span></div>' +
-
-      '<div class="card profile-card">' +
-      '<div class="profile-row">' +
-      '<div class="profile-avatar">' + slothSvg('sloth avatar') + '</div>' +
-      '<div class="profile-info">' +
-      '<div class="profile-name">' + U.escapeHtml(current.name) + '</div>' +
-      '<div class="profile-sub">프로필별로 기록이 따로 저장돼요</div>' +
-      '</div>' +
-      '<button class="btn btn-mini" data-action="rename-profile">이름 변경</button>' +
-      '</div>' +
-      '<div class="chips">' + profileChips + '</div>' +
-      '<div class="row-actions">' +
-      '<button class="btn" data-action="add-profile">+ 프로필 추가</button>' +
-      '</div>' +
-      '</div>' +
-
-      '<div class="card">' +
-      sectionHead('국립중앙도서관 인증키',
-        '<a class="link-btn" href="https://www.nl.go.kr/seoji/" target="_blank" rel="noopener">발급 안내</a>') +
-      '<p class="note">' + U.escapeHtml(certStatus) + '</p>' +
-      '<label class="field"><span class="field-label">cert_key</span>' +
-      '<input class="input" type="text" data-field="settings.certKey" value="' +
-      U.escapeAttr(settings.certKey) + '" placeholder="인증키를 붙여넣으세요" autocomplete="off" spellcheck="false"></label>' +
-      '<div class="row-actions">' +
-      '<button class="btn btn-primary" data-action="save-cert">저장</button>' +
-      '<button class="btn" data-action="test-cert">연결 확인</button>' +
-      '<button class="btn btn-ghost" data-action="delete-cert">삭제</button>' +
-      '</div>' +
-      '<p class="note">인증키는 이 기기의 브라우저 저장소에만 보관돼요.</p>' +
-      '</div>' +
-
-      '<div class="card">' + sectionHead('데이터 백업') +
-      '<div class="row-actions">' +
-      '<button class="btn btn-primary" data-action="export-json">JSON 내보내기</button>' +
-      '<button class="btn" data-action="import-json">JSON 가져오기</button>' +
-      '</div>' +
-      '<div class="row-actions">' +
-      '<button class="btn" data-action="import-csv">CSV 가져오기</button>' +
-      '<button class="btn btn-ghost" data-action="show-csv-help">CSV 형식</button>' +
-      '</div>' +
-      '<p class="note">저장 공간 사용량: ' + U.escapeHtml((usage / 1024).toFixed(1)) + ' KB</p>' +
-      '</div>' +
-
-      '<div class="card">' + sectionHead('분류 추가') +
-      '<div class="field-row">' +
-      '<label class="field"><span class="field-label">새 분류 이름</span>' +
-      '<input class="input" type="text" data-field="my.newCategory" value="" placeholder="예: 독서 토론"></label>' +
-      '<button class="btn btn-primary" data-action="add-category">추가</button>' +
-      '</div>' +
-      (customCategories.length
-        ? '<div class="chips">' + customCategories.map(function (category) {
-          return '<span class="chip chip-plain static">' + U.escapeHtml('📚 ' + category.name) +
-            '<button class="chip-x" data-action="remove-category" data-id="' + U.escapeAttr(category.id) + '" aria-label="삭제">✕</button></span>';
-        }).join('') + '</div>'
-        : '<p class="note">기본 4개 분류 외에 원하는 분류를 추가할 수 있어요.</p>') +
-      '</div>' +
-
-      '<div class="card">' + sectionHead('단계 분류 기준 (한글책 · 잠수네 JK)') +
-      guideRows +
-      '<p class="note">제목 키워드 → 쪽수 구간(' + LV.PAGE_THRESHOLDS.join('·') + '쪽) 순서로 판단하고, 제목만 있으면 JK3, 둘 다 없으면 추천하지 않아요.</p>' +
-      '</div>' +
-
-      '<div class="card">' + sectionHead('단계 분류 기준 (영어책 · J 단계)') +
-      guideRowsEn +
-      '<p class="note">제목 키워드 → AR 지수 구간 → 쪽수 순서로 판단해요.</p>' +
-      '</div>' +
-
-      '<div class="card about-card">' +
-      '<p>독서 기록장 v1.0.0</p>' +
-      '<p class="note">기록은 이 기기에만 저장돼요. 가끔 JSON으로 백업해 두세요.</p>' +
-      '</div>';
-  }
-
-  /* ================================================================
-   * 모달
-   * ================================================================ */
-  function openModal(innerHtml, options) {
-    var root = $('modal-root');
-    if (!root) return;
-    var opts = options || {};
-    root.innerHTML = '<div class="modal-backdrop"' + (opts.dismissible === false ? '' : ' data-action="modal-backdrop"') + '>' +
-      '<div class="modal-sheet">' + innerHtml + '</div></div>';
-    root.hidden = false;
-    state.modal = true;
-
-    var focusField = root.querySelector('[data-autofocus]');
-    if (focusField) {
-      try { focusField.focus(); } catch (e) { /* noop */ }
-    }
-  }
-
-  function closeModal() {
-    var root = $('modal-root');
-    if (!root) return;
-    root.hidden = true;
-    root.innerHTML = '';
-    state.modal = false;
-    if (state.confirmResolver) {
-      var resolver = state.confirmResolver;
-      state.confirmResolver = null;
-      resolver(false);
-    }
-  }
-
-  function confirmDialog(message, okLabel) {
-    return new Promise(function (resolve) {
-      state.confirmResolver = resolve;
-      openModal('<h3 class="modal-title">확인</h3>' +
-        '<p class="modal-text">' + U.escapeHtml(message) + '</p>' +
-        '<div class="modal-actions">' +
-        '<button class="btn" data-action="modal-cancel">취소</button>' +
-        '<button class="btn btn-danger" data-action="modal-ok">' + U.escapeHtml(okLabel || '확인') + '</button>' +
-        '</div>');
-    });
-  }
-
-  function promptDialog(title, value, placeholder) {
-    return new Promise(function (resolve) {
-      state.confirmResolver = resolve;
-      openModal('<h3 class="modal-title">' + U.escapeHtml(title) + '</h3>' +
-        '<label class="field"><input class="input" type="text" id="prompt-input" data-autofocus value="' +
-        U.escapeAttr(value || '') + '" placeholder="' + U.escapeAttr(placeholder || '') + '"></label>' +
-        '<div class="modal-actions">' +
-        '<button class="btn" data-action="modal-cancel">취소</button>' +
-        '<button class="btn btn-primary" data-action="modal-ok">저장</button>' +
-        '</div>');
-      var input = $('prompt-input');
-      if (input) {
-        input.addEventListener('keydown', function (event) {
-          if (event.key !== 'Enter') return;
-          event.preventDefault();
-          var resolver = state.confirmResolver;
-          state.confirmResolver = null;
-          var root = $('modal-root');
-          if (root) { root.hidden = true; root.innerHTML = ''; }
-          state.modal = false;
-          if (resolver) resolver(input.value);
-        });
-      }
-    });
-  }
-
-  function openRecordDetail(id) {
-    var record = S.getRecord(id);
-    if (!record) {
-      toast('기록을 찾을 수 없어요.');
-      return;
-    }
-    var category = categoryOf(record.category);
-    var photos = (record.photos || []).map(function (photo) {
-      return '<img class="detail-photo" src="' + U.escapeAttr(photo) + '" alt="첨부 사진">';
-    }).join('');
-    var audio = record.audio && record.audio.dataUrl
-      ? '<audio class="detail-audio" controls src="' + U.escapeAttr(record.audio.dataUrl) + '"></audio>'
-      : '';
-
-    openModal('<div class="detail-head">' +
-      '<span class="detail-cat" style="background:' + U.escapeAttr(category.bg) + ';color:' + U.escapeAttr(category.color) + '">' +
-      U.escapeHtml(category.emoji + ' ' + category.name) + '</span>' +
-      '<span class="detail-date">' + U.escapeHtml(U.formatKoreanDate(record.date)) + '</span>' +
-      '</div>' +
-      '<h3 class="modal-title">' + U.escapeHtml(record.title || '제목 없음') + '</h3>' +
-      '<p class="modal-text">' + U.escapeHtml([record.author, record.publisher].filter(Boolean).join(' · ')) + '</p>' +
-      '<div class="detail-grid">' +
-      '<div><span>읽은 시간</span><strong>' + U.escapeHtml(U.formatMinutes(record.minutes)) + '</strong></div>' +
-      '<div><span>분량</span><strong>' +
-      (record.amountType === 'part'
-        ? U.formatNumber(record.pagesRead) + '쪽 / ' + U.formatNumber(record.pageCount) + '쪽'
-        : '전체' + (U.toNumber(record.pageCount) > 0 ? ' (' + U.formatNumber(record.pageCount) + '쪽)' : '')) +
-      '</strong></div>' +
-      '<div><span>단계</span><strong>' + U.escapeHtml(record.level || '-') + '</strong></div>' +
-      '<div><span>ISBN</span><strong>' + U.escapeHtml(record.isbn || '-') + '</strong></div>' +
-      '</div>' +
-      (record.memo ? '<p class="detail-memo">' + U.escapeHtml(record.memo).replace(/\n/g, '<br>') + '</p>' : '') +
-      photos + audio +
-      '<div class="modal-actions">' +
-      '<button class="btn" data-action="edit-record" data-id="' + U.escapeAttr(record.id) + '">수정</button>' +
-      '<button class="btn btn-danger" data-action="delete-record" data-id="' + U.escapeAttr(record.id) + '">삭제</button>' +
-      '<button class="btn btn-primary" data-action="modal-close">닫기</button>' +
-      '</div>');
-  }
-
-  function openMemoEditor(memo) {
-    var editing = memo || { id: '', date: U.todayKey(), text: '' };
-    openModal('<h3 class="modal-title">' + (memo ? '메모 수정' : '메모 쓰기') + '</h3>' +
-      '<label class="field"><span class="field-label">날짜</span>' +
-      '<input class="input" type="date" id="memo-date" value="' + U.escapeAttr(editing.date) + '"></label>' +
-      '<label class="field"><span class="field-label">내용</span>' +
-      '<textarea class="input textarea" id="memo-text" rows="6" data-autofocus placeholder="오늘 읽은 책과 느낌을 남겨 보세요.">' +
-      U.escapeHtml(editing.text) + '</textarea></label>' +
-      '<div class="modal-actions">' +
-      '<button class="btn" data-action="modal-cancel">취소</button>' +
-      '<button class="btn btn-primary" data-action="save-memo" data-id="' + U.escapeAttr(editing.id || '') + '">저장</button>' +
-      '</div>');
-  }
-
-  /* ================================================================
-   * 렌더 / 라우팅
-   * ================================================================ */
-  function render() {
-    var screen = $('screen');
-    if (!screen) return;
-    var html = '';
-    switch (state.route) {
-      case 'search': html = renderSearch(); break;
-      case 'add': html = renderAdd(); break;
-      case 'stats': html = renderStats(); break;
-      case 'calendar': html = renderCalendar(); break;
-      case 'records': html = renderRecords(); break;
-      case 'memos': html = renderMemos(); break;
-      case 'my': html = renderMy(); break;
-      case 'home':
-      default: html = renderHome(); break;
-    }
-    screen.innerHTML = html;
-    updateTabs();
-    try { window.scrollTo(0, 0); } catch (e) { /* noop */ }
-  }
-
-  function updateTabs() {
-    var activeTab = tabOf(state.route);
-    var buttons = document.querySelectorAll('[data-tab]');
-    for (var i = 0; i < buttons.length; i++) {
-      var isActive = buttons[i].getAttribute('data-tab') === activeTab;
-      buttons[i].classList.toggle('active', isActive);
-    }
-  }
-
-  function go(route, params) {
-    if (!ROUTES[route]) route = 'home';
-    state.route = route;
-    state.params = params || {};
-    render();
-  }
-
-  /* ================================================================
-   * 액션 처리
-   * ================================================================ */
-  function handleAction(action, id, target, event) {
-    switch (action) {
-      /* ---- 탭 / 이동 ---- */
-      case 'tab':
-        if (id === 'add') {
-          if (!state.add || state.add.editingId) state.add = newAddForm();
-          go('add');
-        } else if (id === 'records') {
-          go('records');
-        } else if (id === 'stats') {
-          go('stats');
-        } else if (id === 'my') {
-          go('my');
-        } else {
-          go('home');
-        }
-        break;
-      case 'go-home':
-        go('home');
-        break;
-      case 'go-records':
-        state.recordsFilter = 'all';
-        go('records');
-        break;
-      case 'go-calendar':
-        go('calendar');
-        break;
-      case 'go-memos':
-        go('memos');
-        break;
-      case 'go-search':
-        go('search');
-        break;
-      case 'cat-records':
-        state.recordsFilter = id || 'all';
-        go('records');
-        break;
-      case 'records-filter':
-        state.recordsFilter = id || 'all';
-        render();
-        break;
-
-      /* ---- 검색 ---- */
-      case 'search-filter':
-        state.search.filter = id || 'all';
-        if (state.search.results) {
-          doSearch();
-        } else {
-          render();
-        }
-        break;
-      case 'do-search':
-        doSearch();
-        break;
-      case 'open-scan':
-        scanForSearch();
-        break;
-      case 'use-book':
-        useBookFromSearch(id);
-        break;
-      case 'search-by-title':
-        searchByTitle(id);
-        break;
-
-      /* ---- 기록 추가 ---- */
-      case 'pick-category':
-        selectCategory(id);
-        break;
-      case 'amount-all':
-        if (state.add) { state.add.amountType = 'all'; render(); }
-        break;
-      case 'amount-part':
-        if (state.add) {
-          state.add.amountType = 'part';
-          if (!state.add.pagesRead) state.add.pagesRead = state.add.pageCount || 0;
-          render();
-        }
-        break;
-      case 'minutes-plus':
-        if (state.add) { state.add.minutes = U.toNumber(state.add.minutes) + 5; refreshMinutesInput(); }
-        break;
-      case 'minutes-minus':
-        if (state.add) { state.add.minutes = Math.max(0, U.toNumber(state.add.minutes) - 5); refreshMinutesInput(); }
-        break;
-      case 'apply-level':
-        applyRecommendation();
-        break;
-      case 'scan-add':
-        scanForAdd();
-        break;
-      case 'pick-photo':
-        var photoInput = $('photo-input');
-        if (photoInput) photoInput.click();
-        break;
-      case 'remove-photo':
-        if (state.add) {
-          state.add.photos.splice(U.toNumber(id, 0), 1);
-          render();
-        }
-        break;
-      case 'remove-audio':
-        if (state.add) { state.add.audio = null; render(); }
-        break;
-      case 'toggle-record':
-        if (state.recording) stopRecording(); else startRecording();
-        break;
-      case 'save-record':
-        saveRecord();
-        break;
-      case 'cancel-edit':
-        state.add = newAddForm();
-        go('records');
-        break;
-
-      /* ---- 기록 상세 ---- */
-      case 'open-record':
-        openRecordDetail(id);
-        break;
-      case 'edit-record':
-        var record = S.getRecord(id);
-        if (record) {
-          state.add = formFromRecord(record);
-          closeModal();
-          go('add');
-        }
-        break;
-      case 'delete-record':
-        deleteRecordFlow(id);
-        break;
-
-      /* ---- 통계 ---- */
-      case 'stats-mode':
-        state.stats.mode = id || 'week';
-        state.stats.anchor = new Date();
-        render();
-        break;
-      case 'stats-prev':
-        state.stats.anchor = ST.shiftAnchor(state.stats.mode, state.stats.anchor, -1);
-        render();
-        break;
-      case 'stats-next':
-        state.stats.anchor = ST.shiftAnchor(state.stats.mode, state.stats.anchor, 1);
-        render();
-        break;
-
-      /* ---- 달력 ---- */
-      case 'cal-prev':
-        state.calendar.anchor = new Date(state.calendar.anchor.getFullYear(), state.calendar.anchor.getMonth() - 1, 1);
-        render();
-        break;
-      case 'cal-next':
-        state.calendar.anchor = new Date(state.calendar.anchor.getFullYear(), state.calendar.anchor.getMonth() + 1, 1);
-        render();
-        break;
-      case 'cal-day':
-        state.calendar.selected = id;
-        render();
-        break;
-      case 'add-on-date':
-        state.add = newAddForm();
-        state.add.date = id;
-        go('add');
-        break;
-
-      /* ---- 메모 ---- */
-      case 'new-memo':
-        openMemoEditor(null);
-        break;
-      case 'edit-memo':
-        var memoId = id;
-        var found = S.listMemos().filter(function (m) { return m.id === memoId; })[0];
-        if (found) openMemoEditor(found);
-        break;
-      case 'save-memo':
-        saveMemo(id);
-        break;
-      case 'delete-memo':
-        deleteMemoFlow(id);
-        break;
-
-      /* ---- 마이 ---- */
-      case 'switch-profile':
-        switchProfile(id);
-        break;
-      case 'add-profile':
-        addProfileFlow();
-        break;
-      case 'rename-profile':
-        renameProfileFlow();
-        break;
-      case 'save-cert':
-        saveCertKey();
-        break;
-      case 'test-cert':
-        testCertKey();
-        break;
-      case 'delete-cert':
-        deleteCertKey();
-        break;
-      case 'export-json':
-        exportBackup();
-        break;
-      case 'import-json':
-        var jsonInput = $('json-input');
-        if (jsonInput) jsonInput.click();
-        break;
-      case 'import-csv':
-        var csvInput = $('csv-input');
-        if (csvInput) csvInput.click();
-        break;
-      case 'show-csv-help':
-        showCsvHelp();
-        break;
-      case 'add-category':
-        addCategoryFlow();
-        break;
-      case 'remove-category':
-        removeCategoryFlow(id);
-        break;
-
-      /* ---- 모달 ---- */
-      case 'modal-close':
-      case 'modal-cancel':
-        closeModal();
-        break;
-      case 'modal-backdrop':
-        if (event && event.target === target) closeModal();
-        break;
-      case 'modal-ok':
-        if (state.confirmResolver) {
-          var resolver = state.confirmResolver;
-          state.confirmResolver = null;
-          var input = $('prompt-input');
-          var value = input ? input.value : true;
-          var root = $('modal-root');
-          if (root) { root.hidden = true; root.innerHTML = ''; }
-          state.modal = false;
-          resolver(value);
-        }
-        break;
-
-      default:
-        break;
-    }
-  }
-
-  /* ================================================================
-   * 동작 구현
-   * ================================================================ */
-  function doSearch() {
-    var s = state.search;
-    if (!s.title.trim() && !s.author.trim() && !s.isbn.trim()) {
-      toast('제목·저자·ISBN 중 하나를 입력해 주세요.');
-      return;
-    }
-    s.loading = true;
-    s.notes = [];
-    s.isbnNote = '';
-    render();
-
-    Books.search({ title: s.title, author: s.author, isbn: s.isbn, filter: s.filter })
-      .then(function (result) {
-        s.loading = false;
-        s.results = result.results || [];
-        s.notes = result.notes || [];
-        s.isbnNote = result.isbnNote || '';
-        s.via = result.via || '';
-        render();
-        if (!s.results.length) toast('검색 결과가 없어요.');
-      })
-      .catch(function (error) {
-        s.loading = false;
-        s.results = [];
-        s.notes = ['검색에 실패했어요: ' + (error && error.message ? error.message : '알 수 없는 오류')];
-        render();
-      });
-  }
-
-  function useBookFromSearch(index) {
-    var book = state.search.results ? state.search.results[U.toNumber(index, 0)] : null;
-    if (!book) return;
-    if (!state.add || state.add.editingId) state.add = newAddForm();
-    state.add.title = book.title || state.add.title;
-    state.add.author = state.add.author || book.author || '';
-    state.add.publisher = state.add.publisher || book.publisher || '';
-    state.add.isbn = state.add.isbn || book.isbn || '';
-    state.add.pageCount = state.add.pageCount || U.toNumber(book.pageCount, 0);
-    state.add.cover = book.cover || state.add.cover;
-    state.add.category = guessCategory(book, state.add.category);
-    state.add.level = '';
-    state.add.levelAuto = true;
-    S.rememberBook(book);
-    go('add');
-    toast('책 정보를 채웠어요.');
-  }
-
-  function searchByTitle(index) {
-    var book = state.search.results ? state.search.results[U.toNumber(index, 0)] : null;
-    if (!book) return;
-    state.search.title = book.title || '';
-    state.search.author = '';
-    state.search.isbn = '';
-    doSearch();
-  }
-
-  function guessCategory(book, fallback) {
-    if (!book) return fallback || 'korean';
-    if (book.language === 'ko') return 'korean';
-    if (Books.isLikelyEnglish(book)) return 'english';
-    return fallback || 'korean';
-  }
-
-  function scanForSearch() {
-    RL.scan.open({
-      onResult: function (isbnValue) {
-        state.search.isbn = isbnValue;
-        state.search.title = '';
-        state.search.author = '';
-        toast('ISBN ' + isbnValue + ' 인식 완료');
-        doSearch();
-      }
-    });
-  }
-
-  function scanForAdd() {
-    if (!state.add) state.add = newAddForm();
-    RL.scan.open({
-      onResult: function (isbnValue) {
-        if (!state.add) state.add = newAddForm();
-        state.add.isbn = isbnValue;
-        render();
-        toast('ISBN ' + isbnValue + ' 인식 완료 · 책 정보를 찾는 중…');
-        Books.byIsbn(isbnValue).then(function (result) {
-          if (!state.add) return;
-          var book = result.book;
-          if (!book) return;
-          state.add.title = state.add.title || book.title || '';
-          state.add.author = state.add.author || book.author || '';
-          state.add.publisher = state.add.publisher || book.publisher || '';
-          state.add.pageCount = state.add.pageCount || U.toNumber(book.pageCount, 0);
-          state.add.cover = book.cover || state.add.cover;
-          if (!state.add.title) {
-            state.add.category = guessCategory(book, state.add.category);
-          }
-          if (!state.add.level || state.add.levelAuto) {
-            var rec = LV.recommend(state.add.category, state.add.title, state.add.pageCount, state.add.ar);
-            if (rec) state.add.level = rec.level;
-          }
-          if (book.title) S.rememberBook(book);
-          render();
-          toast(book.title ? ('「' + U.truncate(book.title, 24) + '」 정보를 채웠어요') : '책 정보를 찾지 못했어요. 직접 입력해 주세요.');
-        }).catch(function () {
-          toast('책 정보를 찾지 못했어요. 직접 입력해 주세요.');
-        });
-      }
-    });
-  }
-
-  function selectCategory(categoryId) {
-    if (!state.add) return;
-    var changed = state.add.category !== categoryId;
-    state.add.category = categoryId || 'korean';
-    if (changed) {
-      state.add.level = '';
-      state.add.levelAuto = true;
-      var rec = LV.recommend(state.add.category, state.add.title, state.add.pageCount, state.add.ar);
-      if (rec) state.add.level = rec.level;
-    }
-    render();
-  }
-
-  function refreshMinutesInput() {
-    var input = document.querySelector('[data-field="add.minutes"]');
-    if (input && state.add) input.value = String(state.add.minutes);
-  }
-
-  function applyRecommendation() {
-    if (!state.add) return;
-    var rec = LV.recommend(state.add.category, state.add.title, state.add.pageCount, state.add.ar);
-    if (!rec) {
-      toast('제목이나 쪽수를 먼저 입력해 주세요.');
-      return;
-    }
-    state.add.level = rec.level;
-    state.add.levelAuto = true;
-    render();
-    toast('추천 단계 ' + rec.level + '을 적용했어요.');
-  }
-
-  function refreshLevelBox() {
-    if (!state.add) return;
-    var box = $('level-box');
-    if (!box) return;
-    var holder = document.createElement('div');
-    holder.innerHTML = levelBoxHtml();
-    var next = holder.firstElementChild;
-    if (next) box.parentNode.replaceChild(next, box);
-  }
-
-  function updateLevelPreview() {
-    refreshLevelBox();
-  }
-
-  function saveRecord() {
-    var form = state.add;
-    if (!form) return;
-    if (!String(form.title || '').trim()) {
-      toast('책 제목을 입력해 주세요.');
-      var titleInput = document.querySelector('[data-field="add.title"]');
-      if (titleInput) {
-        try { titleInput.focus(); } catch (e) { /* noop */ }
-      }
-      return;
-    }
-    if (U.toNumber(form.minutes) < 0) {
-      toast('읽은 시간을 확인해 주세요.');
-      return;
-    }
-
-    var record = {
-      title: String(form.title).trim(),
-      author: String(form.author || '').trim(),
-      publisher: String(form.publisher || '').trim(),
-      isbn: String(form.isbn || '').trim(),
-      cover: form.cover || '',
-      pageCount: U.toNumber(form.pageCount, 0),
-      category: form.category,
-      date: form.date || U.todayKey(),
-      amountType: form.amountType,
-      pagesRead: form.amountType === 'part' ? U.toNumber(form.pagesRead, 0) : U.toNumber(form.pageCount, 0),
-      minutes: U.toNumber(form.minutes, 0),
-      memo: String(form.memo || '').trim(),
-      level: form.level || '',
-      levelAuto: !!form.levelAuto,
-      ar: form.ar || '',
-      photos: form.photos || [],
-      audio: form.audio || null,
-      source: 'app'
-    };
-
-    try {
-      if (form.editingId) {
-        S.updateRecord(form.editingId, record);
-        toast('기록을 수정했어요.');
-        state.add = newAddForm();
-        go('records');
-      } else {
-        S.addRecord(record);
-        S.rememberBook({
-          title: record.title,
-          author: record.author,
-          publisher: record.publisher,
-          isbn: record.isbn,
-          cover: record.cover,
-          pageCount: record.pageCount,
-          category: record.category
-        });
-        toast('저장했어요 🌿');
-        state.add = newAddForm();
-        go('home');
-      }
-      vibrate(30);
-    } catch (error) {
-      toast('저장에 실패했어요. 저장 공간을 확인해 주세요.');
-    }
-  }
-
-  function deleteRecordFlow(id) {
-    confirmDialog('이 기록을 삭제할까요? 되돌릴 수 없어요.', '삭제').then(function (ok) {
-      if (!ok) {
-        // 취소하면 상세 화면으로 돌아갑니다.
-        openRecordDetail(id);
-        return;
-      }
-      S.deleteRecord(id);
-      closeModal();
-      render();
-      toast('삭제했어요.');
-    });
-  }
-
-  /* ---- 메모 ---- */
-  function saveMemo(id) {
-    var dateInput = $('memo-date');
-    var textInput = $('memo-text');
-    if (!dateInput || !textInput) return;
-    var text = String(textInput.value || '').trim();
-    if (!text) {
-      toast('메모 내용을 입력해 주세요.');
-      return;
-    }
-    if (id) {
-      S.updateMemo(id, { date: dateInput.value || U.todayKey(), text: text });
-    } else {
-      S.addMemo({ date: dateInput.value || U.todayKey(), text: text });
-    }
-    closeModal();
-    if (state.route === 'memos') render();
-    toast('메모를 저장했어요.');
-  }
-
-  function deleteMemoFlow(id) {
-    confirmDialog('이 메모를 삭제할까요?', '삭제').then(function (ok) {
-      if (!ok) return;
-      S.deleteMemo(id);
-      render();
-      toast('삭제했어요.');
-    });
-  }
-
-  /* ---- 프로필 ---- */
-  function switchProfile(id) {
-    if (!id) return;
-    S.setCurrentProfile(id);
-    state.add = newAddForm();
-    render();
-    toast(S.currentProfile().name + ' 프로필로 바꿨어요.');
-  }
-
-  function addProfileFlow() {
-    promptDialog('새 프로필 이름', '', '예: 지우').then(function (value) {
-      if (!value) return;
-      var name = String(value).trim();
-      if (!name) {
-        toast('이름을 입력해 주세요.');
-        return;
-      }
-      S.addProfile(name);
-      render();
-      toast('프로필을 추가했어요.');
-    });
-  }
-
-  function renameProfileFlow() {
-    var current = S.currentProfile();
-    promptDialog('프로필 이름 변경', current.name, '이름').then(function (value) {
-      if (!value) return;
-      var name = String(value).trim();
-      if (!name) return;
-      S.renameProfile(current.id, name);
-      render();
-      toast('이름을 바꿨어요.');
-    });
-  }
-
-  /* ---- 인증키 ---- */
-  function saveCertKey() {
-    var input = document.querySelector('[data-field="settings.certKey"]');
-    var value = input ? String(input.value || '').trim() : '';
-    S.saveSettings({ certKey: value, certVerifiedAt: '' });
-    render();
-    toast(value ? '인증키를 저장했어요.' : '인증키를 비웠어요.');
-  }
-
-  function testCertKey() {
-    var input = document.querySelector('[data-field="settings.certKey"]');
-    var value = input ? String(input.value || '').trim() : S.getSettings().certKey;
-    if (!value) {
-      toast('인증키를 먼저 입력해 주세요.');
-      return;
-    }
-    toast('국립중앙도서관에 연결을 확인하는 중…');
-    Books.testCertKey(value).then(function (result) {
-      if (result.ok) {
-        S.saveSettings({ certKey: value, certVerifiedAt: U.todayKey() });
-        render();
-        toast('연결 확인 완료 · 결과 ' + result.count + '건');
-      } else {
-        toast(result.message || '인증키를 확인할 수 없어요. 키를 다시 확인해 주세요.');
-      }
-    }).catch(function (error) {
-      toast('연결 확인 실패: ' + (error && error.message ? error.message : '네트워크 오류'));
-    });
-  }
-
-  function deleteCertKey() {
-    confirmDialog('저장된 인증키를 삭제할까요?', '삭제').then(function (ok) {
-      if (!ok) return;
-      S.saveSettings({ certKey: '', certVerifiedAt: '' });
-      render();
-      toast('인증키를 삭제했어요.');
-    });
-  }
-
-  /* ---- 분류 ---- */
-  function addCategoryFlow() {
-    var input = document.querySelector('[data-field="my.newCategory"]');
-    var value = input ? String(input.value || '').trim() : '';
-    if (!value) {
-      toast('분류 이름을 입력해 주세요.');
-      return;
-    }
-    S.addCategory(value);
-    render();
-    toast('분류를 추가했어요.');
-  }
-
-  function removeCategoryFlow(id) {
-    confirmDialog('이 분류를 삭제할까요? 기존 기록은 그대로 남아요.', '삭제').then(function (ok) {
-      if (!ok) return;
-      S.removeCategory(id);
-      if (state.recordsFilter === id) state.recordsFilter = 'all';
-      render();
-      toast('분류를 삭제했어요.');
-    });
-  }
-
-  /* ---- 백업 ---- */
-  function exportBackup() {
-    var text;
-    try {
-      text = S.exportJsonText();
-    } catch (error) {
-      toast('백업 데이터를 만들 수 없어요.');
-      return;
-    }
-    var name = 'reading-log-' + U.todayKey().replace(/-/g, '') + '.json';
-    saveTextFile(name, 'application/json', text);
-  }
-
-  function saveTextFile(name, mime, text) {
-    if (global.AndroidBridge && typeof global.AndroidBridge.saveFile === 'function') {
-      try {
-        var result = String(global.AndroidBridge.saveFile(name, mime, text));
-        if (result.indexOf('OK:') === 0) {
-          toast('저장했어요: ' + result.slice(3));
-          return;
-        }
-        toast('앱 저장소에 저장하지 못해 다운로드로 시도할게요.');
-      } catch (error) {
-        /* 브라우저 다운로드로 대체 */
-      }
-    }
-    try {
-      var blob = new Blob([text], { type: mime + ';charset=utf-8' });
-      var url = URL.createObjectURL(blob);
-      var anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = name;
-      document.body.appendChild(anchor);
-      anchor.click();
-      setTimeout(function () {
-        try {
-          document.body.removeChild(anchor);
-          URL.revokeObjectURL(url);
-        } catch (e) { /* noop */ }
-      }, 1500);
-      toast('백업 파일을 만들었어요.');
-    } catch (error) {
-      toast('파일을 만들 수 없어요.');
-    }
-  }
-
-  function decodeBuffer(buffer) {
-    var bytes = new Uint8Array(buffer);
-    try {
-      return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-    } catch (error) {
-      /* EUC-KR 시도 */
-    }
-    try {
-      return new TextDecoder('euc-kr').decode(bytes);
-    } catch (error) {
-      /* 기본값 */
-    }
-    try {
-      return new TextDecoder('utf-8').decode(bytes);
-    } catch (error) {
-      return '';
-    }
-  }
-
-  function handleJsonFile(file) {
-    var reader = new FileReader();
-    reader.onload = function () {
-      var text = decodeBuffer(reader.result);
-      var result;
-      try {
-        result = S.importPayload(text);
-      } catch (error) {
-        toast('가져오기에 실패했어요.');
-        return;
-      }
-      if (result.error) {
-        toast(result.error);
-        return;
-      }
-      render();
-      toast('가져오기 완료 · 기록 ' + result.addedRecords + '건, 메모 ' + result.addedMemos + '건');
-    };
-    reader.onerror = function () {
-      toast('파일을 읽을 수 없어요.');
-    };
-    reader.readAsArrayBuffer(file);
-  }
-
-  function handleCsvFile(file) {
-    var reader = new FileReader();
-    reader.onload = function () {
-      var text = decodeBuffer(reader.result);
-      var result;
-      try {
-        result = S.importCsv(text);
-      } catch (error) {
-        toast('CSV를 읽을 수 없어요.');
-        return;
-      }
-      if (result.error) {
-        toast(result.error);
-        return;
-      }
-      render();
-      toast('CSV 가져오기 완료 · ' + result.addedRecords + '건 추가, ' + result.skipped + '건 건너뜀');
-    };
-    reader.onerror = function () {
-      toast('파일을 읽을 수 없어요.');
-    };
-    reader.readAsArrayBuffer(file);
-  }
-
-  function showCsvHelp() {
-    openModal('<h3 class="modal-title">CSV 형식</h3>' +
-      '<p class="modal-text">첫 줄은 열 이름이어야 하고, 날짜와 제목은 꼭 있어야 해요.</p>' +
-      '<pre class="code-block">날짜,분류,제목,저자,ISBN,시간,쪽수,메모\n' +
-      '2026-12-01,한글도서,구름빵,백희나,9788992135678,20,40,재미있어 했다</pre>' +
-      '<p class="note">분류는 한글도서·영어도서·영어듣기·영어 흘려듣기 또는 직접 추가한 이름을 쓰면 돼요.</p>' +
-      '<div class="modal-actions"><button class="btn btn-primary" data-action="modal-close">닫기</button></div>');
-  }
-
-  /* ---- 사진 ---- */
-  function compressImage(file, maxSide, quality) {
-    return new Promise(function (resolve, reject) {
-      var url = URL.createObjectURL(file);
-      var image = new Image();
-      image.onload = function () {
-        URL.revokeObjectURL(url);
-        try {
-          var scale = Math.min(1, maxSide / Math.max(image.width, image.height));
-          var canvas = document.createElement('canvas');
-          canvas.width = Math.max(1, Math.round(image.width * scale));
-          canvas.height = Math.max(1, Math.round(image.height * scale));
-          var ctx = canvas.getContext('2d');
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-          resolve(canvas.toDataURL('image/jpeg', quality));
-        } catch (error) {
-          reject(error);
-        }
-      };
-      image.onerror = function () {
-        URL.revokeObjectURL(url);
-        reject(new Error('이미지를 읽을 수 없습니다.'));
-      };
-      image.src = url;
-    });
-  }
-
-  function handlePhotoFile(file) {
-    if (!state.add) state.add = newAddForm();
-    toast('사진을 준비하고 있어요…');
-    compressImage(file, 1280, 0.72).then(function (dataUrl) {
-      if (!state.add) return;
-      if (state.add.photos.length >= 3) {
-        toast('사진은 3장까지 첨부할 수 있어요.');
-        return;
-      }
-      state.add.photos.push(dataUrl);
-      render();
-      toast('사진을 첨부했어요.');
-    }).catch(function () {
-      toast('사진을 처리할 수 없어요.');
-    });
-  }
-
-  /* ---- 음성 메모 ---- */
-  function startRecording() {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      toast('이 기기에서는 녹음을 지원하지 않아요.');
-      return;
-    }
-    if (!global.MediaRecorder) {
-      toast('이 기기에서는 녹음을 지원하지 않아요.');
-      return;
-    }
-    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
-      recorderStream = stream;
-      var mime = '';
-      try {
-        if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
-          mime = 'audio/webm;codecs=opus';
-        } else if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('audio/webm')) {
-          mime = 'audio/webm';
-        } else if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('audio/mp4')) {
-          mime = 'audio/mp4';
-        }
-      } catch (error) {
-        mime = '';
-      }
-
-      recorderChunks = [];
-      try {
-        recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
-      } catch (error) {
-        toast('녹음을 시작할 수 없어요.');
-        stopStream();
-        return;
-      }
-
-      recorder.ondataavailable = function (event) {
-        if (event.data && event.data.size > 0) recorderChunks.push(event.data);
-      };
-      recorder.onstop = function () {
-        var type = recorder && recorder.mimeType ? recorder.mimeType : (mime || 'audio/webm');
-        var blob = new Blob(recorderChunks, { type: type });
-        var duration = Math.round((Date.now() - recorderStartAt) / 1000);
-        stopStream();
-        recorder = null;
-        var reader = new FileReader();
-        reader.onload = function () {
-          if (!state.add) return;
-          state.add.audio = {
-            dataUrl: String(reader.result),
-            mime: blob.type,
-            duration: duration
-          };
-          state.recording = false;
-          render();
-          toast('음성 메모를 첨부했어요 (' + duration + '초)');
-        };
-        reader.readAsDataURL(blob);
-      };
-
-      recorderStartAt = Date.now();
-      recorder.start();
-      state.recording = true;
-      render();
-      toast('녹음을 시작했어요 (최대 60초)');
-      recorderTimer = setTimeout(function () {
-        stopRecording();
-      }, 60000);
-    }).catch(function () {
-      toast('마이크 권한을 허용해 주세요.');
-    });
-  }
-
-  function stopStream() {
-    if (recorderStream) {
-      try {
-        recorderStream.getTracks().forEach(function (track) { track.stop(); });
-      } catch (error) { /* noop */ }
-      recorderStream = null;
-    }
-  }
-
-  function stopRecording() {
-    if (recorderTimer) {
-      clearTimeout(recorderTimer);
-      recorderTimer = null;
-    }
-    if (recorder && recorder.state !== 'inactive') {
-      try { recorder.stop(); } catch (error) { /* noop */ }
-    } else {
-      state.recording = false;
-      stopStream();
-      render();
-    }
-  }
-
-  /* ================================================================
-   * 입력 처리
-   * ================================================================ */
-  function handleFieldInput(field, value, target) {
-    var parts = String(field || '').split('.');
-    var scope = parts[0];
-    var key = parts[1];
-
-    if (scope === 'add') {
-      if (!state.add) return;
-      if (key === 'pageCount' || key === 'pagesRead' || key === 'minutes') {
-        state.add[key] = U.toNumber(value, 0);
-      } else if (key === 'level') {
-        state.add.level = value;
-        state.add.levelAuto = false;
-        render();
-        return;
-      } else {
-        state.add[key] = value;
-      }
-      if (key === 'title' || key === 'pageCount' || key === 'ar') {
-        updateLevelPreview();
-      }
-      return;
-    }
-
-    if (scope === 'search') {
-      state.search[key] = value;
-      return;
-    }
-
-    if (scope === 'settings') {
-      state.pendingCertKey = value;
-      return;
-    }
-
-    if (scope === 'my') {
-      state.pendingCategoryName = value;
-      return;
-    }
-  }
-
-  /* ================================================================
-   * 초기화
-   * ================================================================ */
-  function bindGlobalEvents() {
-    var screen = $('screen');
-
-    document.addEventListener('click', function (event) {
-      var actionTarget = event.target.closest ? event.target.closest('[data-action]') : null;
-      if (!actionTarget) return;
-      var action = actionTarget.getAttribute('data-action');
-      var id = actionTarget.getAttribute('data-id') || '';
-      event.preventDefault();
-      handleAction(action, id, actionTarget, event);
-    });
-
-    document.addEventListener('input', function (event) {
-      var field = event.target.getAttribute ? event.target.getAttribute('data-field') : null;
-      if (field) handleFieldInput(field, event.target.value, event.target);
-    });
-
-    document.addEventListener('change', function (event) {
-      var field = event.target.getAttribute ? event.target.getAttribute('data-field') : null;
-      if (field && event.target.tagName !== 'INPUT') {
-        handleFieldInput(field, event.target.value, event.target);
-      }
-    });
-
-    var photoInput = $('photo-input');
-    if (photoInput) {
-      photoInput.addEventListener('change', function (event) {
-        var file = event.target.files && event.target.files[0];
-        event.target.value = '';
-        if (file) handlePhotoFile(file);
-      });
-    }
-
-    var jsonInput = $('json-input');
-    if (jsonInput) {
-      jsonInput.addEventListener('change', function (event) {
-        var file = event.target.files && event.target.files[0];
-        event.target.value = '';
-        if (file) handleJsonFile(file);
-      });
-    }
-
-    var csvInput = $('csv-input');
-    if (csvInput) {
-      csvInput.addEventListener('change', function (event) {
-        var file = event.target.files && event.target.files[0];
-        event.target.value = '';
-        if (file) handleCsvFile(file);
-      });
-    }
-
-    // 안드로이드 뒤로가기: 모달 → 스캐너 → 다른 화면 → 앱 종료 순서
-    global.__androidBack = function () {
-      if (state.modal) {
-        closeModal();
-        return true;
-      }
-      if (RL.scan && RL.scan.isOpen && RL.scan.isOpen()) {
-        RL.scan.close();
-        return true;
-      }
-      if (state.route !== 'home') {
-        if (state.route === 'add' && state.add && state.add.editingId) {
-          state.add = newAddForm();
-        }
-        go('home');
-        return true;
-      }
-      return false;
-    };
-
-    if (screen && screen.parentNode) {
-      document.body.setAttribute('data-ready', '1');
-    }
-  }
-
-  function init() {
-    if (!S.isStorageAvailable()) {
-      toast('브라우저 저장소를 쓸 수 없어 이번 실행 동안만 기록이 유지돼요.');
-    }
-    S.currentProfile();
-    state.add = newAddForm();
-    bindGlobalEvents();
-    if (RL.scan && RL.scan.bind) RL.scan.bind();
-    render();
-  }
-
-  RL.app = {
-    init: init,
-    render: render,
-    go: go,
-    state: state,
-    toast: toast,
-    openModal: openModal,
-    closeModal: closeModal,
-    saveTextFile: saveTextFile,
-    decodeBuffer: decodeBuffer,
-    compressImage: compressImage
-  };
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
+}
+function coverImage(b, big = false) {
+  const urls = coverUrls(b);
+  const pastelFallback = pastelCoverDataUrl(b);
+  const hasUrl = urls.length > 0;
+  return `<img class="cov${big ? ' big' : ''}${hasUrl ? '' : ' is-pastel-fallback'}" src="${esc(hasUrl ? urls[0] : pastelFallback)}" data-cover-key="${esc(coverKey(b))}" data-cover-title="${esc(b.title || '')}" data-cover-urls="${esc(JSON.stringify(urls))}" data-cover-index="0" referrerpolicy="no-referrer" alt="${esc(b.title || '책 표지')}" title="${hasUrl ? '책 표지' : '기본 표지 (링크 없음)'}">`;
+}
+const coverTimers = new WeakMap();
+function applyPastelFallback(img) {
+  clearTimeout(coverTimers.get(img));
+  const title = img.dataset.coverTitle || img.alt || '제목 없음';
+  img.src = pastelCoverDataUrl({ title });
+  img.classList.add('is-pastel-fallback');
+  img.alt = title;
+  img.title = '표지 링크가 없거나 불러올 수 없어 기본 표지로 전환되었습니다.';
+}
+function armCover(img) {
+  clearTimeout(coverTimers.get(img));
+  if (!img.src.startsWith('data:')) {
+    coverTimers.set(img, setTimeout(() => {
+      if (img.isConnected && !img.complete) nextCover(img);
+    }, 8000));
+  }
+}
+function nextCover(img) {
+  clearTimeout(coverTimers.get(img));
+  const urls = JSON.parse(img.dataset.coverUrls || '[]');
+  if (coverCache.get(img.dataset.coverKey) === img.src) coverCache.delete(img.dataset.coverKey);
+  const i = Number(img.dataset.coverIndex || 0) + 1;
+  img.dataset.coverIndex = String(i);
+  if (i < urls.length) {
+    img.classList.remove('is-pastel-fallback');
+    img.src = urls[i];
+    armCover(img);
   } else {
-    init();
+    applyPastelFallback(img);
   }
-})(typeof window !== 'undefined' ? window : this);
+}
+function coverLoaded(img) {
+  clearTimeout(coverTimers.get(img));
+  if (img.src.startsWith('data:image/svg+xml')) {
+    img.classList.add('is-pastel-fallback');
+    return;
+  }
+  // 교보의 '이미지 없음' 응답도 HTTP 200이므로 알려진 기본 이미지 크기를 걸러냅니다.
+  const missingKyobo = img.src.startsWith('https://contents.kyobobook.co.kr/sih/fit-in/200x0/pdt/') && img.naturalWidth === 200 && img.naturalHeight === 187;
+  if (img.naturalWidth < 10 || img.naturalHeight < 10 || missingKyobo) {
+    nextCover(img);
+    return;
+  }
+  img.classList.remove('is-pastel-fallback');
+  coverCache.set(img.dataset.coverKey, img.src);
+}
+function mountCovers(root = document) {
+  root.querySelectorAll('img[data-cover-key]').forEach(img => {
+    if (img.complete) {
+      if (img.naturalWidth > 0) coverLoaded(img);
+      else nextCover(img);
+    } else {
+      armCover(img);
+    }
+  });
+}
+async function fetchBookData(url) {
+  const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 10000);
+  try { const r = await fetch(url, { signal: controller.signal }); if (!r.ok) throw Error('http:' + r.status); return await r.json(); }
+  finally { clearTimeout(timer); }
+}
+
+/* ---------- 데이터 ---------- */
+function cleanBookTitle(title) {
+  return String(title || '')
+    .replace(/\[(?:J|JK|JD)\s*(?:10|[0-9])\]/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+function extractStageFromTitle(b) {
+  const rawTitle = String(b.title || '');
+  const jk = rawTitle.match(/\[JK\s*(10|[0-9])\]/i);
+  const j = rawTitle.match(/\[J\s*(10|[0-9])\]/i);
+  const level = b.level || (jk ? 'JK' + Number(jk[1]) : j ? 'J' + Number(j[1]) : '');
+  return { ...b, level, title: cleanBookTitle(rawTitle) };
+}
+function loadBooks() {
+  return read(KEY_BOOK, []).map(b => ({
+    ...b, isbn: normalizeIsbn(b.isbn), coverCandidates: Array.isArray(b.coverCandidates) ? b.coverCandidates : [],
+    id: String(b.id || uid()), title: b.title || '제목 없음', author: b.author || '', cover: b.cover || '',
+    cat: normCat(b.cat || b.recordType || b.language), pages: Number(b.pages) || 0, ar: b.ar ?? '',
+    score: Number(b.score ?? b.rating) || 0, date: b.date || '', memo: b.memo || ''
+  }));
+}
+const saveBooks = list => write(KEY_BOOK, list);
+function loadDays() {
+  return read(KEY_DAY, []).filter(d => d && d.date).map(d => {
+    const cats = {};
+    CATS.forEach(c => { const x = d.categories?.[c.key] || {}; cats[c.key] = { hours: Number(x.hours) || 0, minutes: Number(x.minutes) || 0, items: Array.isArray(x.items) ? x.items.map(String) : [] }; });
+    return { date: d.date, categories: cats, studies: Array.isArray(d.studies)?d.studies:[] };
+  });
+}
+const saveDays = list => write(KEY_DAY, list);
+const blankDay = date => ({ date, categories: Object.fromEntries(CATS.map(c => [c.key, { hours:0, minutes:0, items:[] }])) });
+const getDay = date => loadDays().find(d => d.date === date) || blankDay(date);
+function updateDay(date, fn) {
+  const days = loadDays(); let d = days.find(x => x.date === date);
+  if (!d) { d = blankDay(date); days.push(d); }
+  fn(d); saveDays(days);
+}
+const profile = () => ({ name:'위지훈', grade:'초3', ...read(KEY_PROFILE, {}) });
+
+/* ---------- 기간 집계 ---------- */
+function range(period, anchor) {
+  const d = new Date(anchor + 'T00:00:00'); let a, z;
+  if (period === 'week') { a = new Date(d); a.setDate(d.getDate() - ((d.getDay() + 6) % 7)); z = new Date(a); z.setDate(a.getDate() + 6); }
+  else if (period === 'month') { a = new Date(d.getFullYear(), d.getMonth(), 1); z = new Date(d.getFullYear(), d.getMonth() + 1, 0); }
+  else { a = new Date(d.getFullYear(), 0, 1); z = new Date(d.getFullYear(), 11, 31); }
+  return [ymd(a), ymd(z)];
+}
+function summarize(period, anchor) {
+  const [a, z] = range(period, anchor);
+  const days = loadDays().filter(d => d.date >= a && d.date <= z);
+  const byId = Object.fromEntries(loadBooks().map(b => [b.id, b]));
+  const res = {};
+  CATS.forEach(c => { res[c.key] = { minutes:0, ids:new Set() }; });
+  days.forEach(d => CATS.forEach(c => { const x = d.categories[c.key]; res[c.key].minutes += x.hours * 60 + x.minutes; x.items.forEach(id => { if (byId[id]) res[c.key].ids.add(id); }); }));
+  let readBooks = 0, readPages = 0, minutes = 0;
+  CATS.forEach(c => {
+    const ids = [...res[c.key].ids];
+    res[c.key].books = ids.length;
+    res[c.key].pages = c.reading ? ids.reduce((s, id) => s + (byId[id].pages || 0), 0) : 0;
+    minutes += res[c.key].minutes;
+    if (c.reading) { readBooks += ids.length; readPages += res[c.key].pages; }
+  });
+  return { a, z, res, minutes, readBooks, readPages };
+}
+
+/* ---------- 화면: 홈 ---------- */
+/* 메인: 달력(기록한 날에 노란 동그라미) + 어제 기록 요약과 표지 */
+
+function bookLevelPrefix(b,cat){
+ if(cat==='영어책읽기'||cat==='집중듣기'){const ar=actualBookAR(b),j=personalJLevel(b),label=ar!==null?String(ar):(j!=='미분류'?j:'');return label?`<span class="book-level">[${esc(label)}]</span>`:'';}
+ const level=cat==='한글책읽기'?b.level:'';
+ return level&&!['미분류','단계 미입력','JK-','J-'].includes(level)?`<span class="book-level">[${esc(level)}]</span>`:'';
+}
+function bookGroups(list,cat,unlink=false){
+ if(!list.length)return '<p class="muted">기록 없음</p>';
+ const groups=[];
+ for(let start=0;start<list.length;start+=5){const part=list.slice(start,start+5);
+ groups.push(`<div class="book-group"><div class="home-cover-strip">${part.map((b,i)=>`<button class="home-cover-button" data-book-info="${esc(b.id)}" aria-label="${esc(b.title)} 상세 정보">${coverImage(b)}<span>${start+i+1}</span></button>`).join('')}</div><ol class="home-title-list" start="${start+1}">${part.map(b=>`<li><button data-book-info="${esc(b.id)}">${bookLevelPrefix(b,cat)} ${esc(b.title)}</button><span class="home-book-meta">${[(['영어책읽기','한글책읽기'].includes(cat)&&b.pages)?b.pages+'쪽':'',b.score?b.score+'점':''].filter(Boolean).map(esc).join(' · ')}</span>${unlink?`<button class="btn small" data-act="unlink" data-arg="${esc(cat)}|${esc(b.id)}">삭제</button>`:''}</li>`).join('')}</ol></div>`);
+ }return groups.join('');
+}
+
+function viewHome() {
+  const anc = state.homeAnchor || todayStr(), today = todayStr();
+  const dt = new Date(anc + 'T00:00:00'), y = dt.getFullYear(), m = dt.getMonth();
+  const eff = effectiveDates(), books = loadBooks(), days = loadDays();
+  const yd = addDays(today, -1), selDay = state.homeDay || yd;
+  const rec = new Set(books.map(b => eff(b)).filter(Boolean));
+  days.forEach(d => { if ((d.studies||[]).length || CATS.some(c => d.categories[c.key].items.length || d.categories[c.key].hours || d.categories[c.key].minutes)) rec.add(d.date); });
+  const first = new Date(y, m, 1).getDay(), last = new Date(y, m + 1, 0).getDate();
+  const cells = [...Array(first).fill(null), ...Array.from({ length: last }, (_, i) => i + 1)];
+  const grid = cells.map(d => {
+    if (!d) return '<div></div>';
+    const k = `${y}-${pad(m + 1)}-${pad(d)}`, wd = new Date(y, m, d).getDay();
+    const color = wd === 0 ? '#dc2626' : wd === 6 ? '#2563eb' : 'var(--ink)';
+    const has = rec.has(k), isToday = k === today;
+    const circle = `display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;${has ? 'background:#fde68a;color:#422006;box-shadow:0 0 0 2px #fbbf24 inset;' : ''}${k === selDay ? 'outline:2px solid var(--teal);outline-offset:2px;' : ''}${isToday ? 'font-weight:800;text-decoration:underline;' : ''}`;
+    return `<button data-act="goDay" data-arg="${k}" style="border:0;background:none;padding:1.44px 0;cursor:pointer;font:inherit;color:${color}"><span style="${circle}">${d}</span></button>`;
+  }).join('');
+  const dc = (d, k) => getDay(d).categories[k] || { hours: 0, minutes: 0, items: [] };
+  const yb = books.filter(b => eff(b) === selDay);
+  const tile = c => {
+    if (c.reading) { const list=yb.filter(b=>b.cat===c.key); return readingAmount(bookPages(list),list.length); }
+    const [h, mm] = shownTime(dc(selDay, c.key), c.key, selDay);
+    return fmtMin(h * 60 + mm);
+  };
+  const total = studyMinutes(getDay(selDay)) + CATS.reduce((t, c) => { const [h, mm] = shownTime(dc(selDay, c.key), c.key, selDay); return t + h * 60 + mm; }, 0);
+  const curY = new Date().getFullYear();
+  const recYears = [...rec].map(d => Number(String(d).slice(0, 4))).filter(n => n > 1990 && n < 2100);
+  const minY = Math.min(curY - 5, y, ...(recYears.length ? recYears : [curY]));
+  const maxY = Math.max(curY + 1, y, ...(recYears.length ? recYears : [curY]));
+  const ymOptions = [];
+  for (let yy = maxY; yy >= minY; yy--) {
+    for (let mm = 12; mm >= 1; mm--) {
+      const val = `${yy}-${pad(mm)}`;
+      ymOptions.push(`<option value="${val}"${yy === y && mm === m + 1 ? ' selected' : ''}>${yy}년 ${mm}월</option>`);
+    }
+  }
+  const md = selDay.slice(5).replace('-', '/');
+  const covers = cat => bookGroups(yb.filter(b=>b.cat===cat),cat);
+  return `
+  <section class="card home-calendar">
+    <div class="row" style="align-items:center"><button class="btn small" data-act="homeShift" data-arg="-1">◀</button><div class="home-ym-wrap"><select id="homeYmPick" class="home-ym-select" aria-label="년도 및 월 선택">${ymOptions.join('')}</select></div><button class="btn small" data-act="homeShift" data-arg="1">▶</button></div>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);text-align:center;margin-top:5.76px;color:var(--sub);font-size:12.65px">${'일월화수목금토'.split('').map(w => `<div>${w}</div>`).join('')}</div>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);text-align:center;row-gap:3.6px;margin-top:2.88px">${grid}</div>
+  </section>
+  <section class="card">
+    <div class="row" style="align-items:center;flex-wrap:wrap"><b class="record-heading">${selDay} 기록</b><span style="margin-left:auto;font-weight:800;color:var(--teal);font-size:16.1px">공부 시간: ${fmtMin(total)}</span></div>
+    <div class="home-summary-icons">
+      ${CATS.map(c => `<button data-act="cat" data-arg="${c.key}" style="border:0;background:none;font:inherit;color:inherit;cursor:pointer">${iconSrc(c.key)?menuIconHtml(c.key,'','width:57.2px;height:57.2px;object-fit:contain'):''}<div class="muted">${TILE_LABEL[c.key]}</div><b style="font-size:16.1px">${tile(c)}</b></button>`).join('')}
+    </div>
+    ${CATS.map(c => {
+      const canFold = c.key !== '흘려듣기';
+      const folded = canFold && !!(state.homeFolded && state.homeFolded[c.key]);
+      const toggleBtn = canFold
+        ? `<button type="button" class="cover-toggle-btn" data-act="toggleHomeFold" data-arg="${esc(c.key)}">${folded ? '목록 펼치기' : '표지만 보기'}</button>`
+        : '';
+      return `<section class="home-category${folded ? ' covers-only' : ''}"><h2><span>${esc(c.label)}${toggleBtn}</span><span class="sector-time">${fmtMin(shownTime(dc(selDay,c.key),c.key,selDay).reduce((s,v,i)=>s+v*(i===0?60:1),0))}</span></h2><div class="home-category-body">${covers(c.key)}</div></section>`;
+    }).join('')}
+    ${studyRows(getDay(selDay),true).map(x=>`<section class="home-category"><h2><span>${esc(x.title||'공부 내용')}</span><span class="sector-time">${fmtMin((Number(x.hours)||0)*60+(Number(x.minutes)||0))}</span></h2><div class="home-category-body"><p>${esc(x.memo||'')}</p></div></section>`).join('')}
+  </section>`;
+}
+
+/* ---------- 기록 사진 ---------- */
+const KEY_PHOTO = 'readingPhotos'; // { "날짜|분류": [사진 주소, ...] }
+const readPhotos = () => read(KEY_PHOTO, {});
+const photosOf = (date, cat) => readPhotos()[date + '|' + cat] || [];
+async function photoDataUrl(file, max = 800) {
+  const u = URL.createObjectURL(file), img = new Image();
+  img.src = u; await img.decode();
+  const r = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * r); c.height = Math.round(img.naturalHeight * r);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  URL.revokeObjectURL(u);
+  return c.toDataURL('image/jpeg', 0.7);
+}
+
+/* ---------- 듣기 시간: 책 등록·수정의 듣기 시간을 매일 기록에 자동 반영 ---------- */
+const listenCat = k => { if (k === '집중듣기' || k === '흘려듣기') return true; const c = CATS.find(x => x.key === k); return !!(c && c.custom && !c.reading); };
+function listenOn(date, cat) {
+  const eff = effectiveDates();
+  return loadBooks().filter(b => b.cat === cat && eff(b) === date).reduce((t, b) => t + (Number(b.listenMin) || 0), 0);
+}
+// 매일 화면에 보이는 시간 = 직접 입력한 시간 + 책에서 넣은 듣기 시간
+function shownTime(x, cat, date) {
+  const t = x.hours * 60 + x.minutes + (listenCat(cat) ? listenOn(date, cat) : 0);
+  return [Math.floor(t / 60), t % 60];
+}
+
+/* ---------- 마이: 사용자 메뉴 (홈 바로가기 · 다른 데이터 연결) ---------- */
+const KEY_MENU = 'readingMenus';
+const MENU_TYPES = [['cat-book','매일 메뉴 · 책·교재형 (권수·시간)'], ['cat-time','매일 메뉴 · 시간형 (시간·분)'], ['books','읽은 책 분류 바로가기'], ['stats','독서통계 바로가기'], ['records','매일 기록 바로가기'], ['search','책 등록 바로가기'], ['url','외부 링크']];
+// 기록 항목(마이에서 만든 메뉴)은 분류로 등록되어 매일 기록·통계·상단 메뉴에 자동으로 나옵니다.
+function rebuildCats() {
+  const custom = loadMenus().filter(m => m.type === 'cat-book' || m.type === 'cat-time')
+    .map(m => ({ key: 'm:' + m.id, label: m.label, reading: m.type === 'cat-book', icon: m.icon || '🔗', custom: true }));
+  CATS = [...BASE_CATS, ...custom];
+  custom.forEach(c => { TILE_LABEL[c.key] = c.label; });
+  // 하단 메뉴에 표시하기로 한 메뉴는 하단 메뉴 항목으로도 추가합니다.
+  Object.keys(NAV_DEF).filter(k => k.startsWith('n:')).forEach(k => delete NAV_DEF[k]);
+  loadMenus().filter(m => m.nav !== false).forEach(m => { NAV_DEF['n:' + m.id] = { label: m.label, icon: m.icon || '' }; });
+}
+function customIconSrc(key) {
+  const c = CATS.find(x => x.key === key), ic = String(c?.icon || '🔗');
+  if (ic.startsWith('data:')) return ic;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" rx="20" fill="#eef2ff"/><text x="48" y="64" font-size="50" text-anchor="middle">${ic.replace(/[<&]/g, '')}</text></svg>`);
+}
+const loadMenus = () => read(KEY_MENU, []);
+const menuIcon = (x, size = 28) => String(x.icon || '').startsWith('data:')
+  ? `<img src="${esc(x.icon)}" alt="" style="width:${size}px;height:${size}px;object-fit:contain;border-radius:8px;flex:0 0 ${size}px">`
+  : `<span style="font-size:${size - 6}px;line-height:1">${esc(x.icon || '🔗')}</span>`;
+const menuTargetLabel = x => x.type === 'books' ? '읽은 책 · ' + (catOf(x.arg)?.label || '') : x.type === 'url' ? x.arg : ((MENU_TYPES.find(t => t[0] === x.type) || [])[1] || '');
+function menuGo(id) {
+  const x = loadMenus().find(m => m.id === id); if (!x) return;
+  if (x.type === 'url') { if (window.AndroidBridge && window.AndroidBridge.openUrl) window.AndroidBridge.openUrl(x.arg); else window.open(x.arg, '_blank', 'noopener'); return; }
+  if (x.type === 'books' || x.type === 'cat-book' || x.type === 'cat-time') { state.filterCat = x.type === 'books' ? x.arg : 'm:' + x.id; state.page = 'books'; }
+  else state.page = x.type;
+  render(); window.scrollTo(0, 0);
+}
+function menuRowHtml() {
+  const list = loadMenus(); if (!list.length) return '';
+  return `<section class="card"><div style="display:flex;gap:7.2px;flex-wrap:wrap;justify-content:center">${list.map(x => `<button data-act="menuGo" data-arg="${x.id}" style="border:0;background:none;cursor:pointer;text-align:center;font:inherit;width:76px">${menuIcon(x, 44)}<div style="font-size:13.8px;margin-top:1.44px;overflow-wrap:anywhere">${esc(x.label)}</div></button>`).join('')}</div></section>`;
+}
+function menuSection() {
+  const list = loadMenus(), ed = state.menuEditId ? list.find(x => x.id === state.menuEditId) : null, m = ed || {};
+  const hasPhoto = String(m.icon || '').startsWith('data:');
+  return `<section class="card"><h2>➕ 매일 메뉴</h2>
+    <div class="grid2">
+      <div><label class="lbl">메뉴 이름</label><input id="mName" value="${esc(m.label || '')}" placeholder="예: 추천 도서"></div>
+      <div><label class="lbl">이모티콘</label><input id="mIcon" value="${esc(hasPhoto ? '' : (m.icon || ''))}" placeholder="예: 📚"></div>
+      <div><label class="lbl">연결 대상</label><select id="mType">${MENU_TYPES.map(([k, l]) => `<option value="${k}" ${(m.type || 'cat-book') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div><label class="lbl">분류 (읽은 책)</label><select id="mCat">${CATS.map(c => `<option value="${c.key}" ${m.type === 'books' && m.arg === c.key ? 'selected' : ''}>${c.label}</option>`).join('')}</select></div>
+      <div class="full"><label class="lbl">외부 링크</label><input id="mUrl" value="${esc(m.type === 'url' ? m.arg : '')}" placeholder="https://..."></div>
+    </div>
+    <div class="row" style="margin-top:5.76px"><label class="lbl" style="display:flex;align-items:center;gap:4.32px;margin:0"><input type="checkbox" id="mNav" style="width:auto;min-height:auto" ${m.nav !== false ? 'checked' : ''}> 하단 메뉴에도 표시</label></div>
+    <div class="row" style="margin-top:5.76px"><label class="btn small">🖼 사진 선택<input type="file" id="mFile" accept="image/*" hidden></label><span class="muted">${state.menuPhoto ? '새 사진을 골랐습니다' : (hasPhoto ? '현재 사진 사용 중' : '')}</span></div>
+    <div class="row" style="margin-top:5.76px"><button class="btn" data-act="menuCancel">새로 만들기</button><button class="btn primary" data-act="menuSave">${ed ? '수정 저장' : '메뉴 추가'}</button></div>
+    <div style="margin-top:7.2px">${list.map(x => `<div class="icon-row">${menuIcon(x, 36)}<div class="bt"><b>${esc(x.label)}</b><small>${esc(menuTargetLabel(x))}</small></div><button class="btn small" data-act="menuEdit" data-arg="${x.id}">수정</button><button class="btn small danger" data-act="menuDel" data-arg="${x.id}">삭제</button></div>`).join('') || '<p class="muted">추가한 메뉴가 없습니다.</p>'}</div>
+  </section>`;
+}
+
+/* ---------- 화면: 기록(날짜별) ---------- */
+function viewRecord() {
+  const d = getDay(state.date), byId = Object.fromEntries(loadBooks().map(b => [b.id, b]));
+  const dt = new Date(state.date + 'T00:00:00'), week = '일월화수목금토'[dt.getDay()];
+  return `
+  <section class="card date-bar"><button class="btn small" data-act="shift" data-arg="-1">◀</button><input type="date" id="dayPick" value="${state.date}"><button class="btn small" data-act="shift" data-arg="1">▶</button></section>
+  <div class="muted" style="text-align:center;margin-top:-3.2px">${dt.getFullYear()}년 ${dt.getMonth()+1}월 ${dt.getDate()}일 (${week})</div>
+  <div class="row"><button class="btn primary" data-act="pick" style="width:100%">📚 오늘 책 불러오기</button><button class="btn" data-act="pickAll">읽은 목록에서 불러오기</button></div>
+  ${CATS.map(c => {
+    const x = d.categories[c.key], items = x.items.map(id => byId[id]).filter(Boolean), [sh, sm] = shownTime(x, c.key, state.date);
+    return `<section class="card daily-category">
+      <div class="sec-head"><h2>${c.label}</h2><label class="btn small primary" style="text-align:center">📷 찍기<input type="file" accept="image/*" capture="environment" hidden data-photo-cat="${c.key}"></label><label class="btn small primary" style="text-align:center">🖼 갤러리<input type="file" accept="image/*" hidden data-photo-cat="${c.key}"></label></div>
+      ${photosOf(state.date, c.key).length ? `<div style="display:flex;gap:4.32px;flex-wrap:wrap;margin-bottom:5.76px">${photosOf(state.date, c.key).map((u, i) => `<div style="position:relative"><a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="기록 사진" style="width:76px;height:76px;object-fit:cover;border-radius:8px;display:block"></a><button class="btn small danger" data-act="delPhoto" data-arg="${c.key}|${i}" style="position:absolute;top:2px;right:2px;padding:0 4.32px;min-height:22px">✕</button></div>`).join('')}</div>` : ''}
+      <div class="time-row"><input type="number" min="0" data-time="hours" data-cat="${c.key}" value="${sh}"><span>시간</span><input type="number" min="0" max="59" data-time="minutes" data-cat="${c.key}" value="${sm}"><span>분</span></div>
+      ${bookGroups(items,c.key,true)}
+    </section>`;
+  }).join('')}${studyPanel(d)}`;
+}
+
+/* ---------- 화면: 검색·등록 ---------- */
+function viewSearch() { return categoryNav()+(state.myTab==='my'?viewMyRecords():viewSearchInput()); }
+/* ---------- 책장 검색: 책장 목록 + 외부 책을 한 칸에서 ---------- */
+function shelfSearchCard() {
+  const res = state.lastResults.map((b, i) => `<button class="res" data-act="result" data-arg="${i}">${coverImage(b)}<span class="bt"><b>${esc(b.title)}</b><small>${esc(b.author || '저자 미상')}${b.pages ? ' · ' + b.pages + '쪽' : ''}</small></span></button>`).join('');
+  return `<section class="card shelf-search">
+    <input id="shelfSearch" type="search" value="${esc(state.shelfQuery || '')}" placeholder="🔍 제목·저자·바코드" aria-label="책 검색">
+    <div class="row"><button class="btn primary" data-act="shelfExtSearch">🌐 외부 책 찾기</button><label class="btn small">📷 바코드<input type="file" accept="image/*" capture="environment" data-list-photo="shelf" hidden></label></div>
+    <p class="muted" id="sStatus">${esc(state.nlNote || '')}</p>
+    <div class="res-list">${res}</div>
+    <button class="btn" data-act="manual">찾는 책이 없나요? 직접 등록</button>
+  </section>`;
+}
+function viewSearchInput() {
+  if (state.page === 'shelf') return shelfSearchCard();
+  return `
+  <section class="card">
+    <h2>${state.page==='shelf'?'책장 안에서 검색 · 등록':'책 검색 · 등록'}</h2>
+    <div class="grid2">
+      <div><label class="lbl">분류</label><select id="sCat">${CATS.filter(c=>state.page!=='shelf'||['영어책읽기','한글책읽기'].includes(c.key)).map(c => `<option value="${c.key}" ${c.key === state.searchCat ? 'selected' : ''}>${c.label}</option>`).join('')}</select></div>
+      <div><label class="lbl">제목 또는 ISBN</label><input id="sQ" value="${esc(state.q)}" placeholder="예: 안녕달 / 9788..."></div>
+    </div>
+    <div class="row" style="margin-top:5.76px"><button class="btn primary" data-act="search">검색</button><button class="btn" data-act="camera">바코드</button><input type="file" accept="image/*" capture="environment" hidden id="sPhotoBtn"></div>
+    <p class="muted" id="sStatus">${esc(state.nlNote || '책 제목이나 ISBN을 입력하세요.')}</p>
+    <div class="res-list">${state.lastResults.map((b, i) => `<div style="display:flex;align-items:center;gap:5.76px"><button class="res" data-act="result" data-arg="${i}">${coverImage(b)}<span class="bt"><b>${esc(b.title)}</b><small>${esc(b.author || '저자 미상')}${b.pages ? ' · ' + b.pages + '쪽' : ''}</small></span></button><button class="btn small" style="flex:none" data-act="copyTitle" data-arg="${i}" aria-label="책 제목 복사">T-copy</button></div>`).join('')}</div>
+    <button class="btn" data-act="manual" style="width:100%;margin-top:5.76px">찾는 책이 없나요? 직접 등록</button>
+    <details><summary>국립중앙도서관 결과 붙여넣기</summary><textarea id="nlPaste" rows="3"></textarea><button class="btn" data-act="nlPaste" style="width:100%;margin-top:4.32px">결과 가져오기</button></details>
+    
+  </section>
+  <section class="card" id="formCard" style="display:none"></section>`;
+}
+function renderForm() {
+  const b = state.draft, el = $('formCard');
+  if (!el) return;
+  if (!b) { el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  el.innerHTML = `
+    <h2>등록 정보</h2><div class="grid2"><div><label class="lbl">책 제목</label><input id="fTitle" value="${esc(b.title)}"></div><div><label class="lbl">저자</label><input id="fAuthor" value="${esc(b.author||'')}"></div></div>
+    <div class="bookhead">${coverImage(b, true)}<div><b>${esc(b.title)}</b><div class="muted">${esc(b.author || '저자 미상')}</div></div></div>
+    <div style="margin-top:5.76px"><label class="lbl">ISBN (표지 검색용)</label><input id="fIsbn" value="${esc(b.isbn || '')}" placeholder="책 뒤의 978 또는 979로 시작하는 번호"><label class="btn small">📷 찍기<input type="file" id="fCover" accept="image/*" capture="environment" hidden></label><label class="btn small">🖼 갤러리<input type="file" id="fCover2" accept="image/*" hidden></label><button class="btn small" data-act="draftCover">표지 다시 확인</button></div>
+    <div class="grid2" style="margin-top:8.64px">
+      <div><label class="lbl">분류</label><select id="fCat">${CATS.filter(c=>state.page!=='shelf'||['영어책읽기','한글책읽기'].includes(c.key)).map(c => `<option value="${c.key}" ${c.key === b.cat ? 'selected' : ''}>${c.label}</option>`).join('')}</select></div>
+      <div><label class="lbl">평점 (처음 등록할 때 한 번만)</label><select id="fScore">${[0,5,4,3,2,1].map(n => `<option value="${n}" ${Number(b.score) === n ? 'selected' : ''}>${n ? '★'.repeat(n) + ' ' + n + '점' : '미입력'}</option>`).join('')}</select></div>
+      ${listenCat(b.cat) ?`<div><label class="lbl">듣기 시간 (분) · 통계 반영</label><input id="fListen" type="number" min="0" value="${b.listen ?? ''}" placeholder="예: 80"></div>` : ''}
+      ${levelInput(b,"f")}<div data-reading-field ${listenCat(b.cat)?'hidden':''}><label class="lbl">쪽수</label><input id="fPages" type="number" min="0" value="${b.pages || ''}"></div>
+      <div ${['한글책읽기','흘려듣기'].includes(b.cat)?'hidden':''}><label class="lbl">AR 지수</label><input id="fAr" value="${esc(b.ar || '')}" placeholder="예: 4.4"><a class="muted" target="_blank" rel="noopener" href="https://www.arbookfind.com/Search?q=${encodeURIComponent(b.title)}">AR BookFinder에서 확인</a></div>
+      <div><label class="lbl">등록 날짜</label><input type="date" id="fDate" value="${b.date || state.date}"></div>
+      ${b.cat === '영어책읽기' ? `<div class="full" style="background:#f3f8ff;border-radius:10px;padding:5.76px"><label class="lbl">arbookfind 결과 붙여넣기 (ATOS Level → AR 지수)</label><textarea id="arPaste" rows="2" placeholder="arbookfind 상세 화면의 내용을 복사해 붙여넣으세요"></textarea><div class="row" style="margin-top:4.32px"><button class="btn small" data-act="arParse">AR 지수 채우기</button><a class="btn small" target="_blank" rel="noopener" href="https://www.arbookfind.com/Search?q=${encodeURIComponent(b.title)}" style="text-decoration:none;display:flex;align-items:center;justify-content:center">arbookfind 열기</a></div></div>` : ''}
+      <div class="full"><label class="lbl">한 줄 감상</label><textarea id="fMemo" rows="2">${esc(b.memo || '')}</textarea></div>
+    </div>
+    ${['영어책읽기','한글책읽기'].includes(b.cat)?`<label class="row" style="margin-top:7.2px;padding:5.6px 8px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;cursor:pointer"><input type="checkbox" id="fSyncBoth" ${b.syncBoth?'checked':''} style="width:18px;min-width:18px;height:18px"><span>${state.page==='shelf'?'읽은 책 & 오늘 독서 기록에도 동시 등록':'앞으로 읽을 책장에도 동시 등록'}</span></label>`:''}
+    <button class="btn primary" data-act="save" style="width:100%;margin-top:8.64px">${state.page==='shelf'?'책장 · 동시 등록하기':'책 등록하기'}</button>`;
+}
+
+/* ---------- 화면: 책장 ---------- */
+const LIST_SORTS=[['original','기존 순서'],['title-asc','제목 · 오름차순'],['title-desc','제목 · 내림차순'],['author-asc','저자 · 오름차순'],['author-desc','저자 · 내림차순'],['ar-asc','AR 지수 · 오름차순'],['ar-desc','AR 지수 · 내림차순'],['j-asc','J 단계 · 오름차순'],['j-desc','J 단계 · 내림차순'],['date-desc','날짜 · 최신순'],['date-asc','날짜 · 오래된순'],['score-desc','평점 · 높은순'],['score-asc','평점 · 낮은순']];
+function listSize(kind){return [30,50,100].includes(Number(state[kind+'Size']))?Number(state[kind+'Size']):50;}
+function listSortValue(kind){return state[kind+'Sort']||(kind==='books'?'date-desc':'original');}
+function sortBookList(list,value){
+ const [key,dir]=value.split('-');if(key==='original')return list.slice();
+ const val=b=>key==='ar'||key==='j'?shelfSortNumber(b,key):key==='score'?(Number(b.score)>0?Number(b.score):null):key==='date'?(b.date||b.scannedAt||null):(String(b[key]||'').trim()||null);
+ return list.slice().sort((a,b)=>{const x=val(a),y=val(b);if(x===null)return y===null?0:1;if(y===null)return -1;return (typeof x==='number'?x-y:String(x).localeCompare(String(y),'ko',{numeric:true,sensitivity:'base'}))*(dir==='desc'?-1:1);});
+}
+function listControls(kind){return `<div class="row" style="flex-wrap:wrap;gap:5.76px"><label>정렬 <select data-list-sort="${kind}" aria-label="정렬 기준">${LIST_SORTS.map(([v,t])=>`<option value="${v}" ${v===listSortValue(kind)?'selected':''}>${t}</option>`).join('')}</select></label><label>목록 보기 <select data-list-size="${kind}" aria-label="한 페이지 목록 수">${[30,50,100].map(n=>`<option value="${n}" ${n===listSize(kind)?'selected':''}>${n}개씩 보기</option>`).join('')}</select></label></div>`;}
+function pageBookList(list,kind){
+ const size=listSize(kind),signature=JSON.stringify([listSortValue(kind),size,state[kind+'Query'],state.filterCat,state.shelfCat,list.map(b=>b.id)]);
+ if(state[kind+'PageSignature']!==signature){state[kind+'PageSignature']=signature;state[kind+'Page']=0;}
+ const pages=Math.max(1,Math.ceil(list.length/size)),page=Math.max(0,Math.min(state[kind+'Page']||0,pages-1));state[kind+'Page']=page;
+ const pager=`<div class="row" style="justify-content:center;gap:7.2px;margin:7.2px 0"><button class="btn small" data-list-page="${kind}" data-step="-1" ${page===0?'disabled':''}>이전</button><span>${page+1} / ${pages} 페이지 · ${list.length}권</span><button class="btn small" data-list-page="${kind}" data-step="1" ${page>=pages-1?'disabled':''}>다음</button></div>`;
+ return {items:list.slice(page*size,(page+1)*size),pager};
+}
+document.addEventListener('change',e=>{const t=e.target,kind=t.dataset.listSize||t.dataset.listSort;if(!['books','shelf'].includes(kind))return;if(t.dataset.listSize){const n=Number(t.value);if(![30,50,100].includes(n))return;state[kind+'Size']=n;}else state[kind+'Sort']=LIST_SORTS.some(([v])=>v===t.value)?t.value:'original';state[kind+'Page']=0;render();});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-list-page]');if(!t||t.disabled)return;const kind=t.dataset.listPage;if(!['books','shelf'].includes(kind))return;state[kind+'Page']=Math.max(0,(state[kind+'Page']||0)+Number(t.dataset.step));render();});
+/* ---------- 읽은 책: 선택 인쇄 ---------- */
+function printSelectedBooks() {
+  const ids = state.printPick || [];
+  const list = loadBooks().filter(b => ids.includes(b.id));
+  if (!list.length) { toast('인쇄할 책을 선택해 주세요'); return; }
+  let area = $('printArea');
+  if (!area) { area = document.createElement('div'); area.id = 'printArea'; document.body.appendChild(area); }
+  area.innerHTML = `<h2>읽은 책 목록 (${list.length}권)</h2><table><thead><tr><th>번호</th><th>도서명</th><th>저자</th><th>분류</th><th>날짜</th><th>쪽수</th><th>AR</th></tr></thead><tbody>${list.map((b, i) => `<tr><td>${i + 1}</td><td>${esc(b.title)}</td><td>${esc(b.author || '')}</td><td>${esc(catOf(b.cat)?.label || b.cat)}</td><td>${esc(b.date || '')}</td><td>${esc(String(b.pages || ''))}</td><td>${esc(String(b.ar || ''))}</td></tr>`).join('')}</tbody></table>`;
+  window.print();
+}
+function viewBooks() {
+  const LVL = ['J10','J9','J8','J7','J6','J5','J4','J3','J2','J1','J0','미분류'];
+  const lvl = state.booksLevel || '전체';
+  const levelChips = state.filterCat === '집중듣기' ? `<div class="chips lvl-chips">${['전체', ...LVL].map(k => `<button class="chip ${lvl === k ? 'on' : ''}" data-act="booksLevel" data-arg="${k}">${k === '전체' ? '전체' : k + ' ' + loadBooks().filter(b => b.cat === '집중듣기' && recordStage(b, '집중듣기') === k).length}</button>`).join('')}</div>` : '';
+  const list=sortBookList(loadBooks().filter(b=>matchesList(b,state.booksQuery)).filter(b=>state.filterCat==='전체'||b.cat===state.filterCat).filter(b=>state.filterCat!=='집중듣기'||lvl==='전체'||recordStage(b,'집중듣기')===lvl),listSortValue('books'));
+  const page=pageBookList(list,'books');
+  return `
+  <div class="chips">${['전체', ...CATS.map(c => c.key)].map(k => `<button class="chip ${state.filterCat === k ? 'on' : ''}" data-act="cat" data-arg="${k}">${k === '전체' ? '전체' : catOf(k).label}</button>`).join('')}</div>
+  ${levelChips}<section class="card">
+    ${listControls('books')}<button class="chip" data-act="printSelected">🖨 선택 인쇄 (${(state.printPick||[]).length})</button>
+    ${listSearch("books")}<div class="row"><button class="btn primary" data-act="selectedBooksToShelf">선택한 책을 책장에 추가 (<span id="shelfSelectedCount">${(state.shelfSelected||[]).length}</span>)</button></div><div class="muted">${list.length}권</div>
+    ${page.pager}${page.items.map(b => `<div class="brow"><input type="checkbox" style="width:20px;min-width:20px;height:20px" data-print-pick="${esc(b.id)}" aria-label="인쇄 선택" ${(state.printPick||[]).includes(b.id)?'checked':''}><input type="checkbox" style="width:20px;min-width:20px;height:20px" data-to-shelf="${esc(b.id)}" aria-label="${esc(b.title)} 책장에 추가 선택" ${(state.shelfSelected||[]).includes(b.id)?'checked':''}>${coverImage(b)}<div class="bt"><b>${esc(b.title)}</b><small>${catOf(b.cat).label} · ${esc(b.date || '')}</small><small>${b.pages ? b.pages + '쪽' : ''}${b.score ? ' · ' + b.score + '점' : ''}${!['한글책읽기','흘려듣기'].includes(b.cat)&&b.ar ? ' · AR ' + esc(b.ar) : ''}</small>${b.memo ? `<small>${esc(b.memo)}</small>` : ''}</div><div style="display:flex;flex-direction:column;gap:2.88px"><button class="btn small" data-act="editBook" data-arg="${b.id}">수정</button><button class="btn small danger" data-act="delBook" data-arg="${b.id}">삭제</button></div></div>`).join('') || '<div class="empty">등록된 책이 없습니다.</div>'}
+  ${page.pager}</section>`;
+}
+
+/* ---------- 화면: 통계 ---------- */
+/* ---------- 통계 계산 ---------- */
+function bookPages(list){return list.reduce((n,b)=>n+Math.max(0,Number(String(b.pages||0).replace(/,/g,''))||0),0);}
+function readingAmount(pages,count){return `<span class="reading-amount"><strong>${pages.toLocaleString()}쪽</strong><strong class="reading-count">(${count.toLocaleString()}권)</strong></span>`;}
+const TILE_LABEL = { '영어책읽기':'영어도서', '한글책읽기':'한글도서', '집중듣기':'집중듣기', '흘려듣기':'흘려듣기' };
+const PREV_LABEL = { week:'지난주', month:'지난달', year:'작년' };
+const BANNER_LABEL = { week:'이번 주의 독서', month:'이달의 독서', year:'올해의 독서' };
+function periodLabel(period, anchor) {
+  const d = new Date(anchor + 'T00:00:00');
+  if (period === 'week') { const [a, z] = range('week', anchor); return a.slice(5).replace('-', '/') + ' ~ ' + z.slice(5).replace('-', '/'); }
+  if (period === 'month') return `${d.getFullYear()}년 ${d.getMonth() + 1}월`;
+  return `${d.getFullYear()}년`;
+}
+function shiftAnchor(period, anchor, n) {
+  const d = new Date(anchor + 'T00:00:00');
+  if (period === 'week') d.setDate(d.getDate() + 7 * n);
+  else if (period === 'month') d.setMonth(d.getMonth() + n);
+  else d.setFullYear(d.getFullYear() + n);
+  return ymd(d);
+}
+// 등록 날짜가 비어 있는 책은 날짜별 기록에 연결된 날짜로 통계에 넣습니다.
+function effectiveDates() {
+  const m = {};
+  loadDays().forEach(d => CATS.forEach(c => d.categories[c.key].items.forEach(id => { if (!m[id]) m[id] = d.date; })));
+  return b => b.date || m[b.id] || '';
+}
+function statsFor(period, anchor) {
+  // 책 수는 '읽은 책' 목록의 등록(읽은) 날짜 기준으로 셉니다. 시간은 매일 기록에서 셉니다.
+  const s = summarize(period, anchor);
+  const eff = effectiveDates(), books = loadBooks().filter(b => { const x = eff(b); return x >= s.a && x <= s.z; });
+  const cnt = {}, pages = {};
+  // 읽는 책은 권 수, 듣기(집중듣기·흘려듣기)는 매일 기록에 입력한 시간을 분으로 셉니다.
+  // 듣기 시간 = 매일 기록의 시간 + 책 등록·수정에서 넣은 듣기 시간
+  const listenBook = c => books.filter(b => b.cat === c.key).reduce((t, b) => t + (Number(b.listenMin) || 0), 0);
+  const listenTotal = CATS.filter(c => !c.reading).reduce((t, c) => t + listenBook(c), 0);
+  CATS.forEach(c => { cnt[c.key] = c.reading ? books.filter(b => b.cat === c.key).length : s.res[c.key].minutes + listenBook(c); });
+  CATS.filter(c=>c.reading).forEach(c=>{pages[c.key]=bookPages(books.filter(b=>b.cat===c.key));});
+  const readPages=Object.values(pages).reduce((a,b)=>a+b,0);
+  const readBooks = CATS.filter(c => c.reading).reduce((n, c) => n + cnt[c.key], 0);
+  const today = todayStr(), end = s.z < today ? s.z : today;
+  const n = s.a <= end ? Math.round((new Date(end + 'T00:00:00') - new Date(s.a + 'T00:00:00')) / 86400000) + 1 : 1;
+  const minutes = s.minutes + listenTotal;
+  return { s, cnt, pages, readPages, readBooks, minutes, avgMin: minutes / n, avgBooks: readBooks / n };
+}
+function barsFor(period, anchor) {
+  const s = summarize(period, anchor), dayMap = {};
+  const eff = effectiveDates();
+  loadBooks().forEach(b => { const x = eff(b); if (x) dayMap[x] = (dayMap[x] || 0) + 1; });
+  const count = date => dayMap[date] || 0;
+  if (period === 'week') return [0,1,2,3,4,5,6].map(i => ({ label: '월화수목금토일'[i], v: count(addDays(s.a, i)) }));
+  if (period === 'month') {
+    const len = Math.round((new Date(s.z + 'T00:00:00') - new Date(s.a + 'T00:00:00')) / 86400000) + 1;
+    return Array.from({ length: len }, (_, i) => ({ label: String(i + 1), v: count(addDays(s.a, i)) }));
+  }
+  const y = s.a.slice(0, 4);
+  return Array.from({ length: 12 }, (_, m) => {
+    const pre = `${y}-${pad(m + 1)}`;
+    return { label: (m + 1) + '월', v: Object.keys(dayMap).filter(k => k.startsWith(pre)).reduce((sum, k) => sum + dayMap[k], 0) };
+  });
+}
+
+/* ---------- 화면: 통계 ---------- */
+
+function koreanLevel(b){
+ const raw=String(b.level||b.jkLevel||'').trim().toUpperCase();
+ if(raw==='미분류')return '미분류';
+ const m=raw.match(/^(?:JK)?(10|[0-9])$/)||String(b.title||'').match(/^\s*\[JK(10|[0-9])\]/i)||String(b.arStage||'').match(/\bJK(10|[0-9])\b/i);
+ return m?'JK'+Number(m[1]):'미분류';
+}
+function stageOptionsHtml(b){
+  const isKo=b.cat==='한글책읽기';
+  const cur=isKo?koreanLevel(b):personalJLevel(b);
+  const items=isKo?['미분류',...Array.from({length:11},(_,i)=>'JK'+i)]:['미분류',...Array.from({length:11},(_,i)=>'J'+i)];
+  return items.map(k=>`<option value="${k}" ${k===cur?'selected':''}>${!isKo&&/^J\d+$/.test(k)?personalJLabel(k):k}</option>`).join('');
+}
+function stageHintHtml(b,p){
+  const rec=recommendStage(b);
+  if(!rec)return '<small class="muted">제목을 입력하면 추천 단계(영어 J0~J10 · 한글 JK0~JK10)가 자동 표시됩니다.</small>';
+  const cur=(b.cat==='한글책읽기'?koreanLevel(b):personalJLevel(b));
+  const applied=cur===rec.stage;
+  return `<div style="display:flex;align-items:center;justify-content:space-between;gap:4.8px;margin-top:3.2px;padding:4px 6.4px;border-radius:8px;background:#eef6ff;font-size:0.82rem;color:#1e3a8a"><span>✨ 추천 단계: <b>${esc(rec.stage)}</b> (${esc(rec.reason)})</span><button type="button" class="btn small" data-apply-rec="${p}" data-rec-stage="${esc(rec.stage)}" style="padding:1.6px 6.4px;font-size:0.78rem">${applied?'적용됨':'적용'}</button></div>`;
+}
+function updateStageRecommendUI(p){
+  const catEl=$(p+'Cat'),titleEl=$(p+'Title'),pagesEl=$(p+'Pages'),arEl=$(p+'Ar'),box=$(p+'StageRec'),sel=$(p+'Level');
+  if(!catEl||!box)return;
+  const cat=catEl.value;
+  const probe={cat,title:titleEl?.value||'',pages:Number(pagesEl?.value)||0,ar:arEl?.value||'',level:sel?.value||''};
+  const rec=recommendStage(probe);
+  box.innerHTML=stageHintHtml({...probe,level:sel?.value||''},p);
+}
+document.addEventListener('change',e=>{
+  if(e.target.id==='fLevel'||e.target.id==='eLevel'){
+    e.target.dataset.userTouched='1';
+    updateStageRecommendUI(e.target.id[0]);
+    return;
+  }
+  if(!['fCat','eCat'].includes(e.target.id))return;
+  const p=e.target.id[0];
+  if(p==='e'){const arBox=$('editSheet').querySelector('[data-edit-ar]');if(arBox)arBox.hidden=['한글책읽기','흘려듣기','집중듣기'].includes(e.target.value);}
+  document.querySelectorAll('[data-reading-field]').forEach(el=>{if(el.querySelector('input,select')?.id.startsWith(p))el.hidden=listenCat(e.target.value);});
+  document.querySelectorAll('[data-stage-box]').forEach(el=>{
+    if(el.dataset.stageBox!==p)return;
+    const isBookStage=['영어책읽기','한글책읽기','집중듣기'].includes(e.target.value);
+    el.hidden=!isBookStage;
+    const lbl=el.querySelector('label.lbl'),sel=$(p+'Level');
+    if(lbl)lbl.textContent=e.target.value==='한글책읽기'?'한글책 단계 (JK0~JK10)':'영어책 단계 (J0~J10)';
+    if(sel){delete sel.dataset.userTouched;sel.innerHTML=stageOptionsHtml({cat:e.target.value,level:''});}
+    updateStageRecommendUI(p);
+  });
+});
+function levelInput(b,p){
+  const isBookStage=['영어책읽기','한글책읽기','집중듣기'].includes(b.cat);
+  const lblText=b.cat==='한글책읽기'?'한글책 단계 (JK0~JK10)':'영어책 단계 (J0~J10)';
+  return `<div data-reading-field ${listenCat(b.cat)?'hidden':''}><label class="lbl">책 종류</label><select id="${p}Kind">${(b.cat==='한글책읽기'?KO_KINDS:BOOK_KINDS).map(k=>`<option ${kindOf(b)===k?'selected':''}>${k}</option>`).join('')}</select></div><input type="hidden" id="${p}ListenLevel" value="${esc(b.listenLevel||'미분류')}"><div class="full" data-stage-box="${p}" ${isBookStage?'':'hidden'}><label class="lbl">${lblText}</label><select id="${p}Level">${stageOptionsHtml(b)}</select><div id="${p}StageRec">${stageHintHtml(b,p)}</div></div><input type="hidden" id="${p}Words" value="${b.wordCount||''}">`;
+}
+
+function actualBookAR(b){
+ for(const raw of [b.ar,b.arStage]){if(raw==null)continue;const str=String(raw).trim();const m=str.match(/^(?:AR\s*)?(\d+(?:\.\d+)?)$/i)||str.match(/\bAR\s*(\d+(?:\.\d+)?)(?=\s|\/|$)/i);if(m)return Number(m[1]);}return null;
+}
+function arGroup(raw){
+ if(raw===null || raw===undefined || String(raw).trim()==='')return '미분류';
+ const str=String(raw).trim();if(!/^\d+(?:\.\d+)?$/.test(str))return '미분류';
+ const n=Number(str);if(!Number.isFinite(n)||n<0)return '미분류';return n>=10?'10.0 이상':Math.floor(n)+'.0–'+Math.floor(n)+'.9';
+}
+function schoolPeriod(date){
+ if(!importDate(date))return null;const [y,m]=date.split('-').map(Number);return {year:m<3?y-1:y,quarter:Math.floor(((m+9)%12)/3)};
+}
+const PERSONAL_J_AR=['0.3~1.0','0.8~1.6','1.2~2.2','1.6~2.7','2.0~3.2','2.5~3.7','3.0~4.2','3.5~4.7','4.0~5.2','4.5~5.8','5.0~7.0'];
+const EN_TITLE_STAGE_RULES=[
+  {stage:'J0',reason:'원드리스·유아 그림책 키워드',re:/\b(flotsam|journey|quest|return|chalk|wave|shadow|goodnight moon|brown bear|dear zoo|where'?s spot|pat the bunny|touch and feel|first words|baby)\b/i},
+  {stage:'J1',reason:'초기 리더스·기초 그림책 시리즈',re:/\b(biscuit|pete the cat|clifford|mais[ey]|spot|peppa pig|little critter|step into reading 1|i can read my first|bob books|froggy|curious george|corduroy|tiddler|gruffalo|very hungry caterpillar)\b/i},
+  {stage:'J2',reason:'초기 리더스 2단계·짧은 대화문 시리즈',re:/\b(elephant\s*&\s*piggie|piggie|fly guy|henry and mudge|frog and toad|danny and the dinosaur|amelia bedelia|biscuit|mr\.?\s*putter|arthur|berenstain bears|dr\.?\s*seuss|cat in the hat|green eggs|fox in socks|one fish two fish|you are \(?not\)? small|llama llama|pigeon|don'?t let the pigeon)\b/i},
+  {stage:'J3',reason:'얼리 챕터북 입문 시리즈',re:/\b(nate the great|mercy watson|young cam jansen|horrible harry|junie b\.?\s*jones|marvin redpost|flat stanley|ivy\s*&\s*bean|ivy and bean|judy moody|stink|princess in black|rainbow magic|baghead|owl diaries|dragon masters|heidi heckelbeck|bad guys)\b/i},
+  {stage:'J4',reason:'대표 챕터북·그림책 심화 시리즈',re:/\b(magic tree house|cam jansen|boxcar children|amber brown|ramona|cleary|beverly cleary|clementine|knuffle bunny|olivia|eloise|madeline|lilly'?s purple|stuart little|charlotte'?s web|magic school bus|who was|what was|where is)\b/i},
+  {stage:'J5',reason:'중급 챕터북·문고판 시리즈',re:/\b(a to z mysteries|geronimo stilton|thea stilton|roald dahl|matilda|bfg|charlie and the chocolate|james and the giant peach|fantastic mr fox|wayside school|diary of a wimpy kid|wimpy kid|dork diaries|captain underpants|dog man|room on the broom|encyclopedia brown|frindle|andrew clements)\b/i},
+  {stage:'J6',reason:'중·고학년 소설·지식 논픽션 시리즈',re:/\b(narnia|lion,? the witch|chronicles of narnia|little house|laura ingalls|anne of green gables|secret garden|wind in the willows|holes|louis sachar|wonder|rj palacio|because of winn-dixie|kate dicamillo|tale of despereaux|miss alaineus|percy jackson|lightning thief|series of unfortunate events)\b/i},
+  {stage:'J7',reason:'장편 판타지·청소년 소설 시리즈',re:/\b(harry potter|hobbit|keeper of the lost cities|wings of fire|warriors|erin hunter|artemis fowl|alex rider|divergent|maze runner|giver|lois lowry|number the stars|hatchet|gary paulsen|queen of the falls)\b/i},
+  {stage:'J8',reason:'중등 이상 장편 소설·심화 논픽션',re:/\b(hunger games|lord of the rings|eragon|his dark materials|golden compass|sherlock holmes|agatha christie|animal farm|fahrenheit 451|to kill a mockingbird|catcher in the rye|tales from outer suburbia)\b/i},
+  {stage:'J9',reason:'청소년·성인 교양 원서 수준',re:/\b(1984|brave new world|pride and prejudice|jane eyre|great gatsby|of mice and men|lord of the flies|frankestein|frankenstein|dracula|little women|sapiens|guns,? germs)\b/i},
+  {stage:'J10',reason:'성인 문학·전문 원서 수준',re:/\b(ulysses|moby[-\s]dick|war and peace|crime and punishment|les miserables|brothers karamazov|silmarillion|brief history of time)\b/i}
+];
+const KO_TITLE_STAGE_RULES=[
+  {stage:'JK1',reason:'영유아 보드북·첫 그림책·말놀이 키워드',re:/(보드북|사운드북|촉감책|초점책|까꿍|돌잡이|베이비|아기그림책|말놀이|의성어|의태어|잠자리\s*그림책|생활동화|똥|방귀|배변|양치|목욕|사과가\s*쿵|달님\s*안녕|구름빵)/},
+  {stage:'JK2',reason:'기초 그림책 (기승전결이 단순한 일상 그림책)',re:/(백희나|앤서니\s*브라운|존\s*버닝햄|레오\s*리오니|알사탕|수박\s*수영장|무지개\s*물고기|괴물들이\s*사는\s*나라)/},
+  {stage:'JK3',reason:'본격 그림책·초기 읽기책 키워드',re:/(첫\s*읽기|읽기\s*독립|그림책\s*버스|비룡소\s*물들숲|웅진\s*주니어|강아지똥|마당을\s*나온\s*암탉|내\s*짝꿍\s*최영대|만희네\s*집|지각대장\s*존)/},
+  {stage:'JK4',reason:'저학년 문고·전래 옛이야기 그림책 키워드',re:/(저학년|1학년|2학년|읽기책|문고|책읽는곰|온고지신|고릴라박스|아홉\s*살|열\s*살|몽실\s*언니|가방\s*들어주는\s*아이|건방진\s*도도|엉덩이\s*탐정|신비아파트|마법천자문|전래동화|전래\s*그림책|옛이야기|명작동화|깜냥)/},
+  {stage:'JK5',reason:'중학년 문고·추리·위인·지식입문 키워드',re:/(3학년|4학년|중학년|추리|탐정|과학\s*상식|why\?|와이\s*시리즈|그리스\s*로마\s*신화|이상한\s*과자\s*가게|전천당|푸른\s*사자\s*와니니|위인전|인물\s*이야기)/},
+  {stage:'JK6',reason:'중·고학년 문고·한국사·생물도감 키워드',re:/(5학년|6학년|고학년|한국사|세계사|역사\s*신문|과학\s*공화국|어린이\s*과학|용선생|설민석|삼국유사|삼국사기|초등\s*인문|생물\s*도감|동물\s*도감|멸종|어린\s*왕자|나의\s*라임\s*오렌지나무|모모)/},
+  {stage:'JK7',reason:'고학년 문고·청소년 입문 키워드',re:/(청소년\s*입문|과학\s*콘서트|수학\s*귀신|역사\s*동화|수학\s*여왕)/},
+  {stage:'JK8',reason:'청소년 도서 입문·중학 연계 장편 소설',re:/(중학\s*국어|해리\s*포터|나니아|반지의\s*제왕|갈매기의\s*꿈|연금술사|동물농장|중학생|중등|청소년\s*문학|창비\s*청소년|사계절\s*청소년|문학과지성|완득이|아몬드|페인트|시간을\s*파는\s*상점|위저드\s*베이커리|난장이가\s*쏘아올린|우리들의\s*일그러진)/},
+  {stage:'JK9',reason:'청소년 권장도서·문학 고전·인문 교양서',re:/(권장도서|필독서|톰\s*소여|허클베리|15소년\s*표류기|80일간|고전\s*문학|세계문학전집|민음사|펭귄클래식|정의란\s*무엇인가|코스모스|이기적\s*유전자|데미안|수레바퀴\s*아래서|이방인|변신|노인과\s*바다|고등학생)/},
+  {stage:'JK10',reason:'성인 수준 교양·인문·학술·고전 심화서',re:/(사피엔스|총\s*균\s*쇠|파리\s*대왕|제인\s*에어|사기열전|논어|맹자|장자|국가론|군주론|자본론|순수이성비판|역사란\s*무엇인가|과학혁명의\s*구조|불안|침묵의\s*봄)/}
+];
+function recommendStage(b){
+  const cat=b?.cat==='집중듣기'?'영어책읽기':(b?.cat||'영어책읽기');
+  if(!['영어책읽기','한글책읽기'].includes(cat))return null;
+  const rawTitle=String(b?.title||'').trim();
+  const pages=Number(b?.pages)||0;
+  const ar=parseFloat(String(b?.ar||'').trim());
+  const bracket=rawTitle.match(/\[(J(?:K)?\s*(?:10|[0-9]))\]/i);
+  if(bracket){
+    const code=bracket[1].replace(/\s+/g,'').toUpperCase();
+    if((cat==='한글책읽기'&&code.startsWith('JK'))||(cat==='영어책읽기'&&/^J\d+$/.test(code))){
+      return {stage:code,reason:'제목 대괄호 표기 자동 인식'};
+    }
+  }
+  if(cat==='영어책읽기'){
+    if(!Number.isNaN(ar)&&ar>0){
+      const ranges=[[0.3,1.0],[0.8,1.6],[1.2,2.2],[1.6,2.7],[2.0,3.2],[2.5,3.7],[3.0,4.2],[3.5,4.7],[4.0,5.2],[4.5,5.8],[5.0,99]];
+      let best=0,bestDist=999;
+      ranges.forEach(([lo,hi],idx)=>{
+        const mid=(lo+Math.min(hi,7.0))/2;
+        const inRange=ar>=lo&&ar<=hi;
+        const dist=inRange?Math.abs(ar-mid)*0.2:Math.abs(ar-mid)+10;
+        if(dist<bestDist){bestDist=dist;best=idx;}
+      });
+      return {stage:'J'+best,reason:`AR ${ar} 기준 추천 (개인 기준 ${PERSONAL_J_AR[best]})`};
+    }
+    if(!rawTitle&&!pages)return null;
+    for(const r of EN_TITLE_STAGE_RULES){
+      if(r.re.test(rawTitle))return {stage:r.stage,reason:r.reason};
+    }
+    return null;
+  }
+  if(cat==='한글책읽기'){
+    if(!rawTitle&&!pages)return null;
+    for(const r of KO_TITLE_STAGE_RULES){
+      if(r.re.test(rawTitle))return {stage:r.stage,reason:'개인 기록용 추정 · '+r.reason};
+    }
+    if(/기후|환경|지구온난화|탄소|생태|에너지/.test(rawTitle)){
+      return {stage:'JK5',reason:'개인 기록용 추정 · 환경·과학 주제어 기준 (공식 단계 아님)'};
+    }
+    if(pages>0){
+      const limits=[[20,'JK1'],[44,'JK2'],[72,'JK3'],[120,'JK4'],[160,'JK5'],[220,'JK6'],[300,'JK7'],[360,'JK8'],[450,'JK9']];
+      const stage=(limits.find(([max])=>pages<=max)||[Infinity,'JK10'])[1];
+      return {stage,reason:'개인 기록용 추정 · '+pages+'쪽 분량 기준 (내용 난이도 확인 필요)'};
+    }
+    return {stage:'JK3',reason:'개인 기록용 임시 추천 · 제목만으로 정확한 단계 판정은 어려워요. 쪽수를 입력하거나 단계를 직접 선택해 주세요.'};
+  }
+  return null;
+}
+
+function personalJLevel(b){const m=[b.level,b.arStage,b.ar,b.title].map(x=>String(x||'')).join(' ').match(/\bJ\s*(10|[0-9])\b/i);return m?'J'+Number(m[1]):'미분류';}
+function personalJLabel(k){return /^J\d+$/.test(k)?k+' · AR '+PERSONAL_J_AR[Number(k.slice(1))]:k;}
+function levelSummary(books,cat,year,mode,metric,basis='ar'){
+ const keys=basis==='kind'?(cat==='한글책읽기'?KO_KINDS:BOOK_KINDS):cat!=='한글책읽기'&&basis==='j'?[...Array.from({length:11},(_,i)=>'J'+(10-i)),'미분류']:cat==='한글책읽기'?[...Array.from({length:11},(_,i)=>'JK'+(10-i)),'미분류']:[...Array.from({length:10},(_,i)=>i+'.0–'+i+'.9'),'10.0 이상','미분류'];
+ const labels=mode==='year'?Array.from({length:5},(_,i)=>String(year-4+i)):mode==='month'?Array.from({length:12},(_,i)=>((i+2)%12+1)+'월'):['3~5월','6~8월','9~11월','12~2월'];
+ const values=Object.fromEntries(keys.map(k=>[k,labels.map(()=>0)]));let undated=0;
+ books.filter(b=>b.cat===cat).forEach(b=>{const p=schoolPeriod(b.date);if(!p){undated++;return;}const col=mode==='year'?p.year-(year-4):p.year===year?(mode==='month'?(Number(b.date.slice(5,7))+9)%12:p.quarter):-1;if(col<0||col>=labels.length)return;
+ const k=basis==='kind'?kindOf(b):cat==='한글책읽기'?koreanLevel(b):basis==='j'?personalJLevel(b):arGroup(actualBookAR(b));values[k][col]+=metric==='pages'?bookPages([b]):1;});
+ return {keys,labels,values,undated,totals:labels.map((_,i)=>keys.reduce((n,k)=>n+values[k][i],0))};
+}
+function viewBookKinds(books,cat,year,mode){
+ const d=levelSummary(books,cat,year,mode,'pages','kind'),counts=levelSummary(books,cat,year,mode,'count','kind');
+ return `<section class="card"><h2>${cat==='한글책읽기'?'한글책':'영어책'} 종류별 분석</h2>
+ 
+ <div style="overflow:auto"><table class="tbl level-reading-table" style="min-width:${mode==='month'?'1160':'600'}px"><thead><tr><th>책 종류</th>${d.labels.map(l=>`<th>${l}</th>`).join('')}<th>합계</th></tr></thead><tbody>${d.keys.map(k=>`<tr><th>${esc(k)}</th>${d.values[k].map((n,i)=>`<td>${readingAmount(n,counts.values[k][i])}</td>`).join('')}<td>${readingAmount(d.values[k].reduce((a,b)=>a+b,0),counts.values[k].reduce((a,b)=>a+b,0))}</td></tr>`).join('')}<tr><th>합계</th>${d.totals.map((n,i)=>`<td>${readingAmount(n,counts.totals[i])}</td>`).join('')}<td>${readingAmount(d.totals.reduce((a,b)=>a+b,0),counts.totals.reduce((a,b)=>a+b,0))}</td></tr></tbody></table></div>
+ <p class="muted">종류를 지정하지 않은 책은 미분류에 포함합니다. 날짜 미확인 ${d.undated}건은 제외합니다.</p></section>`;
+}
+function viewStats(){
+ const tab=state.levelTab||'overview';
+ const menu=`<div class="seg">${[['overview','통계'],['ko','한글 단계'],['en','영어 단계']].map(([v,t])=>`<button data-act="levelTab" data-arg="${v}" class="${tab===v?'on':''}">${t}</button>`).join('')}</div>`;
+ return menu+(tab==='overview'?viewStatsOverview():viewLevels(tab));
+}
+function viewLevels(tab){
+ const year=state.levelYear||schoolPeriod(todayStr()).year,mode=['month','year'].includes(state.levelMode)?state.levelMode:'month',metric=state.levelMetric||'count',cat=tab==='ko'?'한글책읽기':'영어책읽기';
+ const basis=state.levelBasis||'j';const books=loadBooks(),d=levelSummary(books,cat,year,mode,'pages',basis),counts=levelSummary(books,cat,year,mode,'count',basis);
+ return `<section class="card"><h2>${tab==='ko'?'한글 단계':basis==='j'?'영어 J·AR':'영어 AR'}</h2><div class="row"><button class="btn" data-act="levelYear" data-arg="-1">◀</button><b>${year}학년도</b><button class="btn" data-act="levelYear" data-arg="1">▶</button></div>
+ <div class="seg">${[['month','월별'],['year','연도별']].map(([v,t])=>`<button class="${mode===v?'on':''}" data-act="levelMode" data-arg="${v}">${t}</button>`).join('')}</div>
+ 
+ ${tab==='en'?`<div class="seg"><button data-act="levelBasis" data-arg="j" class="${basis==='j'?'on':''}">J단계·AR 범위</button><button data-act="levelBasis" data-arg="ar" class="${basis==='ar'?'on':''}">실제 AR별</button></div>`:''}
+ <div style="overflow:auto"><table class="tbl level-reading-table" style="min-width:${mode==='month'?'1160':'600'}px"><thead><tr><th>${tab==='ko'?'단계':basis==='j'?'J단계 / 개인 AR 범위':'AR'}</th>${d.labels.map(l=>`<th>${l}</th>`).join('')}<th>합계</th></tr></thead><tbody>${d.keys.map(k=>`<tr><th>${tab==='en'&&basis==='j'?personalJLabel(k):k}</th>${d.values[k].map((n,i)=>`<td>${readingAmount(n,counts.values[k][i])}</td>`).join('')}<td>${readingAmount(d.values[k].reduce((a,b)=>a+b,0),counts.values[k].reduce((a,b)=>a+b,0))}</td></tr>`).join('')}<tr><th>합계</th>${d.totals.map((n,i)=>`<td>${readingAmount(n,counts.totals[i])}</td>`).join('')}<td>${readingAmount(d.totals.reduce((a,b)=>a+b,0),counts.totals.reduce((a,b)=>a+b,0))}</td></tr></tbody></table></div>
+ 
+ <p class="muted">등록한 J단계·AR 기준으로 집계합니다.</p></section>`+viewBookKinds(books,cat,year,mode);
+}
+
+function viewStatsOverview() {
+  const p = state.period, anc = state.statDate;
+  const cur = statsFor(p, anc), prev = statsFor(p, shiftAnchor(p, anc, -1)), pl = PREV_LABEL[p];
+  const dm = Math.round(cur.avgMin - prev.avgMin), dk = (cur.avgBooks - prev.avgBooks).toFixed(1);
+  const bars = barsFor(p, anc), max = Math.max(1, ...bars.map(b => b.v));
+  const chartTitle = p === 'week' ? '주간' : p === 'month' ? `${new Date(anc + 'T00:00:00').getMonth() + 1}월 일별` : '월별';
+  return `
+  <div class="seg" style="margin:5.76px 7.92px">${[['week','주간'],['month','월간'],['year','연간']].map(([k,l]) => `<button class="${p === k ? 'on' : ''}" data-act="period" data-arg="${k}">${l}</button>`).join('')}</div>
+  <section class="card date-bar"><button class="btn small" data-act="statShift" data-arg="-1">◀</button><b style="flex:1;text-align:center;font-size:17.25px">${periodLabel(p, anc)}</b><button class="btn small" data-act="statShift" data-arg="1">▶</button></section>
+  <section class="card" style="background:#eef7e6;text-align:center"><div class="muted">${BANNER_LABEL[p]}</div><b style="font-size:25.3px;color:#2f6b1f">총 ${readingAmount(cur.readPages,cur.readBooks)}</b></section>
+  <section class="card" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:4.32px;text-align:center">
+    ${CATS.map(c => `<div>${iconSrc(c.key)?menuIconHtml(c.key,'','width:57.2px;height:57.2px;object-fit:contain'):''}<div class="muted">${TILE_LABEL[c.key]}</div><b style="font-size:17.25px">${c.reading ? readingAmount(cur.pages[c.key],cur.cnt[c.key]) : fmtMin(cur.cnt[c.key])}</b></div>`).join('')}
+  </section>
+  <section class="card" style="display:grid;grid-template-columns:1fr 1fr;gap:5.76px;text-align:center">
+    <div><div class="muted">일평균 독서시간</div><b style="font-size:19.55px">${fmtMin(cur.avgMin)}</b><div class="muted">(${pl} 대비 ${dm >= 0 ? '+' : ''}${dm}분)</div></div>
+    <div><div class="muted">일평균 독서량</div><b style="font-size:19.55px">${cur.avgBooks.toFixed(1)}권</b><div class="muted">(${pl} 대비 ${dk >= 0 ? '+' : ''}${dk}권)</div></div>
+  </section>
+  <section class="card"><b>${chartTitle}</b>
+    <div style="display:flex;align-items:flex-end;gap:2.16px;height:120px;margin-top:7.2px;border-bottom:1px solid var(--line)">
+      ${bars.map(b => `<div style="flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center"><small class="muted" style="font-size:11.5px">${b.v || ''}</small><div style="width:100%;max-width:18px;height:${Math.round(b.v / max * 100)}%;background:#86c96b;border-radius:4px 4px 0 0"></div></div>`).join('')}
+    </div>
+    <div style="display:flex;gap:2.16px;margin-top:2.88px">${bars.map(b => `<div style="flex:1;text-align:center;font-size:11.5px;color:var(--sub)">${b.label}</div>`).join('')}</div>
+  </section>`;
+}
+
+/* ---------- 화면: 마이 ---------- */
+/* ---------- 화면: 마이 (접기·펼치기 섹션) ---------- */
+const MY_SEC_OPEN_DEFAULT = ['display'];
+function foldCard(key, html) {
+  const saved = (state.mySec || {})[key];
+  const open = saved === undefined ? MY_SEC_OPEN_DEFAULT.includes(key) : saved;
+  return html.replace(/<section class="card"><h2>([\s\S]*?)<\/h2>/, (_, title) =>
+    `<section class="card fold${open ? '' : ' fold-closed'}"><button type="button" class="fold-head" data-act="secToggle" data-arg="${key}" aria-expanded="${open}"><span>${title}</span><b class="fold-btn">${open ? '접기 ▲' : '펼치기 ▼'}</b></button>`);
+}
+function viewSettings() {
+  const p = profile(), nl = read(KEY_NL, '');
+  return `
+  ${foldCard('user', userPanel())}
+  ${foldCard('save', `<section class="card"><h2>💾 저장·백업</h2>
+    <p id="saveStatus" role="status">${esc(saveMessage)}</p>
+    ${window.AndroidBridge
+      ? `<p class="muted">저장 위치: 휴대폰 다운로드 폴더 › ReadingLog</p>`
+      : `<p class="muted">백업 폴더: <strong>${esc(read('readingFolderName','미지정'))}</strong></p>
+    <div class="row"><button class="btn" data-act="chooseFolder">폴더 선택</button><button class="btn" data-act="disconnectFolder">연결 해제</button></div>`}
+    <div class="row"><button class="btn primary" data-act="backup">백업 저장</button><button class="btn primary" data-act="restore">백업 가져오기</button></div>
+    <div class="row"><button class="btn" data-act="beforeMergeBackup">합치기 전 기록 저장</button>${state.mergeFallback?'<button class="btn primary" data-act="mergeFallbackDownload">합친 기록 저장</button>':''}</div>
+    ${state.mergeReport?`<p class="muted">${esc(state.mergeReport)}</p>`:''}
+  </section>`)}
+  ${foldCard('profile', `<section class="card"><h2>✏️ 이름·학년</h2>
+    <div class="grid2"><div><label class="lbl">이름</label><input data-profile="name" value="${esc(p.name)}"></div><div><label class="lbl">학년</label><input data-profile="grade" value="${esc(p.grade)}"></div></div>
+  </section>`)}
+  ${foldCard('nl', `<section class="card"><h2>🔑 도서 검색 키</h2>
+    <label class="lbl">국립중앙도서관 인증키</label>
+    <input type="password" autocomplete="off" data-nlkey value="${esc(nl)}" placeholder="붙여넣기">
+    <p class="muted">이 브라우저에만 저장됩니다.</p>
+  </section>`)}
+  ${foldCard('imp', `<section class="card"><h2>📥 엑셀·CSV 가져오기</h2>
+    <div class="grid2"><div><label class="lbl">분류</label><select id="impCat"><option value="auto">파일 분류 열</option>${CATS.map(c => `<option value="${c.key}">${c.label}</option>`).join('')}</select></div><div style="align-self:end"><button class="btn primary" style="width:100%" data-act="imp">파일 선택</button></div></div>
+    
+    <button class="btn" style="width:100%;margin-top:4.32px" data-act="linkAll">가져온 책 → 독서 통계 반영</button>
+    <button class="btn" style="width:100%;margin-top:4.32px" data-act="cleanTitles">제목 불필요 문자 정리</button>
+  </section>`)}
+  ${foldCard('bottom', bottomSettings())}
+  ${foldCard('display', displaySection())}
+  ${foldCard('icons', iconSection())}
+  ${foldCard('daily', menuSection())}`;
+}
+
+/* ---------- 하단 메뉴 이름·이모티콘 ---------- */
+const KEY_NAV = 'readingNav';
+const NAV_DEF = { shelf:{label:'앞으로 읽을 책장',icon:'📚'}, home:{label:'홈', icon:''}, search:{label:'책 등록', icon:''}, records:{label:'매일', icon:''}, books:{label:'읽은 책', icon:''} };
+const navCfg = () => { const s = read(KEY_NAV, {}); return Object.fromEntries(Object.keys(NAV_DEF).map(k => [k, { ...NAV_DEF[k], ...(s[k] || {}) }])); };
+function setNav(key, field, value) { const s = read(KEY_NAV, {}); s[key] = { ...(s[key] || {}), [field]: value }; write(KEY_NAV, s); renderNav(); }
+function renderNav() {
+  const c = navCfg();
+  $('bottomNav').innerHTML = Object.keys(NAV_DEF).filter(k=>!c[k].hidden).map(k => {
+    const x = c[k], label = String(x.label ?? NAV_DEF[k].label).trim();
+    const ic = !x.icon ? `<span class="ni">${({home:'🏠',search:'🔍',records:'📅',books:'📖',shelf:'📚'})[k]||'•'}</span>` : x.icon.startsWith('data:') ? `<img src="${esc(x.icon)}" alt="">` : `<span class="ni">${esc(x.icon)}</span>`;
+    return `<button data-act="go" data-arg="${k}" data-nav="${k}" aria-label="${esc(label||NAV_DEF[k].label)}" class="${state.page === k ? 'on' : ''} ${label?'':'icon-only'}">${ic}${label?`<span class="nav-label">${esc(label)}</span>`:''}</button>`;
+  }).join('');
+  requestAnimationFrame(syncMenuSpacing);
+}
+
+/* ---------- 라우터 ---------- */
+
+
+const STUDY_TEMPLATES='readingStudyTemplates';
+function studyTemplates(){
+ let list=read(STUDY_TEMPLATES,null);if(list!==null)return list;
+ list=[];for(const d of loadDays().sort((a,b)=>a.date.localeCompare(b.date)))for(const x of d.studies||[]){
+  if(!list.some(t=>t.id===x.id||t.title===x.title))list.push({id:x.id,title:x.title||'',start:d.date,active:true});
+ }write(STUDY_TEMPLATES,list);return list;
+}
+function studyRows(d,home=false){
+ const records=d.studies||[],templates=studyTemplates(),rows=[];
+ for(const t of templates){
+  const actual=records.find(x=>x.id===t.id||x.title===t.title);
+  if(t.active!==false&&(!t.start||d.date>=t.start))rows.push({...t,hours:0,minutes:0,memo:'',...actual,id:t.id,title:t.title});
+  else if(actual)rows.push({...actual,retired:true});
+ }
+ for(const x of records)if(!templates.some(t=>t.id===x.id||t.title===x.title))rows.push(x);
+ return rows;
+}
+function updateStudyField(t){
+ const key=t.dataset.study;if(!key)return;
+ const templates=studyTemplates(),template=templates.find(x=>x.id===t.dataset.id);
+ if(key==='title'&&template){template.title=t.value;write(STUDY_TEMPLATES,templates);}
+ updateDay(state.date,d=>{d.studies ||= [];let x=d.studies.find(x=>x.id===t.dataset.id||(template&&x.title===template.title));if(!x){x={id:t.dataset.id,title:template?.title||'',hours:0,minutes:0,memo:''};d.studies.push(x);}x[key]=['hours','minutes'].includes(key)?Math.max(0,Math.min(key==='minutes'?59:9999,Number(t.value)||0)):t.value;});
+}
+
+function studyMinutes(d){return (d.studies||[]).reduce((s,x)=>s+(Number(x.hours)||0)*60+(Number(x.minutes)||0),0);}
+function studyPanel(d){return `<section class="card"><div class="sec-head"><h2>공부 기록</h2><button class="btn primary" data-study-add>＋ 공부 추가</button></div>${studyRows(d).filter(x=>!x.retired).map(x=>`<div class="study-summary"><label class="lbl">공부할 내용</label><input data-study="title" data-id="${esc(x.id)}" value="${esc(x.title||'')}" placeholder="예: 수학 문제집, 과학 탐구"><div class="time-row"><input type="number" min="0" data-study="hours" data-id="${esc(x.id)}" value="${Number(x.hours)||0}" aria-label="공부 시간">시간 <input type="number" min="0" max="59" data-study="minutes" data-id="${esc(x.id)}" value="${Number(x.minutes)||0}" aria-label="공부 분">분</div><label class="lbl">메모</label><textarea data-study="memo" data-id="${esc(x.id)}" rows="2">${esc(x.memo||'')}</textarea><button class="btn small danger" data-study-delete="${esc(x.id)}">매일 항목 삭제</button></div>`).join('')||'<p class="muted">공부 추가를 눌러 기록을 만들어 주세요.</p>'}</section>`;}
+function matchesList(b,q){q=String(q||'').trim().toLocaleLowerCase();return !q||[b.rawBarcode,b.isbn,b.title,b.author].some(v=>String(v||'').toLocaleLowerCase().includes(q));}
+function listSearch(kind){return `<div class="list-search"><div class="row"><input id="${kind}ListQuery" value="${esc(state[kind+'Query']||'')}" placeholder="바코드 번호, 제목 또는 저자" aria-label="목록 검색"><button class="btn primary" data-list-search="${kind}">찾기</button><button class="btn" data-list-clear="${kind}">전체</button></div><label class="btn small">📷 바코드<input type="file" accept="image/*" capture="environment" data-list-photo="${kind}" hidden></label></div>`;}
+document.addEventListener('input',e=>updateStudyField(e.target));
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.hasAttribute('data-study-add')){const templates=studyTemplates();templates.push({id:uid(),title:'',start:state.date,active:true});write(STUDY_TEMPLATES,templates);render();}if(t.dataset.studyDelete&&confirm('매일 표시되는 이 공부 항목을 삭제할까요? 이미 입력한 날짜별 기록은 보관합니다.')){write(STUDY_TEMPLATES,studyTemplates().map(x=>x.id===t.dataset.studyDelete?{...x,active:false}:x));render();}if(t.dataset.listSearch){const k=t.dataset.listSearch;state[k+'Query']=$(k+'ListQuery').value;render();}if(t.dataset.listClear){state[t.dataset.listClear+'Query']='';render();}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&/^(shelf|books)ListQuery$/.test(e.target.id)){e.preventDefault();state[e.target.id.replace('ListQuery','')+'Query']=e.target.value;render();}});
+document.addEventListener('change',async e=>{if(e.target.dataset.listPhoto){state.listScanTarget=e.target.dataset.listPhoto;await scanPhoto(e.target.files[0]);state.listScanTarget=null;e.target.value='';}});
+
+const views = { shelf:viewShelf, home:viewHome, search:viewSearch, records:viewRecord, books:viewBooks, stats:viewStats, settings:viewSettings };
+function render() {
+  document.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === state.page));
+  $('app').innerHTML = (views[state.page] || viewHome)();
+  $('app').insertAdjacentHTML('afterbegin', backupBanner());
+  if (state.page === 'search'||state.page==='shelf') renderForm();
+  renderNav();
+  restoreExtraInputs();
+  mountSaveIndicator();
+  $('brand').textContent = profile().name + ' · ' + profile().grade;
+  mountCovers($('app'));
+  
+  $('sectorBar').innerHTML = ['home', 'books'].includes(state.page) ? '' : CATS.map(c => `<button class="sector" data-act="registerCategory" data-arg="${c.key}">${menuIconHtml(c.key,c.label)}</button>`).join('') + `<button class="sector wide" data-act="go" data-arg="stats">${menuIconHtml('stats','독서통계')}</button>`;
+}
+
+/* ---------- 자동 저장 ---------- */
+function syncMenuSpacing(){
+ const header=document.querySelector('header'),bar=$('sectorBar'),nav=$('bottomNav');
+ document.body.style.paddingTop=((header?.getBoundingClientRect().height||44.8)+(bar?.children.length?bar.getBoundingClientRect().height:0)+14)+'px';
+ document.body.style.paddingBottom=((nav?.getBoundingClientRect().height||54)+9.7)+'px';
+}
+window.addEventListener('resize',syncMenuSpacing);
+if(typeof ResizeObserver!=='undefined'){const menuObserver=new ResizeObserver(syncMenuSpacing);['sectorBar','bottomNav'].forEach(id=>menuObserver.observe($(id)));}
+function syncDraft() {
+  if ($('sQ')) state.q = $('sQ').value;
+  if ($('sCat')) state.searchCat = $('sCat').value;
+  if (state.draft && $('fIsbn') && normalizeIsbn($('fIsbn').value) !== normalizeIsbn(state.draft.isbn)) { coverCache.delete(coverKey(state.draft)); if (!String(state.draft.cover || '').startsWith('data:')) state.draft.cover = ''; state.draft.coverCandidates = []; }
+  if (state.draft && $('fCat')) Object.assign(state.draft, { title:$('fTitle')?.value||'',author:$('fAuthor')?.value||'',bookKind:$('fKind')?.value||'미분류', listenLevel:$('fListenLevel')?.value||'미분류', level:$('fLevel')?.value || '', wordCount:Number($('fWords')?.value)||0, cat:$('fCat').value, score:Number($('fScore').value) || 0, pages:Number($('fPages').value) || 0, ar:$('fAr').value, date:$('fDate').value, memo:$('fMemo').value, isbn:$('fIsbn').value, listen:Number($('fListen')?.value) || 0, syncBoth:Boolean($('fSyncBoth')?.checked) });
+  const draftSaved = write(KEY_DRAFT, { q:state.q, searchCat:state.searchCat, draft:state.draft });
+  if ($('autoNote') && draftSaved) $('autoNote').textContent = '자동 저장됨 · ' + new Date().toLocaleTimeString('ko-KR', { hour:'2-digit', minute:'2-digit' });
+}
+
+/* ---------- 책 선택 팝업 ---------- */
+function openPicker() {
+  const day = getDay(state.date), books = loadBooks(), eff = effectiveDates();
+  $('pickTitle').textContent = '책 불러오기 · ' + state.date;
+  $('pickList').innerHTML = CATS.map(c => {
+    const sel = new Set(day.categories[c.key].items), list = books.filter(b => b.cat === c.key && (state.pickAll || eff(b) === state.date || sel.has(b.id)));
+    return `<div style="margin-top:7.2px"><b>${c.label}</b>` + (list.length ? list.map(b => `<label class="prow"><input type="checkbox" data-cat="${c.key}" value="${b.id}" ${sel.has(b.id) ? 'checked' : ''} style="width:20px;min-height:20px">${coverImage(b)}<span class="bt"><b>${esc(b.title)}</b><small>${b.pages ? b.pages + '쪽' : ''}${b.score ? ' · ' + b.score + '점' : ''}</small></span></label>`).join('') : '<p class="muted">이 날짜에 등록된 책이 없습니다.</p>') + '</div>';
+  }).join('');
+  mountCovers($('pickList'));
+  $('picker').classList.add('show');
+}
+function applyPick() {
+  const boxes = [...$('pickList').querySelectorAll('input[data-cat]')];
+  updateDay(state.date, d => {
+    CATS.forEach(c => {
+      if (!boxes.some(i => i.dataset.cat === c.key)) return; // 등록된 책이 없는 섹터는 그대로 둠
+      d.categories[c.key].items = boxes.filter(i => i.dataset.cat === c.key && i.checked).map(i => i.value);
+    });
+  });
+  $('picker').classList.remove('show'); render();
+}
+
+/* ---------- 검색 ---------- */
+const hasHangul = s => /[가-힣]/.test(s);
+function nlUrl(q, isbn, key) {
+  const p = new URLSearchParams({ key, apiType:'xml', pageNum:'1', pageSize:'20' });
+  if (isbn) { p.set('detailSearch','true'); p.set('isbnOp','isbn'); p.set('isbnCode', isbn); } else { p.set('srchTarget','title'); p.set('kwd', q); }
+  return 'https://www.nl.go.kr/NL/search/openApi/search.do?' + p;
+}
+function parseNl(text) {
+  const doc = new DOMParser().parseFromString(text, 'application/xml');
+  if (doc.querySelector('parsererror')) throw Error('format');
+  const err = doc.querySelector('error'); if (err) throw Error('nl:' + err.textContent.trim());
+  const strip = s => new DOMParser().parseFromString(String(s || ''), 'text/html').body.textContent.trim();
+  return [...doc.querySelectorAll('title_info')].map(t => {
+    const row = t.parentElement, g = n => strip(row.querySelector(n)?.textContent);
+    return { title: strip(t.textContent), author: g('author_info'), pages: parseInt(g('page_info').replace(/\D/g, ''), 10) || 0, cover: safeCover(g('image_url') || g('thumbnail')), isbn: extractIsbn(g('isbn') || g('isbn_info') || g('set_isbn')), pub: g('pub_info') };
+  }).filter(b => b.title);
+}
+/* 국립중앙도서관 결과에는 표지·쪽수가 없어서 Google Books / Open Library에서 보충 */
+const normTitle = s => String(s || '').replace(/[\s\-:·()\[\]'"]/g, '').toLowerCase();
+async function enrichItems(items) {
+  // ISBN이 있으면 검색 요청을 추가하지 않고 동일 판본의 표지 경로를 사용합니다.
+  let cursor = 0, limited = false;
+  async function worker() {
+    while (cursor < items.length) {
+      const b = items[cursor++]; b.isbn = normalizeIsbn(b.isbn);
+      if ((!b.isbn || !b.pages) && !limited) {
+        try {
+          const d = await fetchBookData('https://www.googleapis.com/books/v1/volumes?' + new URLSearchParams({q:'intitle:' + b.title, maxResults:'5'}));
+          const matches = (d.items || []).map(x => x.volumeInfo).filter(v => v?.title && normTitle(v.title) === normTitle(b.title));
+          const v = matches.length === 1 ? matches[0] : matches.find(v => b.author && (v.authors || []).some(a => normTitle(a) === normTitle(b.author)));
+          if (v) { b.isbn = b.isbn || googleIsbn(v); b.cover = b.cover || googleCover(v); if (!b.pages) b.pages = Number(v.pageCount) || 0; }
+        } catch (e) { if (String(e).includes('429')) limited = true; }
+      }
+      b.coverCandidates = coverUrls(b);
+    }
+  }
+  await Promise.all([worker(), worker()]);
+  // 정보나루 결과는 쪽수가 없으므로, 쪽수가 0인 항목만 ISBN으로 구글 북스에서 쪽수를 채웁니다.
+  for (const b of items) {
+    if (b.pages || !b.isbn) continue;
+    try {
+      const d = await fetchBookData('https://www.googleapis.com/books/v1/volumes?' + new URLSearchParams({ q: 'isbn:' + b.isbn, maxResults: '1' }));
+      const v = d.items?.[0]?.volumeInfo;
+      if (v?.pageCount) b.pages = Number(v.pageCount);
+    } catch {}
+    // 구글 북스에도 쪽수가 없으면 Open Library(무료, 키 없음)에서 number_of_pages를 가져옵니다.
+    if (!b.pages) {
+      try {
+        const ol = await fetchBookData('https://openlibrary.org/api/books?' + new URLSearchParams({ bibkeys: 'ISBN:' + b.isbn, format: 'json', jscmd: 'data' }));
+        const k = ol['ISBN:' + b.isbn];
+        if (k?.number_of_pages) b.pages = Number(k.number_of_pages);
+      } catch {}
+    }
+  }
+  return items;
+}
+function googleIsbn(v) {
+  return (v.industryIdentifiers || []).map(x => normalizeIsbn(x.identifier)).find(Boolean) || '';
+}
+function googleCover(v) {
+  return safeCover(v.imageLinks?.thumbnail || v.imageLinks?.smallThumbnail || v.imageLinks?.medium || '');
+}
+async function searchBooks(q) {
+  const clean = normalizeIsbn(q), isISBN = Boolean(clean);
+  const ko = hasHangul(q) || state.searchCat === '한글책읽기';
+  state.nlNote = '';
+  const nlKey = read(KEY_NL, '');
+  if (ko && nlKey) {
+    try {
+      const out = parseNl(await (await fetch(nlUrl(q, isISBN ? clean : '', nlKey))).text());
+      if (out.length) return await enrichItems(out);
+      state.nlNote = '국립중앙도서관 검색 결과가 없어 Google 검색 결과를 보여줍니다.';
+    } catch { state.nlNote = '국립중앙도서관에 연결하지 못했습니다(인증키 또는 브라우저 제한). 아래 XML 붙여넣기를 이용할 수 있습니다.'; }
+  }
+  let out = [];
+  try {
+    const p = new URLSearchParams({ q: isISBN ? 'isbn:' + clean : q, maxResults: '20', printType: 'books' });
+    if (ko) p.set('langRestrict', 'ko');
+    const d = await fetchBookData('https://www.googleapis.com/books/v1/volumes?' + p);
+    out = (d.items || []).map(i => i.volumeInfo).filter(v => v?.title).map(v => ({
+      title: v.title, author: (v.authors || []).join(', '), cover: googleCover(v),
+      pages: Number(v.pageCount) || 0, isbn: googleIsbn(v) || (isISBN ? clean : ''),
+      pub: v.publisher || '', year: String(v.publishedDate || '').slice(0, 4), desc: v.description || ''
+    }));
+  } catch {}
+  if (!out.length) {
+    try {
+      const d = await fetchBookData('https://openlibrary.org/search.json?' + new URLSearchParams(isISBN ? { isbn: clean, limit: '20' } : { title: q, limit: '20' }));
+      out = (d.docs || []).slice(0, 20).map(v => ({
+        title: v.title, author: (v.author_name || []).join(', '), cover: v.cover_i ? `https://covers.openlibrary.org/b/id/${v.cover_i}-M.jpg?default=false` : '',
+        pages: Number(v.number_of_pages_median) || 0, isbn: isISBN ? clean : '', coverEdition: v.cover_edition_key || '',
+        pub: (v.publisher || [])[0] || '', year: v.first_publish_year ? String(v.first_publish_year) : '', desc: ''
+      }));
+    } catch {}
+  }
+  return out.map(b => ({...b, coverCandidates: coverUrls(b)}));
+}
+async function runSearch(qArg) {
+  const q = String(qArg ?? $('sQ')?.value ?? $('shelfSearch')?.value ?? '').trim();
+  if (!q) { toast('제목 또는 ISBN을 입력하세요'); return; }
+  $('sStatus').textContent = '검색 중…';
+  state.lastResults = await searchBooks(q);
+  const msg = state.lastResults.length ? `검색 결과 ${state.lastResults.length}건 · 책을 선택하세요` : '검색 결과가 없습니다. 제목을 줄이거나 직접 등록해 주세요.';
+  state.nlNote = state.nlNote ? state.nlNote + ' ' + msg : msg;
+  render();
+}
+
+async function copyBookTitle(index){
+ const title=state.lastResults[index]?.title;if(!title)return;
+ try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(title);toast('책 제목을 복사했습니다');return;}}catch{}
+ const box=document.createElement('textarea');box.value=title;box.style='position:fixed;top:0;left:0;width:1px;height:1px';document.body.append(box);box.focus();box.select();box.setSelectionRange(0,title.length);
+ let ok=false;try{ok=document.execCommand('copy');}catch{}box.remove();
+ if(ok)toast('책 제목을 복사했습니다');else prompt('복사가 제한되어 있습니다. 아래 제목을 길게 눌러 복사하세요.',title);
+}
+function validBookBarcode(value){
+ const n=String(value).replace(/\D/g,'');
+ return /^(978|979)\d{10}$/.test(n) && [...n].reduce((sum,c,i)=>sum+Number(c)*(i%2?3:1),0)%10===0 ? n : '';
+}
+async function applyScannedIsbn(isbn){
+  if(state.listScanTarget){state[state.listScanTarget+'Query']=isbn;render();toast('목록에서 바코드를 찾았습니다');return;}
+  state.lastScan={barcode:isbn,at:new Date().toISOString()};state.q=isbn;if($('sQ'))$('sQ').value=isbn;if($('shelfSearch'))$('shelfSearch').value=isbn;syncDraft();
+  state.nlNote='바코드 인식 완료: '+isbn+' · 책 정보를 검색합니다.';
+  await runSearch();
+}
+async function scanPhoto(file) {
+ if(!file)return;
+ let url;
+ try{
+  syncDraft();state.nlNote='바코드 사진을 읽는 중…';if($('searchNote'))$('searchNote').textContent=state.nlNote;
+  url=URL.createObjectURL(file);const img=new Image();img.src=url;await img.decode();
+  const z=Math.min(1,2200/Math.max(img.naturalWidth,img.naturalHeight));
+  let isbn='';
+  const hints=new Map();hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13]);hints.set(ZXing.DecodeHintType.TRY_HARDER,true);
+  const reader=new ZXing.MultiFormatReader();reader.setHints(hints);
+  for(const angle of [0,90,180,270]){
+   const c=document.createElement('canvas'),w=Math.round(img.naturalWidth*z),h=Math.round(img.naturalHeight*z);
+   c.width=angle%180?h:w;c.height=angle%180?w:h;
+   const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.translate(c.width/2,c.height/2);ctx.rotate(angle*Math.PI/180);ctx.drawImage(img,-w/2,-h/2,w,h);
+   if(window.BarcodeDetector){try{const codes=await new BarcodeDetector({formats:['ean_13']}).detect(c);isbn=codes.map(x=>validBookBarcode(x.rawValue)).find(Boolean)||'';}catch{}}
+   if(!isbn){try{const bitmap=new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(c)));isbn=validBookBarcode(reader.decode(bitmap,hints).getText());}catch{}}
+   if(isbn)break;await new Promise(r=>setTimeout(r,0));
+  }
+  if(!isbn){state.nlNote='ISBN을 읽지 못했습니다. 책 뒷면의 978·979로 시작하는 13자리 바코드만 크게 찍어 주세요. 도서관 관리 바코드는 사용할 수 없습니다.';render();toast(state.nlNote);return;}
+  await applyScannedIsbn(isbn);
+ }catch(e){state.nlNote='사진 처리 또는 책 검색에 실패했습니다. ISBN 입력란에 번호가 있으면 인식은 완료된 상태입니다. 검색을 다시 눌러 주세요.';render();toast(state.nlNote);}
+ finally{if(url)URL.revokeObjectURL(url);if($('sPhotoBtn'))$('sPhotoBtn').value='';}
+}
+
+function saveDraft() {
+  const b = state.draft; if (!b) return;
+  syncDraft();
+  if(!b.title.trim()){toast('책 제목을 입력하세요');return;}
+  const cat = $('fCat').value, list = state.page==='shelf'?loadShelf():loadBooks();
+  if(state.page==='shelf'&&!['영어책읽기','한글책읽기'].includes(cat)){toast('책장은 영어책 또는 한글책으로 선택해 주세요');return;}
+  if (state.page === 'shelf') {
+    if (list.some(x => shelfKey(x) === shelfKey({ cat, title: b.title, author: b.author, rawBarcode: b.rawBarcode, isbn: b.isbn }))) { toast('이미 책장에 있는 책입니다'); return; }
+  } else if (list.some(x => x.title === b.title && x.cat === cat) && !confirm('같은 분류에 같은 제목이 있습니다. 한 번 더 등록할까요?')) return;
+  const stagedDraft = extractStageFromTitle({ title: b.title, level: b.level });
+  const recDraft = recommendStage({ cat, title: stagedDraft.title, pages: Number($('fPages').value) || 0, ar: $('fAr').value.trim() });
+  const chosenLevel = (stagedDraft.level && stagedDraft.level !== '미분류') ? stagedDraft.level : (b.level && b.level !== '미분류' ? b.level : (recDraft?.stage || ''));
+  const entryDate = $('fDate').value || state.date;
+  const newItem = { id: uid(), title: stagedDraft.title, author: b.author || '', ...coverFields(b), rawBarcode:b.rawBarcode||b.isbn||'', publisher:b.publisher||b.pub||'', scannedAt:b.scannedAt||'', arStage:b.arStage||'', kdc:b.kdc||'', callNumber:b.callNumber||'', notes:b.notes||'', cat, pages: Number($('fPages').value) || 0,
+    bookKind:b.bookKind||'미분류',listenLevel:b.listenLevel||'미분류',level:chosenLevel, wordCount:b.wordCount || 0, ar: $('fAr').value.trim(), score: Number($('fScore').value) || 0, date: entryDate, memo: $('fMemo').value.trim(), listenMin: Number(b.listen) || 0 };
+  list.unshift(newItem);
+  const syncBoth = Boolean($('fSyncBoth')?.checked) && ['영어책읽기','한글책읽기'].includes(cat);
+  if(state.page==='shelf'){
+    if(!write(KEY_SHELF,list))return;
+    if(syncBoth){
+      const books=loadBooks();
+      const readCopy={...newItem,id:uid(),shelfId:newItem.id,date:entryDate};
+      books.unshift(readCopy);
+      if(saveBooks(books)&&importDate(entryDate)){
+        updateDay(entryDate,d=>{if(d.categories[cat]&&!d.categories[cat].items.includes(readCopy.id))d.categories[cat].items.push(readCopy.id);});
+      }
+    }
+    state.shelfAdding=false;state.shelfCat=cat;state.page='shelf';
+  }else{
+    if(!saveBooks(list))return;
+    if(syncBoth){
+      const shelf=loadShelf();
+      const barcode=String(newItem.rawBarcode||newItem.isbn||'').replace(/[\s-]/g,'');
+      const dup=shelf.some(x=>x.cat===cat&&((barcode&&barcode===String(x.rawBarcode||x.isbn||'').replace(/[\s-]/g,''))||(String(x.title||'').trim().toLowerCase()===String(newItem.title||'').trim().toLowerCase()&&String(x.author||'').trim().toLowerCase()===String(newItem.author||'').trim().toLowerCase())));
+      if(!dup){
+        const shelfCopy={...newItem,id:uid(),sourceReadId:newItem.id};delete shelfCopy.date;
+        shelf.unshift(shelfCopy);
+        write(KEY_SHELF,shelf);
+      }
+    }
+  }
+  state.draft = null; const recovery=read('readingInputRecovery',{});delete recovery[inputScope()];write('readingInputRecovery',recovery); state.q = ''; state.lastResults = []; state.nlNote = '';
+  write(KEY_DRAFT, { q:'', searchCat:state.searchCat, draft:null });
+  render(); toast(syncBoth ? '책장과 읽은 책에 동시 등록했습니다' : '책을 등록했습니다');
+}
+
+/* ---------- 엑셀·CSV 가져오기 ---------- */
+function loadXlsx() {
+  return window.XLSX ? Promise.resolve(window.XLSX) : Promise.reject(new Error('엑셀 읽기 기능이 누락되었습니다. 수정된 HTML 파일을 다시 열어 주세요.'));
+}
+const importHeader = s => String(s ?? '').replace(/\uFEFF/g,'').replace(/[\s_()（）·.\-]/g,'').toLowerCase();
+const IMPORT_COLUMNS = {
+ rawBarcode:['원본바코드'],arStage:['AR 지수 / J 단계'],publisher:['출판사','publisher'],scannedAt:['스캔일시'],kdc:['주제분류(KDC)','KDC'],callNumber:['완성청구기호','청구기호'],notes:['비고'],
+  title:['도서명','제목','책제목','책이름','책명','도서제목','원서명','자료명','영상명','영상제목','콘텐츠명','컨텐츠명','프로그램명','DVD명','DVD제목','CD명','음원명','흘려듣기제목','서명','title','booktitle','bookname'],
+  level:['단계','책단계','한글단계','JK','level'],wordCount:['단어수','wordcount'],author:['저자','작가','지은이','author'], date:['날짜','읽은날짜','읽은날','독서일','학습일','학습날짜','등록일','등록날짜','date','readdate'],
+  cat:['분류','구분','활동','활동종류','기록종류','category','type'], pages:['쪽수','읽은쪽수','페이지','페이지수','pages','pagecount'],
+  ar:['AR','AR지수','AR레벨','ATOS','ATOSlevel'], score:['평점','점수','평가','별점','score','rating'],
+  isbn:['원본바코드','ISBN','ISBN13','국제표준도서번호'], cover:['도서 표지','표지','표지주소','cover'],
+  focus:['집듣시간','집중듣기시간','집중듣기시간분','집중듣기분'], passive:['흘듣시간','흘려듣기시간','흘려듣기시간분','흘려듣기분'],
+  time:['시간','재생시간','총시간','duration','듣기시간','듣기시간분','학습시간분','시간분','소요시간','분','minutes','listenmin'], memo:['메모','감상','한줄감상','memo']
+};
+function importColumn(row, names) { const set=new Set(names.map(importHeader)); return row.findIndex(x=>set.has(importHeader(x))); }
+function importDate(v, date1904 = false) {
+  const valid=(y,m,d)=>{const t=new Date(Date.UTC(y,m-1,d));return y>=1900 && y<=2100 && t.getUTCFullYear()===y && t.getUTCMonth()===m-1 && t.getUTCDate()===d ? `${y}-${pad(m)}-${pad(d)}` : '';};
+  if(v instanceof Date && !isNaN(v))return valid(v.getFullYear(),v.getMonth()+1,v.getDate());
+  const raw=String(v ?? '').trim();
+  const compact=raw.match(/^(\d{4})(\d{2})(\d{2})$/);
+  if(compact)return valid(+compact[1],+compact[2],+compact[3]);
+  if(typeof v==='number' && v>=1 && v<100000){const d=XLSX.SSF.parse_date_code(v,{date1904});return d ? valid(d.y,d.m,d.d) : '';}
+  const m=raw.match(/^(\d{4})[년.\/\-\s]+(\d{1,2})[월.\/\-\s]+(\d{1,2})(?:일|\b)/);
+  return m ? valid(+m[1],+m[2],+m[3]) : '';
+}
+const parseDate = v => importDate(v);
+function importMinutes(value) {
+  if(typeof value==='number')return Number.isFinite(value) ? Math.max(0,Math.round(value)) : 0;
+  const s=String(value ?? '').trim().toLowerCase().replace(/,/g,'');
+  if(/^\d{1,3}:\d{2}(?::\d{2})?$/.test(s)){const [h,m,sec=0]=s.split(':').map(Number);return m<60 && sec<60 ? Math.round(h*60+m+sec/60) : 0;}
+  const h=s.match(/(\d+(?:\.\d+)?)\s*(?:시간|h(?:ours?)?)/),m=s.match(/(\d+(?:\.\d+)?)\s*(?:분|m(?:in(?:utes?)?)?)/);
+  if(h || m)return Math.round(Number(h?.[1]||0)*60+Number(m?.[1]||0));
+  return /^\d+(?:\.\d+)?$/.test(s) ? Math.round(Number(s)) : 0;
+}
+function importCategory(raw, sheet, selected) {
+  if(selected!=='auto')return selected;
+  const v=importHeader(raw || sheet);
+  const exact=CATS.find(c=>[c.key,c.label].some(x=>importHeader(x)===v));if(exact)return exact.key;
+  if(/집듣|집중듣기/.test(v))return '집중듣기';if(/흘듣|흘려듣기/.test(v))return '흘려듣기';
+  if(/한글|한국|국내|korean/.test(v))return '한글책읽기';return '영어책읽기';
+}
+async function importBuffer(file) {
+  if(typeof file.arrayBuffer==='function')return await file.arrayBuffer();
+  return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('파일을 열지 못했습니다. 휴대폰에 저장한 파일을 다시 선택해 주세요.'));reader.readAsArrayBuffer(file);});
+}
+function importWorkbook(buffer, filename) {
+  const bytes=new Uint8Array(buffer);
+  const binary=(bytes[0]===0x50 && bytes[1]===0x4b) || (bytes[0]===0xd0 && bytes[1]===0xcf);
+  if(binary)return XLSX.read(buffer,{type:'array',cellDates:false,cellNF:true});
+  let text;
+  if(bytes[0]===0xff && bytes[1]===0xfe)text=new TextDecoder('utf-16le').decode(bytes);
+  else if(bytes[0]===0xfe && bytes[1]===0xff)text=new TextDecoder('utf-16be').decode(bytes);
+  else {try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{text=new TextDecoder('euc-kr').decode(bytes);}}
+  if(!text.trim())throw Error('빈 파일입니다. 기록이 들어 있는 파일을 선택해 주세요.');
+  return XLSX.read(text.replace(/^\uFEFF/,''),{type:'string',raw:true,cellDates:false});
+}
+function showImportMapping(wb,file,selected){
+ const box=document.createElement('div');box.style='position:fixed;inset:0;background:#0008;z-index:1000;overflow:auto;padding:14.4px';
+ box.innerHTML=`<section class="card" style="max-width:620px;margin:auto;background:white;color:#222"><h2>엑셀 열 선택</h2><p>제목 열 이름이 달라 직접 연결이 필요합니다. 원본 파일은 바꾸지 않습니다.</p><label>시트<select id="mapSheet">${wb.SheetNames.map((n,i)=>`<option value="${i}">${esc(n)}</option>`).join('')}</select></label><label>데이터 시작 행<input id="mapStart" type="number" min="1" value="2"></label><div id="mapFields"></div><div id="mapPreview" style="overflow:auto;font-size:13px"></div><button id="mapApply" class="btn primary">선택한 시트 가져오기</button><button id="mapCancel" class="btn">취소</button></section>`;
+ document.body.append(box);
+ function draw(){
+  const ws=wb.Sheets[wb.SheetNames[Number($('mapSheet').value)]],rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+  const count=Math.max(0,...rows.slice(0,30).map(r=>r.length));
+  $('mapFields').innerHTML=Object.keys(IMPORT_COLUMNS).map(k=>`<label>${({level:'한글 단계',wordCount:'단어 수',title:'제목 (필수)',date:'실제 학습 날짜',time:'듣기 시간',focus:'집중듣기 시간',passive:'흘려듣기 시간',pages:'쪽수',score:'평점',author:'저자',cat:'분류',ar:'AR',isbn:'ISBN',cover:'표지 주소',memo:'메모'})[k]}<select data-map="${k}"><option value="-1">사용 안 함</option>${Array.from({length:count},(_,i)=>`<option value="${i}">${XLSX.utils.encode_col(i)}열 · ${esc(String(rows[0]?.[i]||rows[1]?.[i]||'').slice(0,50))}</option>`).join('')}</select></label>`).join('');
+  $('mapPreview').innerHTML='<p>처음 5행 미리보기 (날짜가 없으면 오늘 기록에 넣지 않습니다)</p><table>'+rows.slice(0,5).map((r,i)=>'<tr><th>'+(i+1)+'</th>'+r.map(v=>'<td>'+esc(String(v))+'</td>').join('')+'</tr>').join('')+'</table>';
+ }
+ $('mapSheet').onchange=draw;draw();$('mapCancel').onclick=()=>box.remove();
+ $('mapApply').onclick=()=>{
+  const cols=Object.fromEntries([...box.querySelectorAll('[data-map]')].map(e=>[e.dataset.map,Number(e.value)]));
+  if(cols.title<0){toast('제목으로 사용할 열을 선택해 주세요.');return;}
+  const start=Number($('mapStart').value);if(!Number.isInteger(start)||start<1){toast('시작 행을 1 이상의 숫자로 입력해 주세요.');return;}
+  const name=wb.SheetNames[Number($('mapSheet').value)];box.remove();if($('impCat'))$('impCat').value=selected;
+  importFile(file,{...wb,SheetNames:[name]},{header:start-2,cols});
+ };
+}
+let importingFile = false;
+async function importFile(file, prepared=null, mapping=null) {
+  if(!file || importingFile)return;
+  importingFile=true;state.importReport='파일을 읽는 중…';
+  if($('impStatus'))$('impStatus').textContent=state.importReport;
+  try {
+    if(file.size>50*1024*1024)throw Error('파일이 50MB보다 큽니다. 사진을 제외한 도서 목록을 저장해 주세요.');
+    await loadXlsx();
+    let wb;
+    try {wb=prepared || importWorkbook(await importBuffer(file),file.name);}catch(e){throw Error('엑셀 파일을 해석하지 못했습니다. 암호가 걸렸거나 손상된 파일인지 확인해 주세요. 엑셀에서 새 xlsx 파일로 저장한 뒤 다시 선택할 수 있습니다.');}
+    const shelfImport=state.importDestination==='shelf';
+    const selected=$('impCat')?.value || 'auto',list=shelfImport?loadShelf():loadBooks(),newIds=new Set();
+    const shelfIdentity=b=>{const barcode=String(b.rawBarcode||b.isbn||'').replace(/[\s-]/g,'');return JSON.stringify([b.cat,barcode?'barcode':'title',barcode||b.title,...(barcode?[]:[b.author||''])]);};
+    const shelfIndex=new Map(list.map((b,i)=>[shelfIdentity(b),i]));
+    const seen=new Set(list.map(b=>b.title.trim()+'|'+b.cat+'|'+b.date));
+    let added=0,duplicates=0,skipped=0,undated=0,matchedSheets=0;const ignoredSheets=[];
+    for(const sheetName of wb.SheetNames){
+      const ws=wb.Sheets[sheetName];if(!ws || !ws['!ref'])continue;
+      const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:'',blankrows:true});
+      const hi=mapping ? mapping.header : rows.slice(0,100).findIndex(r=>importColumn(r,IMPORT_COLUMNS.title)>=0);
+      if(hi<0){ignoredSheets.push(sheetName);continue;}
+      matchedSheets++;const cols=mapping ? mapping.cols : Object.fromEntries(Object.entries(IMPORT_COLUMNS).map(([k,v])=>[k,importColumn(rows[hi],v)]));
+      const baseRow=XLSX.utils.decode_range(ws['!ref']).s.r;
+      for(let ri=hi+1;ri<rows.length;ri++){
+        const row=rows[ri],get=k=>cols[k]>=0 ? row[cols[k]] ?? '' : '';
+        const title=String(get('title')).trim()||(shelfImport&&String(get('rawBarcode')||get('isbn')).trim()?'제목 미입력 · '+String(get('rawBarcode')||get('isbn')).trim():'');if(!row.some(v=>String(v).trim()))continue;
+        if(!title || IMPORT_COLUMNS.title.map(importHeader).includes(importHeader(title))){skipped++;continue;}
+        const cat=importCategory(get('cat'),sheetName,selected),date=importDate(get('date'),!!wb.Workbook?.WBProps?.date1904);
+        if(shelfImport&&!['영어책읽기','한글책읽기'].includes(cat)){skipped++;continue;}
+        const key=title+'|'+cat+'|'+date;if(!shelfImport&&seen.has(key)){duplicates++;continue;}seen.add(key);
+        let listenMin=0;
+        if(listenCat(cat)){
+          const k=cat==='집중듣기' && cols.focus>=0 ? 'focus' : cat==='흘려듣기' && cols.passive>=0 ? 'passive' : 'time';
+          const cell=cols[k]>=0 ? ws[XLSX.utils.encode_cell({r:baseRow+ri,c:cols[k]})] : null;
+          const timeValue=typeof cell?.v==='number' && /[hms]/i.test(cell.z||'') && !/[yd]/i.test(cell.z||'') ? XLSX.SSF.format(cell.z,cell.v) : get(k);
+          listenMin=importMinutes(timeValue);
+        }
+        const number=k=>Number(String(get(k)).replace(/,/g,'').replace(/(?:쪽|페이지|점)\s*$/,''))||0;
+        const stagedImp = extractStageFromTitle({ title, level: String(get('level')).trim() });
+        const b={id:uid(),title:stagedImp.title,author:String(get('author')).trim(),cover:safeCover(get('cover')),isbn:extractIsbn(get('isbn')),cat,
+          level:stagedImp.level,wordCount:Math.max(0,number('wordCount')),pages:listenCat(cat)?0:Math.max(0,number('pages')),ar:String(get('ar')).trim(),score:Math.min(5,Math.max(0,number('score'))),date,memo:String(get('memo')).trim(),listenMin,src:'excel'};
+        for(const k of ['rawBarcode','arStage','publisher','scannedAt','kdc','callNumber','notes'])if(cols[k]>=0)b[k]=String(get(k));
+        if(b.arStage){const ar=b.arStage.match(/AR\s*(\d+(?:\.\d+)?)/i),lv=b.arStage.match(/\bJ[KD]?\d+\b/i);if(ar)b.ar=ar[1];if(lv)b.level=lv[0].toUpperCase();}
+        if(shelfImport){const identity=shelfIdentity(b),idx=shelfIndex.get(identity)??-1;if(idx>=0){b.id=list[idx].id;b.lastRead=list[idx].lastRead;for(const k of ['cover','isbn','author','pages'])if(!b[k])b[k]=list[idx][k];list[idx]={...list[idx],...b};}else {shelfIndex.set(identity,list.length);list.push(b);}}else list.push(b);newIds.add(b.id);added++;if(!date)undated++;
+      }
+    }
+    if(!matchedSheets){showImportMapping(wb,file,selected);return;}
+    if(!added && !duplicates)throw Error('제목 열 아래에 불러올 책이 없습니다. 책 제목이 입력되어 있는지 확인해 주세요.');
+    if(added){
+      const destKey=shelfImport?KEY_SHELF:KEY_BOOK;
+      const oldBooks=userStorage.getItem(destKey),oldDays=userStorage.getItem(KEY_DAY);
+      try {userStorage.setItem(destKey,JSON.stringify(list));if(shelfImport)await flushShelfWrites();if(!shelfImport)linkBooks(b=>newIds.has(b.id),true);notifySaved();}
+      catch(e){for(const [k,v] of [[destKey,oldBooks],[KEY_DAY,oldDays]]){if(v===null)userStorage.removeItem(k);else userStorage.setItem(k,v);}try{await flushShelfWrites();}catch{}throw e;}
+    }
+    state.importReport=`${added}건 ${shelfImport?'추가·갱신':'추가'} · 중복 ${duplicates}건 제외${skipped ? ' · 제목 없는 행 등 '+skipped+'건 제외' : ''}.`+(undated ? ` 날짜 미확인 ${undated}건은 목록에만 저장했습니다. 오늘 기록에 넣지 않았습니다.` : '')+(ignoredSheets.length ? ` 제목 열이 없는 시트 ${ignoredSheets.length}개는 제외했습니다.` : '');
+    render();toast(`${added}건 추가 · 중복 ${duplicates}건 제외`);
+  } catch(e) {
+    const msg=e?.name==='QuotaExceededError' ? '기기 저장소에 저장하지 못했습니다. 이번 가져오기는 취소했으며 기존 기록을 유지합니다. 기기의 여유 공간을 확인해 주세요.' : (e?.message || '파일을 읽지 못했습니다. 파일을 다시 선택해 주세요.');
+    state.importReport=msg;render();if($('impStatus'))$('impStatus').textContent=msg;alert(msg);
+  } finally {importingFile=false;if($('impFile'))$('impFile').value='';}
+}
+
+/* 책장의 책을 날짜별 독서 기록에 연결합니다. 이미 어느 날짜에든 연결된 책은 건너뜁니다. */
+function linkBooks(filter, strict = false) {
+  const books = loadBooks(), days = loadDays(), byDate = new Map(days.map(d => [d.date, d]));
+  const linked = new Set(days.flatMap(d => CATS.flatMap(c => d.categories[c.key].items)));
+  let n = 0;
+  books.filter(b => filter(b) && !linked.has(b.id)).forEach(b => {
+    const dd = importDate(b.date);
+    if (!dd) return;
+    let day = byDate.get(dd);
+    if (!day) { day = blankDay(dd); days.push(day); byDate.set(dd, day); }
+    day.categories[b.cat].items.push(b.id); linked.add(b.id); n++;
+  });
+  if (n) { if (strict) userStorage.setItem(KEY_DAY, JSON.stringify(days)); else saveDays(days); }
+  return n;
+}
+
+/* ---------- 이미지 ---------- */
+async function toDataUrl(file, max = 512) {
+  const img = new Image(); img.src = URL.createObjectURL(file); await img.decode();
+  const r = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement('canvas'); c.width = img.naturalWidth * r; c.height = img.naturalHeight * r;
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  URL.revokeObjectURL(img.src);
+  return c.toDataURL('image/png');
+}
+
+/* ---------- 백업 ---------- */
+
+/* ---------- 파일 저장: 앱에서는 AndroidBridge, 브라우저에서는 다운로드 ---------- */
+function saveTextFile(name, mime, text) {
+  if (window.AndroidBridge && typeof window.AndroidBridge.saveFile === 'function') {
+    try {
+      const result = String(window.AndroidBridge.saveFile(name, mime || 'application/json', text));
+      if (result.indexOf('OK:') === 0) { toast('저장했습니다 · ' + result.slice(3)); return true; }
+      toast('파일을 저장하지 못했습니다. ' + result.replace(/^ERR:/, ''));
+      return false;
+    } catch (e) { toast('파일을 저장하지 못했습니다.'); return false; }
+  }
+  const u = URL.createObjectURL(new Blob([text], { type: mime || 'application/json' }));
+  const a = document.createElement('a');
+  a.href = u; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 1000);
+  return true;
+}
+function saveWorkbook(wb, name) {
+  if (window.AndroidBridge && typeof window.AndroidBridge.saveBase64File === 'function') {
+    try {
+      const b64 = XLSX.write(wb, { bookType: 'xlsx', type: 'base64' });
+      const result = String(window.AndroidBridge.saveBase64File(name,
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', b64));
+      if (result.indexOf('OK:') !== 0) throw Error(result.replace(/^ERR:/, ''));
+      toast('엑셀 파일을 저장했습니다 · ' + result.slice(3));
+      return true;
+    } catch (e) { toast('엑셀 저장에 실패했습니다. ' + (e.message || '')); return false; }
+  }
+  XLSX.writeFile(wb, name);
+  return true;
+}
+function readFileText(file) {
+  return new Promise((resolve, reject) => {
+    if (typeof file.text === 'function') { file.text().then(t => resolve(String(t).replace(/^\uFEFF/, '')), reject); return; }
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).replace(/^\uFEFF/, ''));
+    reader.onerror = () => reject(Error('파일을 읽지 못했습니다.'));
+    reader.readAsText(file, 'UTF-8');
+  });
+}
+function downloadBackup() {
+  const data = backupSnapshot();
+  if (!saveTextFile('독서기록_백업_' + todayStr() + '.json', 'application/json', JSON.stringify(data, null, 2))) return;
+  write('readingLastBackup', todayStr());
+  setTimeout(() => { const b = document.querySelector('#backupNote'); if (b) b.remove(); }, 0);
+}
+/* 하루에 한 번: 기록이 있는데 오늘 백업하지 않았으면 알려 줍니다 */
+function backupBanner() {
+  const has = loadBooks().length || loadDays().length;
+  if (!has || read('readingLastBackup', '') === todayStr()) return '';
+  return `<div id="backupNote" style="background:#fff7ed;border:1px solid #fdba74;color:#7c2d12;border-radius:12px;padding:5.76px 7.2px;margin:5.76px 7.92px;display:flex;align-items:center;gap:5.76px"><span style="flex:1;font-size:13px">오늘 아직 백업하지 않았어요</span><button class="btn small primary" data-act="backup">지금 백업</button></div>`;
+}
+
+/* 예전 앱(reading-log 형식) 백업을 지금 형식으로 바꿉니다. */
+function legacyBackup(incoming) {
+  const src = incoming && incoming.data && typeof incoming.data === 'object' ? incoming.data : incoming;
+  if (!src || !Array.isArray(src.records)) return null;
+  const map = { english: '영어책읽기', korean: '한글책읽기', listening: '집중듣기', shadowing: '흘려듣기' };
+  const books = [], days = new Map();
+  for (const r of src.records) {
+    if (!r || typeof r !== 'object' || !String(r.title || '').trim()) continue;
+    const cat = map[r.category] || (CATS.some(c => c.key === r.category) ? r.category : '한글책읽기');
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(String(r.date || '')) ? String(r.date) : '';
+    const id = String(r.id || uid());
+    const minutes = Math.max(0, Number(r.minutes) || 0);
+    books.push({
+      id, title: String(r.title).trim(), author: String(r.author || '').trim(),
+      publisher: String(r.publisher || '').trim(), isbn: extractIsbn(r.isbn), cover: safeCover(r.cover),
+      pages: Number(r.pageCount || r.pagesRead) || 0, cat, date, memo: String(r.memo || '').trim(),
+      level: String(r.level || ''), ar: String(r.ar || ''), score: 0,
+      listenMin: listenCat(cat) ? minutes : 0
+    });
+    if (date) {
+      const d = days.get(date) || { date, categories: {} };
+      const x = d.categories[cat] || { hours: 0, minutes: 0, items: [] };
+      x.hours = Math.max(x.hours, Math.floor(minutes / 60));
+      x.minutes = Math.max(x.minutes, minutes % 60);
+      if (!x.items.includes(id)) x.items.push(id);
+      d.categories[cat] = x; days.set(date, d);
+    }
+  }
+  return { books, shelf: [], days: [...days.values()], profile: incoming.profile };
+}
+function mergeBackupData(current, incoming){
+ const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+ incoming = legacyBackup(incoming) || incoming;
+ if(!obj(incoming)||!['books','days','shelf'].some(k=>Array.isArray(incoming[k])))throw Error('독서기록 JSON 백업 파일이 아닙니다.');
+ for(const k of ['books','days','shelf'])if(incoming[k]!==undefined&&(!Array.isArray(incoming[k])||incoming[k].some(x=>!obj(x))))throw Error(k+' 데이터 형식을 확인해 주세요.');
+ const stats={added:0,updated:0,duplicates:0},maps={old:new Map(),incoming:new Map()};
+ const norm=x=>String(x??'').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
+ const meaningful=x=>x!==undefined&&x!==null&&x!=='';
+ function mergeList(key,shelf){
+  const out=[],ids=new Map(),identities=new Map(),remap={old:new Map(),incoming:new Map()};
+  for(const [side,items]of [['old',current[key]||[]],['incoming',incoming[key]||[]]])for(const original of items){
+   if(!obj(original)||typeof original.title!=='string')throw Error('책 제목 형식을 확인해 주세요.');
+   const b={...original},id=String(b.id||uid()),cat=b.cat||'영어책읽기';
+   const isbn=normalizeIsbn(b.isbn||b.rawBarcode),identity=JSON.stringify([cat,shelf?'':b.date||'',isbn?'isbn:'+isbn:'title:'+norm(b.title)+'|'+norm(b.author)]);
+   // Same ID on a different reading date must remain a separate reading.
+   const idKey=JSON.stringify([id,cat,shelf?'':b.date||'']);
+   let target=ids.get(idKey)||identities.get(identity);
+   if(target){
+    stats.duplicates++;
+    const before=JSON.stringify(target);
+    for(const [k,v]of Object.entries(b))if(k!=='id'&&meaningful(v)&&(side==='incoming'||!meaningful(target[k])))target[k]=v;
+    if(side==='incoming'&&JSON.stringify(target)!==before)stats.updated++;
+   }else{target={...b,id:out.some(x=>x.id===id)?uid():id};out.push(target);if(side==='incoming')stats.added++;}
+   ids.set(idKey,target);identities.set(identity,target);remap[side].set(id,target.id);
+  }
+  return {list:out,remap};
+ }
+ const shelf=mergeList('shelf',true),books=mergeList('books',false);
+ for(const b of books.list)if(b.shelfId)b.shelfId=shelf.remap.incoming.get(String(b.shelfId))||shelf.remap.old.get(String(b.shelfId))||b.shelfId;
+ const valid=new Set(books.list.map(b=>b.id)),days=new Map();
+ for(const [side,items]of [['old',current.days||[]],['incoming',incoming.days||[]]])for(const day of items){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(day.date)||!obj(day.categories))throw Error('날짜별 기록 형식이 올바르지 않습니다.');
+  const dest=days.get(day.date)||{date:day.date,categories:{}};
+  for(const [cat,x]of Object.entries(day.categories)){
+   if(!obj(x)||!Array.isArray(x.items))throw Error('날짜별 책 연결 형식이 올바르지 않습니다.');
+   const old=dest.categories[cat]||{hours:0,minutes:0,items:[]};
+   const items=x.items.map(id=>books.remap[side].get(String(id))||String(id)).filter(id=>valid.has(id));
+   // Use the greater daily manual duration, never add duplicate backups together.
+   const minutes=Math.max((Number(old.hours)||0)*60+(Number(old.minutes)||0),(Number(x.hours)||0)*60+(Number(x.minutes)||0));
+   dest.categories[cat]={...old,hours:Math.floor(minutes/60),minutes:minutes%60,items:[...new Set([...old.items,...items])]};
+  }
+  const studyMap=new Map((dest.studies||[]).map(x=>[x.id,x]));
+  for(const x of day.studies||[])if(x&&x.id)studyMap.set(x.id,{...studyMap.get(x.id),...x});
+  dest.studies=[...studyMap.values()];
+  days.set(day.date,dest);
+ }
+ return {books:books.list,shelf:shelf.list,days:[...days.values()].sort((a,b)=>a.date.localeCompare(b.date)),stats};
+}
+let beforeMergeMemory=null;
+function downloadJsonText(raw,name){return saveTextFile(name,'application/json',raw);}
+async function restoreBackup(file){
+ if(!file)return;
+ try{
+  const incoming=JSON.parse(await readFileText(file));
+  const current=backupSnapshot(),result=mergeBackupData(current,incoming),n=result.stats;
+  if(!confirm('현재 사용자 '+profile().name+'의 기록에 백업을 합칠까요?\n\n새 책 기록 '+n.added+'건\n정보 업데이트 '+n.updated+'건\n중복 통합 '+n.duplicates+'건\n\n같은 분류·날짜의 ISBN(없으면 제목·저자)이 같은 기록을 합칩니다. 다른 날짜의 재독은 유지합니다. 같은 날짜의 시간은 더 큰 값을 유지합니다. 같은 책의 입력된 정보는 가져온 파일을 우선합니다. 기존 설정은 유지합니다.'))return;
+  if(pendingWrites.size)throw Error('저장하지 못한 입력이 있습니다. 저장 문제를 해결한 뒤 다시 가져와 주세요.');
+  const entries=[[KEY_BOOK,result.books],[KEY_DAY,result.days],[KEY_SHELF,result.shelf]];
+  if(Array.isArray(incoming.studyTemplates)){const templates=new Map(studyTemplates().map(x=>[x.id,x]));for(const t of incoming.studyTemplates)if(t&&t.id)templates.set(t.id,{...templates.get(t.id),...t});entries.push([STUDY_TEMPLATES,[...templates.values()]]);}
+  // Import settings only into an empty installation; never overwrite existing preferences.
+  for(const [k,v]of [[KEY_PROFILE,incoming.profile],[KEY_NAV,incoming.nav],[KEY_ICONS,incoming.icons],[KEY_PHOTO,incoming.photos],[KEY_MENU,incoming.menus],['readingBenchmarks',incoming.benchmarks]])if(v!==undefined&&userStorage.getItem(k)===null)entries.push([k,v]);
+  const previous=entries.map(([k])=>[k,userStorage.getItem(k)]);
+  // Persist an undo copy before touching records, so a failed merge cannot silently erase data.
+  beforeMergeMemory=JSON.stringify(current);
+  downloadJsonText(beforeMergeMemory,'독서기록_합치기전_'+todayStr()+'.json');
+  try{for(const [k,v]of entries){const json=JSON.stringify(v);userStorage.setItem(k,json);if(userStorage.getItem(k)!==json)throw Error('저장 확인 실패');}}
+  catch(e){
+   // Free the attempted values first so rollback has the original amount of space.
+   for(const [k]of previous)userStorage.removeItem(k);
+   for(const [k,v]of previous)if(v!==null)userStorage.setItem(k,v);
+   state.mergeFallback=JSON.stringify({...current,books:result.books,days:result.days,shelf:result.shelf});
+   render();throw Error('합친 기록을 저장할 공간이 부족합니다. 기존 기록은 유지했습니다. 마이의 ‘합친 기록 파일 다운로드’로 결과를 보관할 수 있습니다.');
+  }
+  state.mergeFallback=null;rebuildCats();notifySaved();state.mergeReport='가져오기 완료 · 추가 '+n.added+'건 · 업데이트 '+n.updated+'건 · 중복 통합 '+n.duplicates+'건';render();alert(state.mergeReport);
+ }catch(e){alert('가져오기를 완료하지 못했습니다. '+(e.message||'백업 파일을 확인해 주세요.'));}
+ finally{if($('restoreFile'))$('restoreFile').value='';}
+}
+
+/* ---------- 토스트 ---------- */
+let toastTimer;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 1800); }
+
+/* ---------- 책 정보 수정 ---------- */
+function openEdit(id) {
+  const b = loadBooks().find(x => x.id === id); if (!b) return;
+  state.editId = id; state.editCover = coverFields(b);
+  $('editSheet').innerHTML = `
+    <h2>책 정보 수정</h2>
+    <div id="editCoverPreview">${coverImage(b, true)}</div>
+    <label class="lbl">ISBN (표지 검색용)</label><input id="eIsbn" value="${esc(b.isbn || '')}" placeholder="978 또는 979로 시작하는 번호">
+    <label class="btn small">📷 찍기<input type="file" id="eCover" accept="image/*" capture="environment" hidden></label><label class="btn small">🖼 갤러리<input type="file" id="eCover2" accept="image/*" hidden></label><button class="btn small" data-act="editCover">표지 다시 확인</button>
+    <div class="grid2">
+      <div class="full"><label class="lbl">제목</label><input id="eTitle" value="${esc(b.title)}"></div>
+      <div><label class="lbl">저자</label><input id="eAuthor" value="${esc(b.author)}"></div>
+      ${levelInput(b,"e")}<div><label class="lbl">분류</label><select id="eCat">${CATS.filter(c=>state.page!=='shelf'||['영어책읽기','한글책읽기'].includes(c.key)).map(c => `<option value="${c.key}" ${c.key === b.cat ? 'selected' : ''}>${c.label}</option>`).join('')}</select></div>
+      <div><label class="lbl">평점</label><select id="eScore">${[0,5,4,3,2,1].map(n => `<option value="${n}" ${Number(b.score) === n ? 'selected' : ''}>${n ? '★'.repeat(n) + ' ' + n + '점' : '미입력'}</option>`).join('')}</select></div>
+      <div><label class="lbl">듣기 시간 (분) · 통계 반영</label><input id="eListen" type="number" min="0" value="${b.listenMin || ''}" placeholder="집중듣기·흘려듣기만"></div>
+      <div data-reading-field ${listenCat(b.cat)?'hidden':''}><label class="lbl">쪽수</label><input id="ePages" type="number" min="0" value="${b.pages || ''}"></div>
+      <div data-edit-ar ${['한글책읽기','흘려듣기','집중듣기'].includes(b.cat)?'hidden':''}><label class="lbl">AR 지수</label><input id="eAr" value="${esc(b.ar)}"></div>
+      <div><label class="lbl">등록 날짜</label><input type="date" id="eDate" value="${esc(b.date)}"></div>
+      <div class="full"><label class="lbl">한 줄 감상</label><textarea id="eMemo" rows="2">${esc(b.memo)}</textarea></div>
+    </div>
+    <div class="row" style="margin-top:8.64px"><button class="btn" data-act="editCancel">취소</button><button class="btn primary" data-act="editSave">저장</button></div>`;
+  const stage=$('editSheet').querySelector('[data-stage-box="e"]'), arBox=$('editSheet').querySelector('[data-edit-ar]');
+  if(stage&&arBox)arBox.before(stage);
+  mountCovers($('editSheet'));
+  $('editModal').classList.add('show');
+}
+/* 책 수정 창: 입력할 때마다 바로 저장 (창은 닫지 않습니다) */
+function autoSaveEdit() {
+  const list = loadBooks(), i = list.findIndex(x => x.id === state.editId);
+  const title = $('eTitle')?.value.trim();
+  if (i < 0 || !state.editCover) return;
+  list[i] = { ...list[i], ...state.editCover, isbn: $('eIsbn').value, title, author: $('eAuthor').value, cat: $('eCat').value, score: Number($('eScore').value) || 0,
+    bookKind:$('eKind')?.value||'미분류', listenLevel:$('eListenLevel')?.value||'미분류', level:$('eLevel')?.value || '', wordCount:Number($('eWords')?.value)||0, pages: Number($('ePages').value) || 0, ar: $('eAr').value.trim(), date: $('eDate').value || list[i].date || todayStr(), memo: $('eMemo').value.trim(), listenMin: Number($('eListen').value) || 0 };
+  saveBooks(list);
+}
+function saveEdit() {
+  const list = loadBooks(), i = list.findIndex(x => x.id === state.editId);
+  if (i < 0) return;
+  const title = $('eTitle').value.trim();
+  if (!title) { toast('제목을 입력하세요'); return; }
+  acts.editCover();
+  list[i] = { ...list[i], ...state.editCover, isbn: $('eIsbn').value, title, author: $('eAuthor').value, cat: $('eCat').value, score: Number($('eScore').value) || 0,
+    bookKind:$('eKind')?.value||'미분류', listenLevel:$('eListenLevel')?.value||'미분류', level:$('eLevel')?.value || '', wordCount:Number($('eWords')?.value)||0, pages: Number($('ePages').value) || 0, ar: $('eAr').value.trim(), date: $('eDate').value || list[i].date || todayStr(), memo: $('eMemo').value.trim(), listenMin: Number($('eListen').value) || 0 };
+  saveBooks(list); state.editId = null;
+  $('editModal').classList.remove('show'); render(); toast('책 정보를 수정했습니다');
+}
+
+/* ---------- 이벤트 ---------- */
+/* 검색 결과 상세 팝업: 책을 누르면 위쪽에 상세 정보가 뜹니다 */
+function openInfo() {
+  const b = state.lastResults[state.infoIdx]; if (!b) return;
+  const cat = CATS.find(c => c.key === state.searchCat);
+  const row = (k, v) => `<tr><th style="text-align:left;width:30%;color:var(--sub);font-weight:500;padding:4.32px 2.88px">${k}</th><td style="padding:4.32px 2.88px">${v ? esc(v) : '<span class="muted">정보 없음</span>'}</td></tr>`;
+  $('infoSheet').innerHTML = `
+    <div style="display:flex;gap:8.64px;align-items:flex-start">${coverImage(b, true)}
+      <div style="flex:1;min-width:0"><b style="font-size:16px;line-height:1.4;word-break:keep-all">${esc(b.title)}</b><div class="muted" style="margin-top:2.88px">${esc(b.author || '저자 미상')}</div></div>
+    </div>
+    <table style="width:100%;margin-top:8.64px;border-collapse:collapse;font-size:13px">
+      ${row('출판사', b.pub)}${row('출간연도', b.year)}${row('쪽수', b.pages ? b.pages + '쪽' : '')}${row('ISBN', b.isbn)}${row('분류', cat ? cat.label : '')}
+    </table>
+    <div style="margin-top:7.2px"><div class="muted">책 소개</div><p style="font-size:13px;max-height:160px;overflow:auto;margin:2.88px 0 0;white-space:pre-wrap">${b.desc ? esc(b.desc) : '<span class="muted">소개 정보가 없습니다.</span>'}</p></div>
+    <div class="row" style="margin-top:10.08px"><button class="btn" data-act="infoClose" style="flex:1">닫기</button><button class="btn primary" data-act="infoPick" style="flex:1">이 책으로 등록</button></div>`;
+  $('infoModal').classList.add('show');
+  mountCovers($('infoSheet'));
+}
+
+function openSavedBookInfo(id){
+ const b=loadBooks().find(x=>x.id===id);if(!b)return;
+ const row=(label,value)=>`<dt>${label}</dt><dd>${esc(value||'미입력')}</dd>`;
+ $('infoSheet').innerHTML=`<h2 id="savedInfoTitle">책 정보</h2><div class="home-book">${coverImage(b,true)}<div><b>${esc(b.title)}</b><small>${esc(b.author||'저자 미입력')}</small></div></div><dl class="saved-book-details">${row('분류',catOf(b.cat)?.label)}${row('출판사',b.publisher||b.pub)}${row('ISBN',b.isbn||b.rawBarcode)}${row('읽은 날짜',b.date)}${row('평점',b.score?b.score+'점':'')}${['영어책읽기','한글책읽기'].includes(b.cat)?row('쪽수',b.pages?b.pages+'쪽':''):''}${!['한글책읽기','흘려듣기'].includes(b.cat)?row('AR 지수',b.ar):''}${row('단계',b.level||b.listenLevel)}${row('책 종류',b.bookKind)}${row('듣기 시간',b.listenMin?fmtMin(b.listenMin):'')}${row('메모',b.memo||b.notes)}</dl>${b.desc?`<p>${esc(b.desc)}</p>`:''}<button class="btn primary" data-act="infoClose" style="width:100%">닫기</button>`;
+ $('infoModal').classList.add('show');mountCovers($('infoSheet'));$('infoSheet').querySelector('[data-act="infoClose"]').focus();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-book-info]');if(b)openSavedBookInfo(b.dataset.bookInfo);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('infoModal').classList.contains('show'))closeInfo();});
+
+function closeInfo() { $('infoModal').classList.remove('show'); }
+/* 마이 › 시스템 설정: 글자 크기와 배경색(시스템 따라가기 · 밝게 · 어둡게) */
+const KEY_DISPLAY = 'readingDisplay';
+const APP_FONTS={system:['기기 기본','system-ui, sans-serif'],gothic:['깔끔한 고딕 (첨부 화면 느낌)','Arial, "Noto Sans KR", "Malgun Gothic", sans-serif'],serif:['명조','"Noto Serif KR", "Batang", serif']};
+const dispCfg = () => { const s = read(KEY_DISPLAY, {}); return { font:'system', scale: 100, theme: 'system', pick: 'bg', ...s, colors: { ...(s.bg ? { bg: s.bg } : {}), ...(s.colors || {}) } }; };
+/* 배경색 팔레트 (Material 색상표) */
+const PALETTE = [
+  ['Red', ['ffebee','ffcdd2','ef9a9a','e57373','ef5350','f44336','e53935','d32f2f','c62828','b71c1c']],
+  ['Pink', ['fce4ec','f8bbd0','f48fb1','f06292','ec407a','e91e63','d81b60','c2185b','ad1457','880e4f']],
+  ['Purple', ['f3e5f5','e1bee7','ce93d8','ba68c8','ab47bc','9c27b0','8e24aa','7b1fa2','6a1b9a','4a148c']],
+  ['Deep Purple', ['ede7f6','d1c4e9','b39ddb','9575cd','7e57c2','673ab7','5e35b1','512da8','4527a0','311b92']],
+  ['Indigo', ['e8eaf6','c5cae9','9fa8da','7986cb','5c6bc0','3f51b5','3949ab','303f9f','283593','1a237e']],
+  ['Blue', ['e3f2fd','bbdefb','90caf9','64b5f6','42a5f5','2196f3','1e88e5','1976d2','1565c0','0d47a1']],
+  ['Light Blue', ['e1f5fe','b3e5fc','81d4fa','4fc3f7','29b6f6','03a9f4','039be5','0288d1','0277bd','01579b']],
+  ['Cyan', ['e0f7fa','b2ebf2','80deea','4dd0e1','26c6da','00bcd4','00acc1','0097a7','00838f','006064']],
+  ['Teal', ['e0f2f1','b2dfdb','80cbc4','4db6ac','26a69a','009688','00897b','00796b','00695c','004d40']],
+  ['Green', ['e8f5e9','c8e6c9','a5d6a7','81c784','66bb6a','4caf50','43a047','388e3c','2e7d32','1b5e20']],
+  ['Light Green', ['f1f8e9','dcedc8','c5e1a5','aed581','9ccc65','8bc34a','7cb342','689f38','558b2f','33691e']],
+  ['Lime', ['f9fbe7','f0f4c3','e6ee9c','dce775','d4e157','cddc39','c0ca33','afb42b','9e9d24','827717']],
+  ['Yellow', ['fffde7','fff9c4','fff59d','fff176','ffee58','ffeb3b','fdd835','fbc02d','f9a825','f57f17']],
+  ['Amber', ['fff8e1','ffecb3','ffe082','ffd54f','ffca28','ffc107','ffb300','ffa000','ff8f00','ff6f00']],
+  ['Orange', ['fff3e0','ffe0b2','ffcc80','ffb74d','ffa726','ff9800','fb8c00','f57c00','ef6c00','e65100']],
+  ['Deep Orange', ['fbe9e7','ffccbc','ffab91','ff8a65','ff7043','ff5722','f4511e','e64a19','d84315','bf360c']],
+  ['Brown', ['efebe9','d7ccc8','bcaaa4','a1887f','8d6e63','795548','6d4c41','5d4037','4e342e','3e2723']],
+  ['Grey', ['fafafa','f5f5f5','eeeeee','e0e0e0','bdbdbd','9e9e9e','757575','616161','424242','212121']],
+  ['Blue Grey', ['eceff1','cfd8dc','b0bec5','90a4ae','78909c','607d8b','546e7a','455a64','37474f','263238']],
+];
+function paletteHtml(cur) {
+  return `<div>${PALETTE.map(([name, arr]) => `<div class="pal-row"><span class="muted">${name}</span><div class="pal-sw">${arr.map(h => { const hex = '#' + h; return `<button class="sw${cur === hex ? ' on' : ''}" style="background:${hex}" title="${name} ${hex}" data-act="dispColor" data-arg="${hex}"></button>`; }).join('')}</div></div>`).join('')}
+    <button class="btn small" style="margin-top:5.76px" data-act="dispReset">모든 색 기본값으로</button></div>`;
+}
+const darkMQ = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+function applyDisplay() {
+  try {
+    const c = dispCfg();
+    document.documentElement.style.setProperty("--app-font",(APP_FONTS[c.font]||APP_FONTS.system)[1]);
+    const dark = c.theme === 'dark' || (c.theme === 'system' && !!(darkMQ && darkMQ.matches));
+    document.documentElement.classList.toggle('dk', dark);
+    const root = document.documentElement, cols = c.colors || {};
+    [['bg', '--bg'], ['card', '--card'], ['ink', '--ink'], ['teal', '--teal'], ['btn', '--btn']].forEach(([k, v]) => { if (cols[k]) root.style.setProperty(v, cols[k]); else root.style.removeProperty(v); });
+    const lum = h => { const n = parseInt(String(h).slice(1), 16); return ((n >> 16) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114) / 255; };
+    if (cols.teal) root.style.setProperty('--on-teal', lum(cols.teal) < 0.6 ? '#fff' : '#111827'); else root.style.removeProperty('--on-teal');
+    document.body.style.zoom = String((Number(c.scale) || 100) / 100);
+  } catch {}
+}
+if (darkMQ && darkMQ.addEventListener) darkMQ.addEventListener('change', applyDisplay);
+function displaySection() {
+  const c = dispCfg();
+  const scales = [[75, '아주 작게'], [85, '작게'], [100, '보통'], [115, '크게'], [130, '아주 크게']];
+  const themes = [['system', '시스템 따라가기'], ['light', '밝게'], ['dark', '어둡게']];
+  return `<section class="card"><h2>🎨 시스템 설정</h2>
+    <div class="lbl">글씨체</div><div class="seg">${Object.entries(APP_FONTS).map(([k,v])=>`<button data-act="dispFont" data-arg="${k}" class="${c.font===k?'on':''}">${v[0]}</button>`).join('')}</div><p style="margin:8.64px 0"><b>즐거운 독서 기록 · Reading Books</b><br>한글 ABC 1234567890</p><div class="lbl">글자 크기</div>
+    <div class="seg">${scales.map(([v, l]) => `<button class="${c.scale === v ? 'on' : ''}" data-act="dispScale" data-arg="${v}">${l}</button>`).join('')}</div>
+    <div class="lbl" style="margin-top:5.76px">화면 밝기</div>
+    <div class="seg">${themes.map(([v, l]) => `<button class="${c.theme === v ? 'on' : ''}" data-act="dispTheme" data-arg="${v}">${l}</button>`).join('')}</div>
+    <div class="lbl" style="margin-top:5.76px">색 바꿀 곳</div>
+    <div class="seg">${[['bg', '바탕'], ['card', '카드'], ['ink', '글자'], ['teal', '포인트'], ['btn', '버튼']].map(([v, l]) => `<button class="${(c.pick || 'bg') === v ? 'on' : ''}" data-act="dispPick" data-arg="${v}">${l}</button>`).join('')}</div>
+    <details style="margin-top:5.76px"><summary>색상 팔레트</summary>${paletteHtml((c.colors || {})[c.pick || 'bg'])}</details>
+  </section>`;
+}
+/* 마이: 상단 메뉴 사진 수정·삭제 (삭제하면 기본 이미지로 돌아갑니다) */
+function iconSection() {
+ const slots=[...CATS.map(c=>({key:c.key,label:c.label})),{key:'stats',label:'독서통계'}];
+ return `<section class="card"><h2>🖼️ 메뉴 사진</h2>
+ ${slots.map(s=>`<div class="icon-row" style="flex-wrap:wrap"><div style="width:52px">${menuIconHtml(s.key,s.label,'width:48px;height:48px;object-fit:contain')}</div><b>${esc(s.label)}</b><label class="btn small">사진<input type="file" accept="image/*" hidden data-icon-file="${esc(s.key)}"></label><button class="btn small" data-act="iconEmoji" data-arg="${esc(s.key)}">이모티콘</button><button class="btn small" data-act="iconNone" data-arg="${esc(s.key)}">이미지 없음</button><button class="btn small" data-act="iconReset" data-arg="${esc(s.key)}">기본</button></div>`).join('')}</section>`;
+}
+const KO_KINDS=['문학','사회','과학','수학','고전','기타','미분류'];
+const BOOK_KINDS=['그림책','그림책 같은 리더스북','리더스북','챕터북','소설책','지식책','미분류'];
+function kindOf(b){return (b.cat==='한글책읽기'?KO_KINDS:BOOK_KINDS).includes(b.bookKind)?b.bookKind:'미분류';}
+function recordStage(b,cat){if(cat==='한글책읽기')return koreanLevel(b);if(cat==='영어책읽기')return arGroup(b.ar);const pre=cat==='흘려듣기'?'JD':'J';return new RegExp('^'+pre+'(10|[0-9])$').test(b.listenLevel||'')?b.listenLevel:'미분류';}
+function categoryNav(){return `<div class="seg"><button data-act="myTab" data-arg="input" class="${state.myTab!=='my'?'on':''}">책 검색 · 등록</button><button data-act="myTab" data-arg="my" class="${state.myTab==='my'?'on':''}">마이 기록</button></div>`;}
+function myData(cat,year,metric){
+ const months=Array.from({length:12},(_,i)=>`${year+(i>9?1:0)}-${pad((i+2)%12+1)}`), listening=listenCat(cat);
+ const stages=cat==='한글책읽기'?Array.from({length:11},(_,i)=>'JK'+(10-i)):cat==='영어책읽기'?[...Array.from({length:10},(_,i)=>i+'.0–'+i+'.9'),'10.0 이상']:Array.from({length:11},(_,i)=>(cat==='흘려듣기'?'JD':'J')+(10-i));stages.push('미분류');
+ const rows=Object.fromEntries(stages.map(k=>[k,Array(12).fill(0)])), entries=[];
+ for(const b of loadBooks().filter(b=>b.cat===cat)){const i=months.indexOf(String(b.date||'').slice(0,7));if(i<0)continue;const value=listening?Math.max(0,Number(b.listenMin)||0):metric==='pages'?Math.max(0,Number(b.pages)||0):1;const stage=recordStage(b,cat);rows[stage][i]+=value;entries.push({b,i,value,stage});}
+ if(listening)for(const d of loadDays()){const i=months.indexOf(d.date.slice(0,7));if(i<0)continue;const x=d.categories[cat];rows['미분류'][i]+=Math.max(0,(x?.hours||0)*60+(x?.minutes||0));}
+ const totals=months.map((_,i)=>stages.reduce((n,k)=>n+rows[k][i],0));return {months,stages,rows,entries,totals,total:totals.reduce((a,b)=>a+b,0)};
+}
+function viewMyRecords(){
+ const cat=state.searchCat,y=state.myYear||schoolPeriod(todayStr()).year,metric=state.myMetric||'count',listen=listenCat(cat),unit=listen?'분':metric==='pages'?'쪽':'권',d=myData(cat,y,metric),month=state.myMonth??'all',selected=month==='all'?d.total:d.totals[Number(month)],grade=state.myGrade||profile().grade;
+ const key=[cat,y,month,listen?'minutes':metric,grade].join('|'),refs=read('readingBenchmarks',{}),ref=refs[key]||{},labels=[['average','학년 평균'],['top10','상위 10%'],['top20','11~20%'],['top30','21~30%']];
+ const bars=[['나의 기록',selected],...labels.map(([k,l])=>[l,ref[k]===undefined||ref[k]===''?null:Number(ref[k])])],max=Math.max(1,...bars.map(x=>x[1]||0));
+ const n=v=>Number(v).toLocaleString('ko-KR'),table=(heads,rs)=>`<div style="overflow:auto"><table class="mytable"><thead><tr>${heads.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rs.map(r=>`<tr>${r.map((v,i)=>`<${i?'td':'th'}>${v}</${i?'td':'th'}>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+ let html=`<section class="card"><h2>${esc(catOf(cat)?.label||cat)} · 마이 기록</h2><div class="row"><button class="btn" data-act="myYear" data-arg="-1">◀</button><b>${y}년 3월 ~ ${y+1}년 2월</b><button class="btn" data-act="myYear" data-arg="1">▶</button></div><div class="row"><select id="myMonth"><option value="all">연간 전체</option>${d.months.map((m,i)=>`<option value="${i}" ${String(month)===String(i)?'selected':''}>${m}</option>`).join('')}</select>${listen?'':`<select id="myMetric"><option value="count" ${metric==='count'?'selected':''}>권수</option><option value="pages" ${metric==='pages'?'selected':''}>쪽수</option></select>`}</div><h2>${month==='all'?'연간':'선택 월'} 합계 ${n(selected)}${unit}</h2></section>`;
+ html+=`<section class="card"><h2>나의 기록 · 학년 비교</h2><label class="lbl">비교 학년</label><input id="myGrade" value="${esc(grade)}">${bars.map(([l,v],i)=>`<div style="margin:8.64px 0"><div>${l} <b>${v===null?'자료 없음':n(v)+unit}</b></div><div style="height:12px;background:#f1f3f5;border-radius:6px"><div style="height:100%;width:${(v||0)/max*100}%;background:${i?'#60bfc5':'#e64b87'};border-radius:6px"></div></div></div>`).join('')}<details><summary>학년 평균·상위 구간 기준 입력</summary><div class="grid2">${labels.map(([k,l])=>`<div><label class="lbl">${l} (${unit})</label><input type="number" min="0" data-benchmark="${k}" data-bench-key="${esc(key)}" value="${esc(ref[k]??'')}"></div>`).join('')}</div><label class="lbl">자료 출처·기준일</label><input data-benchmark="source" data-bench-key="${esc(key)}" value="${esc(ref.source||'')}" placeholder="예: 직접 확인한 학년 통계, 확인 날짜"><button class="btn" data-act="myRefresh">비교표 반영</button></details>${ref.source?`<p class="muted">출처: ${esc(ref.source)}</p>`:''}</section>`;
+ html+=`<section class="card"><h2>월별 기록 (${unit})</h2>${d.months.map((m,i)=>`<div style="display:flex;gap:7.2px;align-items:center;margin:7.2px 0"><small style="min-width:62px">${m}</small><div style="flex:1;background:#edf0f3"><div style="background:#6b87d5;height:14px;width:${d.totals[i]/Math.max(1,...d.totals)*100}%"></div></div><b>${n(d.totals[i])}</b></div>`).join('')}</section>`;
+ html+=`<section class="card"><h2>${cat==='영어책읽기'?'AR별':'단계별'} 보기 (${unit})</h2>${table(['단계',...d.months,'연간 합계'],[...d.stages.map(k=>[esc(k),...d.rows[k].map(n),n(d.rows[k].reduce((a,b)=>a+b,0))]),['합계',...d.totals.map(n),n(d.total)]])}</section>`;
+ html+=`<section class="card"><h2>연도별 총기록 (${unit})</h2>${table(['학년도','합계'],Array.from({length:5},(_,i)=>{const yr=y-4+i;return [yr+'년',n(myData(cat,yr,metric).total)];}))}</section>`;
+ if(cat==='영어책읽기'||cat==='한글책읽기'){
+ const kinds=cat==='한글책읽기'?KO_KINDS:BOOK_KINDS;
+ const es=d.entries.filter(e=>month==='all'||e.i===Number(month)),totals=kinds.map(k=>es.filter(e=>kindOf(e.b)===k).reduce((a,e)=>a+e.value,0)),sum=totals.reduce((a,b)=>a+b,0),colors=['#ed5374','#f5b93a','#7eaf42','#739bd4','#a276bd','#42b6a9','#b5bac2'];
+ html+=`<section class="card"><h2>${cat==='한글책읽기'?'한글책':'영어책'} 종류별 분포</h2><div style="display:flex;height:24px;border-radius:8px;overflow:hidden">${totals.map((v,i)=>`<div style="width:${sum?v/sum*100:0}%;background:${colors[i]}"></div>`).join('')}</div>${kinds.map((k,i)=>`<p><span style="color:${colors[i]}">■</span> ${k}: ${n(totals[i])}${unit} · ${sum?(totals[i]/sum*100).toFixed(1):0}%</p>`).join('')}<h2>${cat==='한글책읽기'?'단계':'AR'} × 종류별 분석표 (${unit})</h2>${table([cat==='한글책읽기'?'단계':'AR',...kinds,'합계'],d.stages.map(k=>{const vs=kinds.map(t=>es.filter(e=>e.stage===k&&kindOf(e.b)===t).reduce((a,e)=>a+e.value,0));return [esc(k),...vs.map(n),n(vs.reduce((a,b)=>a+b,0))];}))}</section>`;
+ }
+ return html;
+}
+
+function bottomSettings(){const c=navCfg();return `<section class="card"><h2>🧭 하단 메뉴</h2><p class="muted">이름을 비우면 그림만 표시됩니다.</p>${Object.keys(NAV_DEF).map(k=>`<div class="card"><input data-navlabel="${esc(k)}" value="${esc(c[k].label)}" aria-label="메뉴 이름" placeholder="비우면 그림만 표시"><input data-navicon="${esc(k)}" value="${String(c[k].icon).startsWith('data:')?'':esc(c[k].icon)}" placeholder="이모티콘 (비워두면 기존 사진 유지)"><div class="row"><button class="btn" data-act="bottomEdit" data-arg="${esc(k)}">수정</button><button class="btn" data-act="bottomDelete" data-arg="${esc(k)}">${c[k].hidden?'추가':'삭제'}</button><label class="btn">사진<input type="file" accept="image/*" hidden data-navfile="${esc(k)}"></label></div>${c[k].hidden?'<small>하단에서 삭제됨</small>':''}</div>`).join('')}<label class="lbl">새 메뉴 이름</label><input id="bottomName" placeholder="예: 독서통계"><label class="lbl">연결할 화면</label><select id="bottomTarget">${[['home','홈'],['search','책 등록'],['records','매일'],['books','읽은 책'],['stats','독서통계'],['settings','마이']].map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select><button class="btn primary" data-act="bottomAdd">추가</button></section>`;}
+const KEY_SHELF='readingFutureShelf';
+/* 책장에서 더 이상 쓰지 않는 항목은 읽을 때마다 자동 삭제 */
+const SHELF_DROP=['publisher','pub','scannedAt','kdc','callNumber','notes'];
+const loadShelf=()=>read(KEY_SHELF,[]).map(b=>{const o={...b};SHELF_DROP.forEach(k=>delete o[k]);return o;});
+
+const SHELF_COLUMNS=[['rawBarcode','원본바코드'],['arStage','AR 지수 / J 단계'],['cover','도서 표지'],['title','도서명'],['author','저자']];
+function shelfValue(b,k){
+ if(k==='rawBarcode')return b.rawBarcode||b.isbn||'';
+ if(k==='arStage')return b.arStage||[b.ar!==''&&b.ar!=null?'AR '+b.ar:'',b.level||''].filter(Boolean).join(' / ');
+ if(k==='publisher')return b.publisher||b.pub||'';
+ if(k==='notes')return b.notes??b.memo??'';
+ return b[k]??'';
+}
+
+async function copyShelfField(id,key){
+ const b=loadShelf().find(x=>x.id===id);if(!b)return;
+ const value=String(shelfValue(b,key));if(!value){toast('복사할 내용이 없습니다');return;}
+ try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(value);toast('복사했습니다');return;}}catch{}
+ const active=document.activeElement,box=document.createElement('textarea');box.value=value;box.readOnly=true;
+ box.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;opacity:0';document.body.append(box);box.focus();box.select();box.setSelectionRange(0,value.length);
+ let ok=false;try{ok=document.execCommand('copy');}catch{}box.remove();active?.focus?.({preventScroll:true});
+ if(ok)toast('복사했습니다');else prompt('자동 복사가 제한되어 있습니다. 아래 글자를 길게 눌러 복사하세요.',value);
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-copy-shelf]');if(b)copyShelfField(b.dataset.copyShelf,b.dataset.copyField);});
+
+
+function coverPageUrl(url){try{const u=new URL(url);return /(^|\.)arbookfind\.com$/i.test(u.hostname)||(/(^|\.)openlibrary\.org$/i.test(u.hostname)&&!u.hostname.startsWith('covers.'))||(/google\./i.test(u.hostname)&&u.pathname.includes('/search'));}catch{return false;}}
+function probeShelfCover(url){return new Promise(resolve=>{if(!safeCover(url)||coverPageUrl(url))return resolve(false);const img=new Image();let done=false;const finish=ok=>{if(done)return;done=true;clearTimeout(timer);img.onload=img.onerror=null;resolve(ok);};const timer=setTimeout(()=>finish(false),5000);img.referrerPolicy='no-referrer';img.onload=()=>finish(img.naturalWidth>10&&img.naturalHeight>10&&!(url.includes('kyobobook')&&img.naturalWidth===200&&img.naturalHeight===187));img.onerror=()=>finish(false);img.src=url;});}
+async function findShelfCover(b){
+ for(const url of coverUrls(b)){if(await probeShelfCover(url))return url;}
+ const titleKey=s=>String(s||'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+ const sameAuthor=(author)=>!b.author||titleKey(author)===titleKey(b.author);
+ let candidates=[];
+ try{const d=await fetchBookData('https://www.googleapis.com/books/v1/volumes?'+new URLSearchParams({q:normalizeIsbn(b.isbn)?'isbn:'+normalizeIsbn(b.isbn):'intitle:'+b.title+(b.author?' inauthor:'+b.author:''),maxResults:'10'}));candidates=(d.items||[]).map(x=>x.volumeInfo).filter(v=>v&&((normalizeIsbn(b.isbn)&&googleIsbn(v)===normalizeIsbn(b.isbn))||(titleKey(v.title)===titleKey(b.title)&&sameAuthor((v.authors||[]).join(' '))))).map(googleCover);}catch{}
+ for(const url of candidates)if(await probeShelfCover(url))return url;
+ try{const d=await fetchBookData('https://openlibrary.org/search.json?'+new URLSearchParams({title:b.title,author:b.author||'',limit:'10'}));for(const v of d.docs||[]){if(v.cover_i&&titleKey(v.title)===titleKey(b.title)&&sameAuthor((v.author_name||[]).join(' '))){const url='https://covers.openlibrary.org/b/id/'+v.cover_i+'-M.jpg?default=false';if(await probeShelfCover(url))return url;}}}catch{}
+ return '';
+}
+async function repairShelfCovers(){
+ if(state.coverRepairBusy)return;state.coverRepairBusy=true;state.coverRepairStop=false;
+ const books=loadShelf().map(b=>({...b}));let done=0,ok=0,missing=0;
+ const status=()=>{state.coverRepairReport=`표지 확인 ${done}/${books.length}권 · 이미지 확인 ${ok}권 · 찾지 못함 ${missing}권`;if($('shelfCoverStatus'))$('shelfCoverStatus').textContent=state.coverRepairReport;};
+ status();try{for(const original of books){if(state.coverRepairStop)break;
+ const url=await findShelfCover(original);const current=loadShelf(),b=current.find(x=>x.id===original.id);
+ if(url&&b&&b.cover===original.cover&&b.title===original.title&&b.author===original.author){b.coverSource=b.coverSource||b.cover||'';b.cover=url;b.coverCandidates=[url];coverCache.set(coverKey(b),url);if(!write(KEY_SHELF,current))break;ok++;}else missing++;
+ done++;status();if(state.page==='shelf'){const card=[...document.querySelectorAll('[data-shelf-card]')].find(x=>x.dataset.shelfCard===original.id);if(card&&url){const img=card.querySelector('img');if(img){img.src=url;img.dataset.coverUrls=JSON.stringify([url]);img.dataset.coverIndex='0';}}}
+ }}finally{state.coverRepairBusy=false;status();if(state.page==='shelf')render();toast('표지 확인이 끝났습니다. 찾지 못한 책은 원래 주소를 유지합니다.');}
+}
+document.addEventListener('click',e=>{if(e.target.closest('[data-repair-covers]'))repairShelfCovers();if(e.target.closest('[data-stop-covers]')){state.coverRepairStop=true;toast('현재 책 확인 후 중지합니다');}});
+
+function shelfSortNumber(b,type){
+ const combined=String(b.arStage||'');
+ if(type==='ar'){
+  const explicit=String(b.ar??'').trim();
+  if(/^\d+(?:\.\d+)?$/.test(explicit))return Number(explicit);
+  const m=combined.match(/\bAR\s*(\d+(?:\.\d+)?)/i)||combined.match(/^\s*(\d+(?:\.\d+)?)\s*$/);
+  return m?Number(m[1]):null;
+ }
+ const m=(combined+' '+String(b.level||'')).match(/\bJ(?:K|D)?\s*(\d+)\b/i);
+ return m?Number(m[1]):null;
+}
+function sortShelfList(list){return sortBookList(list,listSortValue('shelf'));}
+function shelfSortBox(){return listControls('shelf');}
+function shelfTable(list){
+ const {items,pager}=pageBookList(list,'shelf');
+ return pager+items.map(b=>{const editing=state.shelfEdit===b.id;return `<article class="shelf-card compact-shelf" data-shelf-card="${esc(b.id)}"><details ${editing?'open':''}><summary class="compact-shelf-title"><input type="checkbox" class="pick-box" data-shelf-pick="${esc(b.id)}" ${(state.shelfPick||[]).includes(b.id)?'checked':''} aria-label="엑셀 저장 선택">${coverImage(b)}<span class="compact-level">${esc(shelfValue(b,'arStage')||'미분류')}</span><span>${esc(b.title)}</span></summary><div class="compact-shelf-body"><div class="home-book">${coverImage(b)}<div><b>${esc(b.title)}</b><small>${esc(b.author||'저자 미입력')}</small><small>${esc(shelfValue(b,'arStage')||'')} ${b.pages?' · '+b.pages+'쪽':''}</small></div></div><div class="shelf-actions"><button class="btn small" data-copy-shelf="${esc(b.id)}" data-copy-field="title">제목 복사</button><button class="btn small" data-act="shelfEdit" data-arg="${esc(b.id)}">${editing?'수정 완료':'수정'}</button><button class="btn small danger" data-act="shelfRemove" data-arg="${esc(b.id)}">삭제</button><label><input type="checkbox" data-shelf-read="${esc(b.id)}" > 읽음</label></div><div class="shelf-fields">${SHELF_COLUMNS.map(([k,label])=>`<div><label class="lbl">${label}</label>${editing?`<input data-shelf-id="${esc(b.id)}" data-shelf-field="${k}" aria-label="${label}" value="${esc(shelfValue(b,k))}">`:`<span>${k==='cover'?'표지 표시 중':esc(shelfValue(b,k)||'—')}</span>`}${k!=='cover'?`<button class="btn small" data-copy-shelf="${esc(b.id)}" data-copy-field="${k}">복사</button>`:''}</div>`).join('')}</div></div></details></article>`;}).join('')+pager+(!list.length?'<p class="muted">목록에 해당하는 책이 없습니다.</p>':'')+`<button class="btn primary" data-act="shelfExcel">📥 엑셀 저장 · ${(state.shelfPick||[]).length?'선택 '+state.shelfPick.length+'권':'전체'}</button>`;
+}
+function shelfWorkbook(ids){
+ const wb=XLSX.utils.book_new();
+ for(const [cat,name] of [['영어책읽기','영어 책장'],['한글책읽기','한글 책장']]){
+  const rows=[SHELF_COLUMNS.map(x=>x[1]),...loadShelf().filter(b=>b.cat===cat&&(!ids||ids.includes(b.id))).map(b=>SHELF_COLUMNS.map(([k])=>String(k==='cover'?(coverUrls(b).find(u=>/^https?:/.test(u))||''):shelfValue(b,k))))];
+  const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=SHELF_COLUMNS.map(([k])=>({wch:k==='title'||k==='cover'?35:22}));
+  XLSX.utils.book_append_sheet(wb,ws,name);
+ }
+ return wb;
+}
+function shelfEditInput(t){
+ if(!t.dataset.shelfField)return;
+ const list=loadShelf(),b=list.find(x=>x.id===t.dataset.shelfId);if(!b)return;
+ const k=t.dataset.shelfField;b[k]=t.value;
+ if(k==='title'&&!b.level){const rec=recommendStage(b);if(rec)b.level=rec.stage;}
+ if(k==='rawBarcode')b.isbn=normalizeIsbn(t.value);
+ if(k==='arStage'){
+  const ar=t.value.match(/AR\s*(\d+(?:\.\d+)?)/i),level=t.value.match(/\bJ[KD]?\d+\b/i);
+  b.ar=ar?ar[1]:'';b.level=level?level[0].toUpperCase():'';
+ }
+ if (k === 'cover' || k === 'title') {
+  if (k === 'cover') {
+    b.cover = t.value.trim();
+    b.coverCandidates = [];
+  }
+  coverCache.delete(coverKey(b));
+  const card = t.closest('[data-shelf-card]');
+  if (card) {
+    const newHtml = coverImage(b);
+    card.querySelectorAll('img.cov').forEach(oldImg => {
+      oldImg.outerHTML = newHtml;
+    });
+    mountCovers(card);
+  }
+ }
+ write(KEY_SHELF,list);
+}
+/* ---------- 책장 안 검색: 입력하면 바로 걸러짐 (한글 조합 중에는 대기) ---------- */
+function renderKeepFocus(t) {
+  const pos = t.selectionStart;
+  render();
+  const el = $('shelfSearch');
+  if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch {} }
+}
+document.addEventListener('input', e => {
+  if (e.target.id !== 'shelfSearch' || e.isComposing) return;
+  state.shelfQuery = e.target.value;
+  renderKeepFocus(e.target);
+});
+document.addEventListener('compositionend', e => {
+  if (e.target.id !== 'shelfSearch') return;
+  state.shelfQuery = e.target.value;
+  renderKeepFocus(e.target);
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.shelfPick !== undefined) {
+    const set = new Set(state.shelfPick || []);
+    t.checked ? set.add(t.dataset.shelfPick) : set.delete(t.dataset.shelfPick);
+    state.shelfPick = [...set]; render(); return;
+  }
+  if (t.dataset.printPick !== undefined) {
+    const set = new Set(state.printPick || []);
+    t.checked ? set.add(t.dataset.printPick) : set.delete(t.dataset.printPick);
+    state.printPick = [...set]; render();
+  }
+});
+document.addEventListener('input',e=>shelfEditInput(e.target));
+
+/* ---------- 책장: 중복 판별 · 중복 정리 ---------- */
+const shelfKey = b => {
+  const t = String(b.title || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const a = String(b.author || '').trim().toLowerCase();
+  return [b.cat, t, a].join('|');
+};
+function dedupeShelf() {
+  const list = loadShelf(), seen = new Map(), out = [];
+  let removed = 0;
+  for (const b of list) {
+    const k = shelfKey(b);
+    if (seen.has(k)) {
+      const keep = seen.get(k);
+      for (const f of ['cover', 'isbn', 'rawBarcode', 'author', 'publisher', 'pages', 'arStage', 'ar', 'level', 'kdc', 'callNumber', 'notes', 'bookKind', 'listenLevel']) {
+        if (!keep[f] && b[f]) keep[f] = b[f];
+      }
+      removed++;
+      continue;
+    }
+    seen.set(k, b);
+    out.push(b);
+  }
+  if (!removed) { toast('중복된 책이 없습니다'); return; }
+  if (!confirm(`중복 ${removed}권을 정리할까요?`)) return;
+  write(KEY_SHELF, out);
+  render();
+  toast(`중복 ${removed}권 정리 완료`);
+}
+
+function viewShelf(){state.shelfAdding=true;state.searchCat=state.shelfCat||'영어책읽기';const cat=state.searchCat,list=sortShelfList(loadShelf().filter(b=>b.cat===cat).filter(b=>matchesList(b,state.shelfQuery)));return `<section class="card"><div style="display:flex;align-items:center;justify-content:space-between;gap:5.76px"><h2>${menuIcon(navCfg().shelf)} ${esc(navCfg().shelf.label||'앞으로 읽을 책장')}</h2><button class="btn primary" data-act="camera" aria-label="책장 바코드 촬영">📷 바코드</button></div><div class="row"><button class="btn small" data-act="shelfDedupe">🧹 중복 정리</button></div><div class="seg">${['영어책읽기','한글책읽기'].map(k=>`<button data-act="shelfCat" data-arg="${k}" class="${k===cat?'on':''}">${k==='영어책읽기'?'영어 책장':'한글 책장'}</button>`).join('')}</div></section>${viewSearchInput()}<section class="card"><h3>📂 엑셀 업데이트</h3><select id="impCat"><option value="auto">분류 열·시트 이름으로 영어/한글 구분</option><option value="영어책읽기">영어 책장</option><option value="한글책읽기">한글 책장</option></select><label class="btn">엑셀·CSV 파일 선택<input type="file" id="shelfFile" accept=".xlsx,.xls,.csv" hidden></label><p id="impStatus">${esc(state.importReport||'')}</p><label class="lbl">읽은 날짜</label><input type="date" id="shelfDate" value="${state.date}"><label class="row" style="margin-top:4.8px;font-size:0.86rem;cursor:pointer"><input type="checkbox" id="shelfKeepOnRead" ${state.shelfKeepOnRead?'checked':''} style="width:18px;min-width:18px;height:18px"><span>읽은 뒤에도 책장 유지</span></label><h3>책장 목록 · ${list.length}권</h3><div class="row"><button class="btn primary" data-act="shelfUpload">📂 엑셀 가져오기</button><button class="btn" data-act="shelfTemplate">양식 받기</button></div><div class="row"><button class="btn primary" data-repair-covers ${state.coverRepairBusy?'disabled':''}>🖼 표지 자동 찾기</button><button class="btn" data-stop-covers>중지</button></div><p class="muted" id="shelfCoverStatus">${esc(state.coverRepairReport||'')}</p>${shelfSortBox()}${shelfTable(list)}</section>`;}
+function shelfToRead(id){
+ const b=loadShelf().find(b=>b.id===id);if(!b)return;
+ const date=state.date;if(!importDate(date)){toast('읽은 날짜를 선택하세요');return;}
+ const rec=recommendStage(b);
+ const effectiveLevel=(b.level&&b.level!=='미분류')?b.level:(rec?.stage||'');
+ const list=loadBooks();let done=list.find(x=>x.shelfId===id&&x.date===date);
+ if(!done){done={...b,level:effectiveLevel,id:uid(),shelfId:id,date};delete done.lastRead;list.unshift(done);if(!saveBooks(list)){toast('읽은 책 저장에 실패하여 책장에 유지했습니다');return;}}
+ const days=loadDays();let d=days.find(x=>x.date===date);if(!d){d=blankDay(date);days.push(d);}
+ const x=d.categories[b.cat];if(!x){toast('분류를 확인해 주세요');return;}if(!x.items.includes(done.id))x.items.push(done.id);
+ if(!saveDays(days)){toast('매일 기록 저장에 실패하여 책장에 유지했습니다');return;}
+ const keepInShelf=Boolean($('shelfKeepOnRead')?.checked);
+ if(!keepInShelf){
+  if(!write(KEY_SHELF,loadShelf().filter(x=>x.id!==id))){toast('읽은 기록은 저장했지만 책장 정리가 아직 완료되지 않았습니다');return;}
+ }else if(!b.level&&effectiveLevel){
+  write(KEY_SHELF,loadShelf().map(x=>x.id===id?{...x,level:effectiveLevel}:x));
+ }
+ state.page='shelf';state.filterCat=b.cat;render();toast(keepInShelf?'책장을 유지하면서 읽은 책과 매일 기록에 동시 저장했습니다':'읽은 책과 매일 기록에 저장하고 책장에서 옮겼습니다');
+}
+function selectedBooksToShelf(){
+ const chosen=loadBooks().filter(b=>(state.shelfSelected||[]).includes(b.id));
+ if(!chosen.length){toast('책장에 추가할 책을 선택해 주세요');return;}
+ const shelf=loadShelf();let added=0,skipped=0;
+ for(const b of chosen){
+  const cat=b.cat==='한글책읽기'?'한글책읽기':'영어책읽기';
+  const barcode=String(b.rawBarcode||b.isbn||'').replace(/[\s-]/g,'');
+  const same=shelf.some(x=>x.cat===cat&&(x.sourceReadId===b.id||(barcode&&barcode===String(x.rawBarcode||x.isbn||'').replace(/[\s-]/g,''))||(String(x.title||'').trim().toLowerCase()===String(b.title||'').trim().toLowerCase()&&String(x.author||'').trim().toLowerCase()===String(b.author||'').trim().toLowerCase())));
+  if(same){skipped++;continue;}
+  const copy={...b,id:uid(),cat,sourceReadId:b.id};delete copy.date;delete copy.shelfId;delete copy.lastRead;
+  shelf.push(copy);added++;
+ }
+ if(!write(KEY_SHELF,shelf)){toast('책장 저장에 실패했습니다. 선택은 유지됩니다');return;}
+ state.shelfSelected=[];render();toast(added+'권을 책장에 추가했습니다'+(skipped?' · 이미 있는 '+skipped+'권 제외':''));
+}
+document.addEventListener('change',e=>{const id=e.target.dataset.toShelf;if(!id)return;const set=new Set(state.shelfSelected||[]);e.target.checked?set.add(id):set.delete(id);state.shelfSelected=[...set];const n=document.getElementById('shelfSelectedCount');if(n)n.textContent=set.size;});
+
+
+const acts = {
+  addUser, switchUser:()=>changeUser($('userSelect').value),
+ levelBasis:v=>{state.levelBasis=v;render();},
+ selectedBooksToShelf:()=>selectedBooksToShelf(),
+ shelfPrevPage:()=>{state.shelfPage=Math.max(0,(state.shelfPage||0)-1);render();},
+ shelfNextPage:()=>{state.shelfPage=(state.shelfPage||0)+1;render();},
+ shelfSettings:()=>{state.page='settings';render();document.querySelector('[data-navlabel="shelf"]')?.scrollIntoView({block:'center'});},
+ shelfCat:v=>{syncDraft();state.shelfCat=v;state.searchCat=v;if(state.draft)state.draft.cat=v;render();},
+ shelfRegister:()=>{state.shelfAdding=true;state.myTab='input';state.searchCat=state.shelfCat||'영어책읽기';state.draft=null;state.page='shelf';render();},
+ shelfCancel:()=>{state.shelfAdding=false;state.page='shelf';render();},
+ shelfRead:id=>shelfToRead(id),
+ shelfEdit:id=>{state.shelfEdit=state.shelfEdit===id?null:id;render();},
+ shelfUpload:()=>{state.importDestination='shelf';$('shelfFile').click();},
+ shelfTemplate:()=>{const wb=XLSX.utils.book_new();for(const name of ['영어 책장','한글 책장']){const ws=XLSX.utils.aoa_to_sheet([SHELF_COLUMNS.map(x=>x[1]).concat(['쪽수','분류'])]);XLSX.utils.book_append_sheet(wb,ws,name);}saveWorkbook(wb,'책장_입력양식.xlsx');},
+ shelfExcel:()=>{const sel=state.shelfPick||[];try{saveWorkbook(shelfWorkbook(sel.length?sel:null),'책장_목록_'+todayStr()+'.xlsx');}catch{toast('엑셀 저장에 실패했습니다. 다시 시도해 주세요.');}},
+ shelfRemove:id=>{if(confirm('책장에서 삭제할까요? 읽은 기록은 유지됩니다.')){write(KEY_SHELF,loadShelf().filter(b=>b.id!==id));render();}},
+ pickAll:()=>{state.pickAll=true;openPicker();},
+
+ bottomEdit:k=>{const label=[...document.querySelectorAll('[data-navlabel]')].find(x=>x.dataset.navlabel===k)?.value.trim();const icon=[...document.querySelectorAll('[data-navicon]')].find(x=>x.dataset.navicon===k)?.value.trim();if(!confirm(label?'하단 메뉴를 “'+label+'”로 수정할까요?':'메뉴 이름을 숨기고 그림만 표시할까요?'))return;setNav(k,'label',label);if(icon)setNav(k,'icon',icon);render();},
+ bottomDelete:k=>{const c=navCfg()[k];if(!confirm('“'+c.label+'” 메뉴를 하단에'+(c.hidden?' 추가':'서 삭제')+'할까요? 독서 기록은 유지됩니다.'))return;setNav(k,'hidden',!c.hidden);render();},
+ bottomAdd:()=>{const label=$('bottomName').value.trim(),type=$('bottomTarget').value;if(!label){toast('메뉴 이름을 입력하세요');return;}if(!confirm('“'+label+'” 메뉴를 추가할까요?'))return;write(KEY_MENU,[...loadMenus(),{id:uid(),label,type,nav:true,icon:''}]);rebuildCats();render();},
+
+ myTab:v=>{syncDraft();state.myTab=v;render();},
+ myYear:v=>{state.myYear=(state.myYear||schoolPeriod(todayStr()).year)+Number(v);render();},
+ myRefresh:()=>render(),
+
+ levelTab:v=>{state.levelTab=v;render();},
+ levelMode:v=>{state.levelMode=v;render();},
+ levelMetric:v=>{state.levelMetric=v;render();},
+ levelYear:v=>{state.levelYear=(state.levelYear||schoolPeriod(todayStr()).year)+Number(v);render();},
+  camera: () => { syncDraft(); if (window.RLScanner && window.RLScanner.open) window.RLScanner.open(); else $('sPhotoBtn')?.click(); },
+  copyTitle: i => copyBookTitle(Number(i)),
+  registerCategory: v => {if(state.page==='shelf'&&['영어책읽기','한글책읽기'].includes(v)){acts.shelfCat(v);return;}syncDraft();state.searchCat=v;if(state.draft)state.draft.cat=v;state.page='search';render();syncDraft();window.scrollTo(0,0);},
+  go: v => { if (String(v).startsWith('n:')) { menuGo(String(v).slice(2)); return; } state.page = v; render(); window.scrollTo(0, 0); },
+  cat: v => {
+    // 책 등록 화면에서는 상단 아이콘이 분류 선택을 바꿉니다.
+    if (state.page === 'search') { syncDraft(); state.searchCat = v; render(); return; }
+    state.filterCat = v; state.page = 'books'; render(); window.scrollTo(0, 0);
+  },
+  shift: v => { state.date = addDays(state.date, Number(v)); render(); },
+  pick: () => {state.pickAll=false;openPicker();},
+  pickOk: () => applyPick(),
+  pickCancel: () => $('picker').classList.remove('show'),
+  unlink: v => { const [cat, id] = v.split('|'); updateDay(state.date, d => { d.categories[cat].items = d.categories[cat].items.filter(x => x !== id); }); render(); },
+  delBook: id => {
+    if (!confirm('이 책 기록을 삭제할까요? 날짜별 기록에서도 함께 빠집니다.')) return;
+    saveBooks(loadBooks().filter(b => b.id !== id));
+    saveDays(loadDays().map(d => { CATS.forEach(c => { d.categories[c.key].items = d.categories[c.key].items.filter(x => x !== id); }); return d; }));
+    render();
+  },
+  search: () => { syncDraft(); runSearch(); },
+  result: i => { state.infoIdx = Number(i); openInfo(); },
+  infoClose: () => closeInfo(),
+  infoPick: () => {
+    const b = { ...state.lastResults[state.infoIdx] }; if (!b.title) return;
+    delete b.desc; closeInfo();
+    const extracted = extractStageFromTitle({ title: b.title, level: b.level });
+    const rec = recommendStage({ cat: state.searchCat, title: extracted.title, pages: b.pages, ar: b.ar || '' });
+    state.draft = { ...b, title: extracted.title, level: extracted.level || rec?.stage || '', rawBarcode:state.lastScan?.barcode===normalizeIsbn(b.isbn)?state.lastScan.barcode:(b.isbn||''),scannedAt:state.lastScan?.barcode===normalizeIsbn(b.isbn)?state.lastScan.at:'', cat: state.searchCat, score: 0, date: state.date, memo: '', ar: b.ar || '' };
+    render(); syncDraft(); $('formCard').scrollIntoView({ behavior: 'smooth' });
+  },
+  manual: () => {
+    const t = prompt('책 제목을 입력하세요'); if (!t?.trim()) return;
+    const extracted = extractStageFromTitle({ title: t.trim(), level: '' });
+    const rec = recommendStage({ cat: state.searchCat, title: extracted.title, pages: 0, ar: '' });
+    state.draft = { title: extracted.title, author: '', cover: '', pages: 0, cat: state.searchCat, level: extracted.level || rec?.stage || '', score: 0, date: state.date, memo: '', ar: '' };
+    render(); syncDraft();
+  },
+  nlPaste: async () => {
+    try { state.lastResults = await enrichItems(parseNl($('nlPaste').value)); state.nlNote = `XML에서 ${state.lastResults.length}건을 가져왔습니다.`; render(); }
+    catch { toast('XML 형식을 확인해 주세요'); }
+  },
+  draftCover: () => { syncDraft(); if (state.draft) { coverCache.delete(coverKey(state.draft)); renderForm(); mountCovers($('formCard')); } },
+  editCover: () => {
+    const b = { ...loadBooks().find(b => b.id === state.editId), ...state.editCover };
+    if (b.isbn !== normalizeIsbn($('eIsbn').value)) { if (!String(b.cover || '').startsWith('data:')) b.cover = ''; b.coverCandidates = []; }
+    b.isbn = normalizeIsbn($('eIsbn').value);
+    coverCache.delete(coverKey(b)); state.editCover = coverFields(b);
+    $('editCoverPreview').innerHTML = coverImage(b, true); mountCovers($('editCoverPreview'));
+  },
+  save: () => saveDraft(),
+  period: v => { state.period = v; render(); },
+  imp: () => $('impFile').click(),
+  dispFont:v=>{if(APP_FONTS[v]){write(KEY_DISPLAY,{...dispCfg(),font:v});applyDisplay();render();}},
+  dispScale: v => { write(KEY_DISPLAY, { ...dispCfg(), scale: Number(v) }); applyDisplay(); render(); },
+  dispTheme: v => { write(KEY_DISPLAY, { ...dispCfg(), theme: v }); applyDisplay(); render(); },
+  dispPick: v => { write(KEY_DISPLAY, { ...dispCfg(), pick: v }); render(); },
+  dispColor: v => { const c = dispCfg(), role = c.pick || 'bg'; write(KEY_DISPLAY, { ...c, colors: { ...(c.colors || {}), [role]: v || '' } }); applyDisplay(); render(); },
+  dispReset: () => { write(KEY_DISPLAY, { ...dispCfg(), colors: {} }); applyDisplay(); render(); },
+  iconReset:key=>saveSharedIcon(key,undefined),
+  iconNone:key=>saveSharedIcon(key,null),
+  iconEmoji:key=>{const emoji=prompt('메뉴에 표시할 이모티콘을 입력하세요. 예: 📚 🎧','');if(emoji===null||!emoji.trim())return;const svg='<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><text x="48" y="68" text-anchor="middle" font-size="62">'+esc(emoji.trim())+'</text></svg>';saveSharedIcon(key,'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg));},
+  chooseFolder: () => chooseBackupFolder(),
+  disconnectFolder: () => disconnectBackupFolder(),
+  backup: () => downloadBackup(),
+  mergeFallbackDownload:()=>{if(state.mergeFallback)downloadJsonText(state.mergeFallback,'독서기록_병합결과_'+todayStr()+'.json');},
+  beforeMergeBackup:()=>{const raw=beforeMergeMemory||userStorage.getItem('readingBeforeMerge');if(!raw){toast('아직 백업을 합친 적이 없습니다.');return;}const u=URL.createObjectURL(new Blob([raw],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='독서기록_합치기전.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);},
+  restore: () => $('restoreFile').click(),
+  editBook: id => openEdit(id),
+  editSave: () => saveEdit(),
+  editCancel: () => { state.editId = null; $('editModal').classList.remove('show'); },
+  menuSave: () => {
+    const name = $('mName').value.trim(); if (!name) { toast('메뉴 이름을 입력하세요'); return; }
+    const type = $('mType').value, arg = type === 'books' ? $('mCat').value : type === 'url' ? $('mUrl').value.trim() : '';
+    if (type === 'url' && !/^https?:\/\//i.test(arg)) { toast('http 또는 https로 시작하는 주소를 입력하세요'); return; }
+    const list = loadMenus(), i = list.findIndex(x => x.id === state.menuEditId), old = i >= 0 ? list[i] : null;
+    const icon = state.menuPhoto || $('mIcon').value.trim() || old?.icon || '🔗';
+    const item = { id: old ? old.id : uid(), label: name, icon, type, arg, nav: $('mNav').checked };
+    if(!confirm(old?"이 메뉴를 수정할까요?":"이 메뉴를 추가할까요?"))return;
+    if (old) list[i] = item; else list.push(item);
+    write(KEY_MENU, list); rebuildCats(); state.menuEditId = null; state.menuPhoto = null; render(); toast('메뉴를 저장했습니다');
+  },
+  menuEdit: id => { state.menuEditId = id; state.menuPhoto = null; render(); },
+  menuCancel: () => { state.menuEditId = null; state.menuPhoto = null; render(); },
+  menuDel: id => {
+    if (!confirm('이 메뉴를 삭제할까요?')) return;
+    write(KEY_MENU, loadMenus().filter(x => x.id !== id)); rebuildCats();
+    if (state.menuEditId === id) state.menuEditId = null;
+    render();
+  },
+  menuGo: id => menuGo(id),
+  sort: v => { state.sortBy = v; render(); },
+  printList: () => window.print(),
+  goDay: v => { state.homeDay = v; render(); },
+  shelfDedupe: () => dedupeShelf(),
+  shelfExtSearch: () => { state.shelfQuery = $('shelfSearch')?.value || ''; runSearch(state.shelfQuery); },
+  printSelected: () => printSelectedBooks(),
+  booksLevel: v => { state.booksLevel = v; render(); },
+  secToggle: v => { const y = window.scrollY; state.mySec = state.mySec || {}; const cur = state.mySec[v]; state.mySec[v] = !(cur === undefined ? MY_SEC_OPEN_DEFAULT.includes(v) : cur); render(); window.scrollTo(0, y); },
+  toggleHomeFold: v => { state.homeFolded = state.homeFolded || {}; state.homeFolded[v] = !state.homeFolded[v]; render(); },
+  homeShift: v => { state.homeAnchor = shiftAnchor('month', state.homeAnchor || todayStr(), Number(v)); render(); },
+  statShift: v => { state.statDate = shiftAnchor(state.period, state.statDate, Number(v)); render(); },
+  arParse: () => {
+    syncDraft();
+    const t = $('arPaste')?.value || '';
+    const atos = t.match(/ATOS[^0-9]{0,40}(\d+(?:\.\d+)?)/i), wc = t.match(/Word\s*Count[^0-9]{0,40}([\d,]+)/i);
+    if (!atos) { toast('ATOS Level을 찾지 못했습니다'); return; }
+    if (atos) state.draft.ar = atos[1];
+
+    renderForm(); mountCovers($('formCard')); syncDraft(); toast('AR 지수를 채웠습니다');
+  },
+  delPhoto: v => {
+    const [cat, i] = v.split('|');
+    if (!confirm('이 사진을 삭제할까요?')) return;
+    const all = readPhotos(), k = state.date + '|' + cat;
+    all[k] = (all[k] || []).filter((_, n) => n !== Number(i));
+    if (!all[k].length) delete all[k];
+    write(KEY_PHOTO, all); render();
+  },
+  cleanTitles: () => {
+    const books = loadBooks();
+    const shelf = loadShelf();
+    let changedBooks = 0, changedShelf = 0;
+    const nextBooks = books.map(b => {
+      const cleaned = extractStageFromTitle(b);
+      if (cleaned.title !== b.title) changedBooks++;
+      return cleaned;
+    });
+    const nextShelf = shelf.map(b => {
+      const cleaned = extractStageFromTitle(b);
+      if (cleaned.title !== b.title) changedShelf++;
+      return cleaned;
+    });
+    const total = changedBooks + changedShelf;
+    if (!total) {
+      toast('정리할 [J2], [JK] 문자가 포함된 제목이 없습니다.');
+      return;
+    }
+    if (!confirm(`읽은 책 ${changedBooks}권, 책장 ${changedShelf}권의 제목에서 [J2], [JK] 표기를 제거할까요? (단계 정보는 유지됩니다)`)) return;
+    if (changedBooks) saveBooks(nextBooks);
+    if (changedShelf) write(KEY_SHELF, nextShelf);
+    render();
+    toast(`총 ${total}권의 책 제목을 정리했습니다.`);
+  },
+  linkAll: () => {
+    if (!confirm('어느 날짜 기록에도 없는 책을 모두 해당 날짜의 독서 기록으로 넣어 통계에 반영할까요?')) return;
+    const n = linkBooks(() => true); render(); toast(n ? `${n}권을 독서 통계에 반영했습니다` : '반영할 책이 없습니다');
+  },
+  navReset: key => { const s = read(KEY_NAV, {}); delete s[key]; write(KEY_NAV, s); render(); }
+};
+document.addEventListener('click', e => {
+  const recBtn = e.target.closest('[data-apply-rec]');
+  if (recBtn) {
+    const p = recBtn.dataset.applyRec, stg = recBtn.dataset.recStage, sel = $(p + 'Level');
+    if (sel && stg) {
+      sel.value = stg;
+      sel.dataset.userTouched = '1';
+      updateStageRecommendUI(p);
+      if (p === 'f') syncDraft();
+      if (p === 'e') autoSaveEdit();
+      toast('추천 단계 ' + stg + '을(를) 적용했습니다');
+    }
+    return;
+  }
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  acts[el.dataset.act]?.(el.dataset.arg);
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if(t.dataset.benchmark){const refs=read('readingBenchmarks',{}),k=t.dataset.benchKey;refs[k]??={};refs[k][t.dataset.benchmark]=t.value;write('readingBenchmarks',refs);}
+  else if (t.dataset.navlabel !== undefined) { /* 수정 버튼에서 확인 후 반영 */ }
+  else if (t.dataset.navicon !== undefined) { /* 수정 버튼에서 확인 후 반영 */ }
+  else if (t.dataset.profile) { const p = profile(); p[t.dataset.profile] = t.value; write(KEY_PROFILE, p); $('brand').textContent = p.name + ' · ' + p.grade; }
+  else if (t.dataset.nlkey !== undefined) write(KEY_NL, t.value.trim());
+  else if (t.dataset.time) {
+    const cat = t.dataset.cat, k = t.dataset.time;
+    if (listenCat(cat)) {
+      // 입력한 전체 시간에서 책에서 넣은 듣기 시간을 뺀 값만 직접 입력으로 저장합니다.
+      const h = Number(document.querySelector(`[data-cat="${cat}"][data-time="hours"]`).value) || 0;
+      const m = Number(document.querySelector(`[data-cat="${cat}"][data-time="minutes"]`).value) || 0;
+      const manual = Math.max(0, h * 60 + m - listenOn(state.date, cat));
+      updateDay(state.date, d => { d.categories[cat].hours = Math.floor(manual / 60); d.categories[cat].minutes = manual % 60; });
+    } else updateDay(state.date, d => { d.categories[cat][k] = Math.max(0, Number(t.value) || 0); });
+  }
+  else if (t.id && t.closest('#app') && ['sQ','fCat','fScore','fPages','fAr','fDate','fMemo','fIsbn','fListen','fLevel','fWords','fKind','fListenLevel','fTitle','fAuthor','sCat','nlPaste','fSyncBoth'].includes(t.id)) {
+    if (t.id === 'nlPaste') return;
+    if (['fTitle','fPages','fAr'].includes(t.id)) updateStageRecommendUI('f');
+    syncDraft();
+  }
+  if (state.editId && t.closest && t.closest('#editSheet')) {
+    if (['eTitle','ePages','eAr'].includes(t.id)) updateStageRecommendUI('e');
+    autoSaveEdit();
+  }
+});
+document.addEventListener('change', async e => {
+  const t = e.target;
+  if(t.dataset.shelfRead){if(t.checked)shelfToRead(t.dataset.shelfRead);render();}
+  else if(t.id==='myMonth'){state.myMonth=t.value;render();}
+  else if(t.id==='myMetric'){state.myMetric=t.value;render();}
+  else if(t.id==='myGrade'){state.myGrade=t.value;render();}
+  else if (t.id === 'dayPick' && t.value) { state.date = t.value; render(); }
+  else if (t.dataset.time) { /* 입력 중 저장 완료 */ }
+  else if (t.id === 'fCat') { syncDraft(); renderForm(); mountCovers($('formCard')); }
+  else if (t.id === 'sCat') { syncDraft();if(state.page==='shelf'){state.shelfCat=t.value;if(state.draft)state.draft.cat=t.value;render();} }
+  else if (t.id === 'homeYmPick' && t.value) {
+    const [ny, nm] = t.value.split('-').map(Number);
+    const cur = new Date((state.homeAnchor || todayStr()) + 'T00:00:00');
+    const maxD = new Date(ny, nm, 0).getDate();
+    const nd = Math.min(cur.getDate() || 1, maxD);
+    state.homeAnchor = `${ny}-${pad(nm)}-${pad(nd)}`;
+    render();
+  }
+  else if (t.id === 'statDate' && t.value) { state.statDate = t.value; render(); }
+  else if (/^(fCover|eCover)2?$/.test(t.id) && t.files[0]) {
+    try {
+      const url = await photoDataUrl(t.files[0], 480);
+      if (t.id.startsWith('fCover')) { syncDraft(); state.draft.cover = url; state.draft.coverCandidates = []; coverCache.delete(coverKey(state.draft)); syncDraft(); renderForm(); mountCovers($('formCard')); }
+      else { state.editCover.cover = url; state.editCover.coverCandidates = []; const b = { ...loadBooks().find(b => b.id === state.editId), ...state.editCover }; coverCache.delete(coverKey(b)); $('editCoverPreview').innerHTML = coverImage(b, true); mountCovers($('editCoverPreview')); }
+      toast('표지 사진을 넣었습니다');
+    } catch { toast('사진을 읽지 못했습니다. 다른 사진을 선택해 주세요'); }
+  }
+  else if (t.id === 'sPhotoBtn') scanPhoto(t.files[0]);
+  else if (t.id === 'restoreFile') restoreBackup(t.files[0]);
+  else if (t.id === 'impFile'){state.importDestination='read';await importFile(t.files[0]);if(t)t.value='';}
+  else if(t.id==='shelfFile'){state.importDestination='shelf';importFile(t.files[0]);}
+  else if(t.id==='shelfDate'&&t.value){state.date=t.value;render();}
+  else if(t.id==='shelfKeepOnRead'){state.shelfKeepOnRead=t.checked;}
+  else if (t.dataset.photoCat && t.files[0]) {
+    const cat = t.dataset.photoCat, k = state.date + '|' + cat;
+    try {
+      const url = await photoDataUrl(t.files[0]);
+      const all = readPhotos(); all[k] = [...(all[k] || []), url];
+      write(KEY_PHOTO, all); render(); toast('사진을 넣었습니다');
+    } catch { toast('사진을 저장하지 못했습니다. 저장 공간이 부족하면 오래된 사진을 지워 주세요'); }
+    t.value = '';
+  }
+  else if (t.id === 'mFile' && t.files[0]) {
+    try { state.menuPhoto = await toDataUrl(t.files[0], 96); toast('사진을 골랐습니다. 저장을 눌러 주세요'); }
+    catch { toast('사진을 읽지 못했습니다'); }
+  }
+  else if (t.dataset.navfile && t.files[0]) { const url = await toDataUrl(t.files[0], 96); if(confirm('이 사진으로 하단 메뉴를 수정할까요?')){setNav(t.dataset.navfile, 'icon', url); render(); toast('하단 메뉴 사진을 바꿨습니다');} }
+  else if (t.dataset.iconFile && t.files[0]) { const url = await toDataUrl(t.files[0],256); saveSharedIcon(t.dataset.iconFile,url); }
+  else if (t.dataset.nlkey !== undefined) { write(KEY_NL, t.value.trim()); toast('인증키를 저장했습니다'); }
+  else if (t.dataset.profile) { const p = profile(); p[t.dataset.profile] = t.value; write(KEY_PROFILE, p); $('brand').textContent = p.name + ' · ' + p.grade; }
+  if (state.editId && t.closest && t.closest('#editSheet')) autoSaveEdit();
+});
+/* 오류가 난 표지는 ISBN 기반의 다음 출처로 넘어갑니다. */
+document.addEventListener('error', e => {
+  const img = e.target; if (img.tagName !== 'IMG' || img.src === FALLBACK) return;
+  if (img.hasAttribute('data-cover-key')) {
+    if (img.src.startsWith('data:image/svg+xml')) return;
+    nextCover(img);
+  } else {
+    img.src = FALLBACK;
+  }
+}, true);
+document.addEventListener('load', e => { if (e.target.tagName === 'IMG' && e.target.hasAttribute('data-cover-key')) coverLoaded(e.target); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'sQ') { syncDraft(); runSearch(); } });
+
+
+// Local writes are synchronous; folder backups are serialized so older writes cannot win.
+let backupFolder = null, backupRunning = false, backupDirty = false;
+let saveMessage = '이 브라우저에 자동 저장됩니다.';
+function showSaveStatus(message) {
+  saveMessage = message;
+  if(pendingWrites.size)message='저장 실패 · '+pendingWrites.size+'건 재시도 대기. 화면을 닫지 말고 백업해 주세요.';
+  saveMessage=message;
+  if ($('saveStatus')) $('saveStatus').textContent = message;
+  if ($('recoverInputButton')) { $('recoverInputButton').title=message; $('recoverInputButton').style.color=pendingWrites.size?'#b91c1c':''; }
+}
+function notifySaved() {
+  if(shelfPending!==undefined||shelfWorker){showSaveStatus('책장 저장 중 · 완료될 때까지 화면을 닫지 마세요.');flushShelfWrites().then(()=>notifySaved()).catch(()=>showSaveStatus('책장 저장 실패 · 화면을 닫지 말고 백업해 주세요. 자동 재시도합니다.'));return;}
+  showSaveStatus('브라우저 저장 완료 · ' + new Date().toLocaleTimeString('ko-KR'));
+  if (backupFolder) { backupDirty = true; queueMicrotask(flushFolderBackup); }
+}
+function backupSnapshot() {
+  return {userId:ACTIVE_USER,createdAt:new Date().toISOString(), books:loadBooks(), days:loadDays(),
+    profile:profile(), icons:read(KEY_ICONS,{}), photos:readPhotos(), menus:loadMenus(),
+    studyTemplates:studyTemplates(),inputRecovery:read('readingInputRecovery',{}),shelf:loadShelf(),nav:read(KEY_NAV,{}),benchmarks:read('readingBenchmarks',{}),draft:read(KEY_DRAFT,null)};
+}
+function folderStore(mode, value) {
+  return new Promise((resolve,reject)=>{
+    const request=indexedDB.open(ACTIVE_USER==='legacy'?'reading-backup-location':'reading-backup-location-'+ACTIVE_USER,1);
+    request.onupgradeneeded=()=>request.result.createObjectStore('settings');
+    request.onerror=()=>reject(request.error);
+    request.onsuccess=()=>{
+      const db=request.result, tx=db.transaction('settings',mode==='get'?'readonly':'readwrite');
+      const store=tx.objectStore('settings');
+      const op=mode==='get'?store.get('folder'):mode==='delete'?store.delete('folder'):store.put(value,'folder');
+      tx.oncomplete=()=>{resolve(op.result);db.close()};tx.onerror=()=>{reject(tx.error);db.close()};
+    };
+  });
+}
+async function flushFolderBackup() {
+  if(backupRunning || !backupFolder)return;
+  backupRunning=true;
+  try {
+    while(backupDirty && backupFolder){
+      backupDirty=false;
+      const handle=await backupFolder.getFileHandle('독서기록_'+ACTIVE_USER+'_자동백업.json',{create:true});
+      const stream=await handle.createWritable();
+      await stream.write(JSON.stringify(backupSnapshot(),null,2));await stream.close();
+    }
+    showSaveStatus('브라우저·폴더 저장 완료 · '+new Date().toLocaleTimeString('ko-KR'));
+  } catch(e){
+    backupFolder=null;
+    showSaveStatus('브라우저 저장 완료 · 폴더 백업 실패: 폴더를 다시 연결해 주세요.');
+  } finally {backupRunning=false;}
+}
+async function chooseBackupFolder(){
+  if(window.AndroidBridge){toast('이 앱은 백업 파일을 다운로드/ReadingLog 폴더에 저장합니다.');return;}
+  if(!window.showDirectoryPicker){toast('이 브라우저는 폴더 지정을 지원하지 않습니다. 백업 파일 다운로드를 이용해 주세요.');return;}
+  try{
+    const folder=await window.showDirectoryPicker({mode:'readwrite'});
+    backupFolder=folder;
+    try{await folderStore('put',folder);}catch{toast('폴더 연결은 현재 실행 중에만 유지됩니다.');}
+    write('readingFolderName',folder.name);render();
+    backupDirty=true;await flushFolderBackup();
+  }catch(e){if(e.name!=='AbortError')toast('폴더를 연결하지 못했습니다. 백업 파일 다운로드를 이용해 주세요.');}
+}
+async function disconnectBackupFolder(){
+  backupFolder=null;backupDirty=false;
+  try{await folderStore('delete');}catch{}
+  write('readingFolderName','미지정');render();
+}
+async function restoreBackupFolder(){
+  try{
+    const folder=await folderStore('get');if(!folder)return;
+    if(await folder.queryPermission({mode:'readwrite'})==='granted'){
+      backupFolder=folder;backupDirty=true;await flushFolderBackup();
+    }else showSaveStatus('브라우저 자동 저장 중 · 폴더 백업을 사용하려면 다시 연결해 주세요.');
+  }catch{}
+}
+
+
+const KEY_INPUTS='readingInputRecovery';
+function inputScope(){return state.page+'|'+state.date+'|'+(state.editId||'');}
+function fieldKey(t){
+  if(!t.matches?.('input,textarea,select')||['file','password','checkbox','radio','button','submit'].includes(t.type))return '';
+  if(t.id)return '#'+t.id;
+  for(const k of ['navlabel','navicon','profile','time','benchmark']){
+    if(t.dataset[k]!==undefined)return JSON.stringify([k,t.dataset[k],t.dataset.cat||'',t.dataset.benchKey||'']);
+  }
+  return '';
+}
+function captureInput(t){
+  const k=fieldKey(t);if(!k)return;
+  const all=read(KEY_INPUTS,{}),scope=inputScope();all[scope]??={};all[scope][k]=t.value;
+  write(KEY_INPUTS,all);
+}
+function restoreExtraInputs(){
+  const fields=read(KEY_INPUTS,{})[inputScope()]||{};
+  document.querySelectorAll('input,textarea,select').forEach(t=>{
+    if(t.dataset.navlabel!==undefined||t.dataset.navicon!==undefined||['nlPaste','bottomName','bottomTarget'].includes(t.id)){
+      const k=fieldKey(t);if(Object.hasOwn(fields,k))t.value=fields[k];
+    }
+  });
+}
+function recoverInputs(){
+  const fields=read(KEY_INPUTS,{})[inputScope()]||{};
+  const targets=[...document.querySelectorAll('input,textarea,select')].filter(t=>Object.hasOwn(fields,fieldKey(t)));
+  if(!targets.length){toast('이 화면에 복원할 입력이 없습니다.');return;}
+  if(!confirm('이 화면의 마지막 입력 내용을 복원할까요?'))return;
+  targets.forEach(t=>{t.value=fields[fieldKey(t)];t.dispatchEvent(new Event('input',{bubbles:true}));});
+  toast('마지막 입력을 복원했습니다');
+}
+function mountSaveIndicator(){
+  $('saveIndicator')?.remove();
+  const button=$('recoverInputButton');
+  if(button){button.onclick=recoverInputs;button.title=saveMessage;}
+}
+function flushCurrentInputs(){
+  document.querySelectorAll('input,textarea,select').forEach(t=>{
+    // File inputs and confirmation-controlled checkboxes are never replayed.
+    if(fieldKey(t))captureInput(t);
+  });
+  if($('sQ')||$('fTitle'))syncDraft();
+  if(state.editId&&$('eTitle'))autoSaveEdit();
+  if(pendingWrites.size)retryPendingWrites();
+}
+document.addEventListener('input',e=>captureInput(e.target),true);
+document.addEventListener('change',e=>captureInput(e.target),true);
+document.addEventListener('compositionend',e=>{
+  e.target.dispatchEvent(new Event('input',{bubbles:true}));
+});
+window.addEventListener('pagehide',flushCurrentInputs);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushCurrentInputs();});
+window.addEventListener('beforeunload',e=>{
+  flushCurrentInputs();
+  if(pendingWrites.size||shelfPending!==undefined||shelfWorker){e.preventDefault();e.returnValue='저장하지 못한 내용이 있습니다.';}
+});
+setInterval(()=>{if(pendingWrites.size)retryPendingWrites();if(shelfPending!==undefined&&!shelfWorker)flushShelfWrites().then(()=>notifySaved()).catch(()=>{});},3000);
+
+const storageLoading=document.createElement('div');storageLoading.style='position:fixed;inset:0;z-index:99999;background:white;display:grid;place-items:center';storageLoading.textContent='책장 저장소를 확인하고 있습니다…';document.body.append(storageLoading);
+initializeShelfDb().then(()=>{rebuildCats();applyDisplay();render();restoreBackupFolder();storageLoading.remove();if(!shelfDb)showSaveStatus('대용량 책장 저장소 사용 불가 · 기존 기록을 백업해 주세요.');});

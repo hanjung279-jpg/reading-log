@@ -12,9 +12,13 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
+import android.util.Base64
 import android.util.Log
+import android.view.ViewGroup
 import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
+import android.webkit.JsPromptResult
+import android.webkit.JsResult
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -23,10 +27,13 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import androidx.webkit.WebViewAssetLoader
@@ -45,8 +52,14 @@ import java.util.concurrent.Executors
  *
  * 앱 자산(app/src/main/assets)을 WebViewAssetLoader로
  * https://appassets.androidplatform.net/assets/ 에서 제공하므로
- * localStorage, getUserMedia(후면 카메라), MediaRecorder(음성 메모),
- * navigator.vibrate, fetch(도서 검색 API)가 일반 HTTPS 웹페이지처럼 동작합니다.
+ * localStorage·IndexedDB, getUserMedia(후면 카메라), navigator.vibrate,
+ * fetch(도서 검색 API)가 일반 HTTPS 웹페이지처럼 동작합니다.
+ *
+ * 이 파일에서 처리하는 웹뷰 ↔ 안드로이드 연결:
+ *  1) 카메라 런타임 권한 (onPermissionRequest → RequestMultiplePermissions → grant)
+ *  2) 파일 선택 (.json·.xlsx·.csv 백업 가져오기 / 사진)
+ *  3) 자바스크립트 alert·confirm·prompt (앱이 확인창을 자주 씀)
+ *  4) 백업·엑셀 파일 저장(다운로드/ReadingLog) 과 외부 링크 열기
  */
 class MainActivity : AppCompatActivity() {
 
@@ -142,6 +155,7 @@ class MainActivity : AppCompatActivity() {
             displayZoomControls = false
             textZoom = 100
             cacheMode = WebSettings.LOAD_DEFAULT
+            setGeolocationEnabled(false)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 setSafeBrowsingEnabled(true)
             }
@@ -163,12 +177,7 @@ class MainActivity : AppCompatActivity() {
             ): Boolean {
                 val url = request.url
                 if (url.host == ASSETS_HOST) return false
-                return try {
-                    startActivity(Intent(Intent.ACTION_VIEW, url))
-                    true
-                } catch (e: ActivityNotFoundException) {
-                    false
-                }
+                return openExternally(url.toString())
             }
         }
 
@@ -212,6 +221,15 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
+            /**
+             * <input type="file"> 처리.
+             *
+             * 사진 입력(accept="image/*")은 지금처럼 갤러리 + 카메라 촬영을 함께 보여 주고,
+             * 백업 가져오기(accept=".json")나 엑셀·CSV(accept=".xlsx,.xls,.csv")는
+             * type="*/*" 로 연다. application/json 으로 좁히면 안드로이드 문서 선택기가
+             * .json 파일을 회색으로 막거나 목록에서 아예 감추는 경우가 흔하고,
+             * .json 을 application/octet-stream / text/plain 으로 보는 기기도 있다.
+             */
             override fun onShowFileChooser(
                 view: WebView?,
                 callback: ValueCallback<Array<Uri>>?,
@@ -222,50 +240,130 @@ class MainActivity : AppCompatActivity() {
                 filePathCallback = callback
                 cameraImageUri = null
 
-                val galleryIntent = Intent(Intent.ACTION_GET_CONTENT).apply {
-                    addCategory(Intent.CATEGORY_OPENABLE)
-                    type = "image/*"
-                }
-                val chooser = Intent.createChooser(galleryIntent, "사진 선택")
+                val acceptTypes = params?.acceptTypes
+                    ?.map { it.trim().lowercase(Locale.US) }
+                    ?.filter { it.isNotEmpty() }
+                    .orEmpty()
+                val imageOnly = acceptTypes.isEmpty() ||
+                    acceptTypes.any { it == "image/*" || it.startsWith("image/") }
+                val multiple = params?.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE
 
-                try {
-                    val photoFile = createImageFile()
-                    val photoUri = FileProvider.getUriForFile(
-                        this@MainActivity,
-                        "$packageName.fileprovider",
-                        photoFile
-                    )
-                    cameraImageUri = photoUri
-                    val cameraIntent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
-                        putExtra(MediaStore.EXTRA_OUTPUT, photoUri)
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                            Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                val target: Intent = if (!imageOnly) {
+                    val documentIntent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "*/*"
+                        if (multiple) putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
                     }
-                    chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(cameraIntent))
-                } catch (e: IOException) {
-                    Log.w(TAG, "camera intent unavailable", e)
-                } catch (e: Exception) {
-                    Log.w(TAG, "camera app unavailable", e)
+                    Intent.createChooser(documentIntent, "파일 선택")
+                } else {
+                    val cameraIntent = buildCameraIntent()
+                    if (cameraIntent != null && params?.isCaptureEnabled == true) {
+                        // capture 속성이 있는 입력은 카메라를 바로 연다(실패하면 아래 선택창으로).
+                        if (launchChooser(cameraIntent)) return true
+                    }
+                    val galleryIntent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "image/*"
+                        if (multiple) putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                    }
+                    Intent.createChooser(galleryIntent, "사진 선택").apply {
+                        if (cameraIntent != null) {
+                            putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(cameraIntent))
+                        }
+                    }
                 }
+                if (launchChooser(target)) return true
+                // 아무 앱도 열 수 없으면 웹뷰가 기다리지 않도록 취소를 돌려준다.
+                filePathCallback = null
+                cameraImageUri = null
+                return false
+            }
 
-                return try {
-                    fileChooserLauncher.launch(chooser)
-                    true
-                } catch (e: ActivityNotFoundException) {
-                    filePathCallback = null
-                    cameraImageUri = null
-                    false
+            /* 앱이 confirm/prompt 로 확인을 받는 곳이 많아 웹뷰 기본 동작에 맡기지 않습니다. */
+            override fun onJsAlert(
+                view: WebView?,
+                url: String?,
+                message: String?,
+                result: JsResult?
+            ): Boolean {
+                if (result == null) return false
+                if (isFinishing || isDestroyed) {
+                    result.cancel()
+                    return true
                 }
+                AlertDialog.Builder(this@MainActivity)
+                    .setMessage(message ?: "")
+                    .setCancelable(false)
+                    .setPositiveButton("확인") { _, _ -> result.confirm() }
+                    .setOnCancelListener { result.cancel() }
+                    .show()
+                return true
+            }
+
+            override fun onJsConfirm(
+                view: WebView?,
+                url: String?,
+                message: String?,
+                result: JsResult?
+            ): Boolean {
+                if (result == null) return false
+                if (isFinishing || isDestroyed) {
+                    result.cancel()
+                    return true
+                }
+                AlertDialog.Builder(this@MainActivity)
+                    .setMessage(message ?: "")
+                    .setCancelable(false)
+                    .setPositiveButton("확인") { _, _ -> result.confirm() }
+                    .setNegativeButton("취소") { _, _ -> result.cancel() }
+                    .setOnCancelListener { result.cancel() }
+                    .show()
+                return true
+            }
+
+            override fun onJsPrompt(
+                view: WebView?,
+                url: String?,
+                message: String?,
+                defaultValue: String?,
+                result: JsPromptResult?
+            ): Boolean {
+                if (result == null) return false
+                if (isFinishing || isDestroyed) {
+                    result.cancel()
+                    return true
+                }
+                val input = EditText(this@MainActivity).apply {
+                    setText(defaultValue ?: "")
+                    setSingleLine(false)
+                    setSelection(text.length)
+                }
+                val container = FrameLayout(this@MainActivity).apply {
+                    val pad = (16 * resources.displayMetrics.density).toInt()
+                    setPadding(pad, pad / 2, pad, 0)
+                    addView(
+                        input,
+                        FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT
+                        )
+                    )
+                }
+                AlertDialog.Builder(this@MainActivity)
+                    .setMessage(message ?: "")
+                    .setView(container)
+                    .setCancelable(false)
+                    .setPositiveButton("확인") { _, _ -> result.confirm(input.text.toString()) }
+                    .setNegativeButton("취소") { _, _ -> result.cancel() }
+                    .setOnCancelListener { result.cancel() }
+                    .show()
+                return true
             }
 
             override fun onConsoleMessage(message: ConsoleMessage): Boolean {
                 Log.d(TAG, "[web] ${message.message()} (${message.sourceId()}:${message.lineNumber()})")
                 return true
             }
-        }
-
-        webView.setDownloadListener { url, _, contentDisposition, mimeType, _ ->
-            handleDownload(url, contentDisposition, mimeType)
         }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -301,6 +399,56 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
+    private fun launchChooser(intent: Intent): Boolean {
+        return try {
+            fileChooserLauncher.launch(intent)
+            true
+        } catch (e: ActivityNotFoundException) {
+            Log.w(TAG, "file chooser unavailable", e)
+            Toast.makeText(this, "이 기기에서 파일을 선택할 앱을 찾지 못했습니다.", Toast.LENGTH_SHORT).show()
+            false
+        } catch (e: Exception) {
+            Log.w(TAG, "file chooser failed", e)
+            false
+        }
+    }
+
+    private fun buildCameraIntent(): Intent? {
+        return try {
+            val photoFile = createImageFile()
+            val photoUri = FileProvider.getUriForFile(
+                this@MainActivity,
+                "$packageName.fileprovider",
+                photoFile
+            )
+            cameraImageUri = photoUri
+            Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
+                putExtra(MediaStore.EXTRA_OUTPUT, photoUri)
+                addFlags(
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                        Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                )
+            }
+        } catch (e: IOException) {
+            Log.w(TAG, "camera intent unavailable", e)
+            cameraImageUri = null
+            null
+        } catch (e: Exception) {
+            Log.w(TAG, "camera app unavailable", e)
+            cameraImageUri = null
+            null
+        }
+    }
+
+    private fun openExternally(url: String): Boolean {
+        return try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            true
+        } catch (e: ActivityNotFoundException) {
+            false
+        }
+    }
+
     /**
      * assets 폴더를 그대로 제공하되, .wasm 파일은 application/wasm 으로 응답해
      * WebAssembly.instantiateStreaming 이 정상 동작하도록 합니다.
@@ -327,25 +475,6 @@ class MainActivity : AppCompatActivity() {
         return File.createTempFile("camera_${timeStamp}_", ".jpg", dir)
     }
 
-    private fun handleDownload(url: String, contentDisposition: String?, mimeType: String?) {
-        try {
-            if (url.startsWith("blob:") || url.startsWith("data:")) {
-                // blob/data 다운로드는 자바스크립트 브리지(saveFile)로 처리합니다.
-                Toast.makeText(this, "앱 안의 백업 내보내기를 사용해 주세요.", Toast.LENGTH_SHORT).show()
-                return
-            }
-            val type = mimeType ?: "application/octet-stream"
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
-                setDataAndType(Uri.parse(url), type)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            startActivity(intent)
-        } catch (e: Exception) {
-            Log.w(TAG, "download failed", e)
-            Toast.makeText(this, "다운로드를 열 수 없습니다.", Toast.LENGTH_SHORT).show()
-        }
-    }
-
     // ------------------------------------------------------------------
     // 자바스크립트 브리지
     // ------------------------------------------------------------------
@@ -354,20 +483,33 @@ class MainActivity : AppCompatActivity() {
         /** JSON/CSV 백업 파일을 다운로드 폴더에 저장합니다. */
         @JavascriptInterface
         fun saveFile(fileName: String, mimeType: String, content: String): String {
-            val safeName = fileName
-                .replace(Regex("[\\\\/:*?\"<>|]"), "_")
-                .ifBlank { "reading-log-backup.json" }
-            val type = mimeType.ifBlank { "application/json" }
             return try {
-                val bytes = content.toByteArray(Charsets.UTF_8)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    saveToDownloads(safeName, type, bytes)
-                } else {
-                    saveToAppDownloads(safeName, bytes)
-                }
+                saveBytes(fileName, mimeType, content.toByteArray(Charsets.UTF_8))
             } catch (e: Exception) {
                 Log.e(TAG, "saveFile failed", e)
                 "ERR:" + (e.message ?: "unknown")
+            }
+        }
+
+        /** 엑셀(.xlsx) 처럼 바이너리 파일을 base64 로 받아 저장합니다. */
+        @JavascriptInterface
+        fun saveBase64File(fileName: String, mimeType: String, base64: String): String {
+            return try {
+                val bytes = Base64.decode(base64, Base64.DEFAULT)
+                saveBytes(fileName, mimeType, bytes)
+            } catch (e: Exception) {
+                Log.e(TAG, "saveBase64File failed", e)
+                "ERR:" + (e.message ?: "unknown")
+            }
+        }
+
+        /** 외부 링크(도서 검색 등)를 기본 브라우저로 엽니다. */
+        @JavascriptInterface
+        fun openUrl(url: String) {
+            runOnUiThread {
+                if (!openExternally(url)) {
+                    Toast.makeText(this@MainActivity, "링크를 열 수 없습니다.", Toast.LENGTH_SHORT).show()
+                }
             }
         }
 
@@ -415,7 +557,19 @@ class MainActivity : AppCompatActivity() {
         fun platform(): String = "android"
 
         @JavascriptInterface
-        fun appVersion(): String = "1.0.0"
+        fun appVersion(): String = VERSION_NAME
+    }
+
+    private fun saveBytes(fileName: String, mimeType: String, bytes: ByteArray): String {
+        val safeName = fileName
+            .replace(Regex("[\\\\/:*?\"<>|]"), "_")
+            .ifBlank { "reading-log-backup.json" }
+        val type = mimeType.ifBlank { "application/json" }
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            saveToDownloads(safeName, type, bytes)
+        } else {
+            saveToAppDownloads(safeName, bytes)
+        }
     }
 
     @RequiresApi(Build.VERSION_CODES.Q)
@@ -464,6 +618,7 @@ class MainActivity : AppCompatActivity() {
         private const val ASSETS_HOST = "appassets.androidplatform.net"
         private const val START_URL = "https://appassets.androidplatform.net/assets/index.html"
         private const val DOWNLOAD_FOLDER = "ReadingLog"
+        private const val VERSION_NAME = "1.1.0"
         private val CREAM_COLOR = 0xFFFBFAF1.toInt()
 
         // 앱 내부 화면 이동/모달 닫기를 먼저 시도하고, 처리되지 않았으면 false를 반환합니다.
