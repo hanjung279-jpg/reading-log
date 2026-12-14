@@ -63,7 +63,7 @@ def build(assets: Path, out: Path) -> dict:
 
     html = html.replace('<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">',
                         '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
-                        '<!-- 독서 기록장 · 통합 디자인(한 파일) · v1.6.0 -->')
+                        '<!-- 독서 기록장 · 통합 디자인(한 파일) · v1.6.1 -->')
 
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding='utf-8')

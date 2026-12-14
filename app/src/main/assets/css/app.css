@@ -554,6 +554,25 @@ body.rlscan-open{overflow:hidden}
 .loan-no{color:var(--danger)}
 .loan-none{color:var(--faint);font-weight:600}
 .loan-open{flex:none;border:1px solid var(--line-strong);border-radius:8px;padding:3px 8px;font-size:11px;font-weight:700;color:var(--sub);text-decoration:none;background:var(--card)}
+.loan-entry{padding:1px 0 5px}
+.loan-entry+.loan-entry{border-top:1px dotted var(--line)}
+.loan-holds{display:flex;flex-direction:column;gap:3px;margin:1px 0 3px}
+.loan-hold{border-left:3px solid var(--line-strong);padding:2px 0 2px 7px;border-radius:2px}
+.loan-hold.ok{border-left-color:var(--ok)}
+.loan-hold.res{border-left-color:#d9a418}
+.loan-hold.no{border-left-color:var(--danger)}
+.loan-hold-top{display:flex;align-items:baseline;gap:6px;font-size:12px;line-height:1.3}
+.loan-hold-name{font-weight:700;color:var(--sub);overflow-wrap:anywhere}
+.loan-hold-state{margin-left:auto;flex:none;font-size:11px;font-weight:700;color:var(--faint);text-align:right}
+.loan-hold.ok .loan-hold-state{color:var(--ok)}
+.loan-hold.res .loan-hold-state{color:#b7860b}
+.loan-hold.no .loan-hold-state{color:var(--danger)}
+.loan-hold-sub{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin-top:1px}
+.loan-hold-call{font-size:13px;font-weight:800;color:var(--ink);letter-spacing:.1px;overflow-wrap:anywhere}
+.loan-hold-nocall{font-size:11px;font-weight:600;color:var(--faint)}
+.loan-hold-room{font-size:10.5px;color:var(--faint)}
+.loan-more{margin:2px 0 0}
+.loan-more>summary{font-size:11.5px;font-weight:700;color:var(--accent);cursor:pointer;padding:2px 0}
 .loan-empty{margin:2px 0 0}
 .loan-sum{flex:none;font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:7px;white-space:nowrap}
 .loan-sum.ok{background:rgba(15,157,88,.13);color:var(--ok)}

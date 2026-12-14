@@ -797,7 +797,7 @@ function loanSuwonData(q){
   const res=(d&&d.SEARCH_RESULT)||{},list=Array.isArray(res.SEARCH_LIST)?res.SEARCH_LIST:[];
   const rows=list.map(x=>({isbn:loanStrip(x.ISBN||x.ST_CODE),lib:loanStrip(x.LIB_NAME),manage:String(x.MANAGE_CODE||''),
    code:String(x.LOAN_CODE||''),ret:loanStrip(x.RETURN_PLAN_DATE),loc:loanStrip(x.SHELF_LOC_NAME||x.SHELF_LOC_GROUP),
-   title:loanStrip(x.TITLE_INFO)}));
+   call:loanStrip(x.CALL_NO),title:loanStrip(x.TITLE_INFO)}));
   return {total:Number(res.SEARCH_COUNT)||rows.length,rows};
  });
 }
@@ -832,26 +832,59 @@ function loanRowsFor(entry,q,data){
   ?kept.filter(r=>!entry.code||r.manage===entry.code)
   :kept.filter(r=>!entry.branch||r.branch===entry.branch);
 }
-function loanEntryStatus(entry,q,data){
- const rows=loanRowsFor(entry,q,data);
- if(!rows.length)return {kind:'none',text:'소장 없음'};
- if(entry.sys==='suwon'){
-  const ready=rows.filter(r=>r.code==='OK');
-  if(ready.length){
-   const names=[...new Set(ready.map(r=>r.lib))].filter(Boolean);
-   const where=names.slice(0,2).join('·')+(names.length>2?' 외 '+(names.length-2)+'곳':'');
-   return {kind:'ok',text:'대출가능 '+ready.length+'권'+(where?' · '+where:'')};
-  }
-  const out=rows.filter(r=>r.code==='OUT_ON_LOAN');
-  const rets=rows.map(r=>r.ret).filter(Boolean).sort();
-  return {kind:'no',text:(out.length?'대출중 ':'대출불가 ')+rows.length+'권'+(rets.length?' · 반납 '+rets[0]:'')};
+const LOAN_LABEL_SUWON={OK:'대출가능',OUT_ON_LOAN:'대출중',OTHER_LOAN:'대출중',RESERVE_LOAN_READY:'예약중'};
+function loanStateLabel(sys,row){
+ return sys==='suwon'?(LOAN_LABEL_SUWON[row.code]||'대출불가'):(row.state||(row.code==='READY'?'대출가능':'대출중'));
+}
+function loanHoldRank(sys,row){
+ if(sys==='suwon'){if(row.code==='OK')return 0;if(row.code==='RESERVE_LOAN_READY')return 1;return 2;}
+ return row.code==='READY'?0:2;
+}
+function loanRoomOf(row){return loanStrip(String(row.loc||'').replace(/^\[[^\]]*\]\s*/,''));}
+function loanRetShort(v){const m=String(v||'').match(/(\d{4})[\/.\-](\d{1,2})[\/.\-](\d{1,2})/);return m?(Number(m[2])+'/'+m[3]):loanStrip(v);}
+/* 청구기호까지 한 줄씩: 같은 지점·같은 청구기호·같은 상태는 권수로 묶습니다. */
+function loanHoldGroups(entry,q,data){
+ const rows=loanRowsFor(entry,q,data),map=new Map();
+ for(const r of rows){
+  const name=entry.sys==='suwon'?(r.lib||entry.short):(r.branch||entry.short);
+  const call=loanStrip(r.call||''),label=loanStateLabel(entry.sys,r),kind=loanHoldRank(entry.sys,r);
+  const room=entry.sys==='suwon'?loanRoomOf(r):'';
+  const key=[name,call,kind,room].join('|');
+  let g=map.get(key);
+  if(!g){g={name,call,label,kind,room,count:0,ret:''};map.set(key,g);}
+  g.count++;
+  const ret=loanStrip(r.ret||'');
+  if(ret&&(!g.ret||ret<g.ret))g.ret=ret;
  }
- const ready=rows.filter(r=>r.code==='READY');
- if(ready.length)return {kind:'ok',text:'대출가능 '+ready.length+'권'+(rows[0].call?' · '+rows[0].call:'')};
- const state=rows.map(r=>r.state).filter(Boolean)[0]||'대출중';
- return {kind:'no',text:state+' '+rows.length+'권'+(rows[0].call?' · '+rows[0].call:'')};
+ return [...map.values()].sort((a,b)=>a.kind-b.kind||a.name.localeCompare(b.name,'ko'));
+}
+function loanEntryStatus(entry,q,data){
+ const groups=loanHoldGroups(entry,q,data);
+ if(!groups.length)return {kind:'none',text:'소장 없음'};
+ const ok=groups.filter(g=>g.kind===0),okCount=ok.reduce((n,g)=>n+g.count,0);
+ const calls=[...new Set(groups.map(g=>g.call).filter(Boolean))];
+ const single=!!(entry.code||entry.branch);
+ const callTxt=single&&calls.length?(' · '+calls.slice(0,2).join(' / ')+(calls.length>2?' 외':'')):'';
+ if(okCount){
+  const where=!single&&ok.length?(' · '+ok.slice(0,2).map(g=>g.name).join('·')+(ok.length>2?' 외 '+(ok.length-2)+'곳':'')):'';
+  const cnt=single&&okCount===1?'':' '+okCount+'권';
+  return {kind:'ok',text:'대출가능'+cnt+callTxt+where};
+ }
+ const outCount=groups.filter(g=>g.kind===2).reduce((n,g)=>n+g.count,0);
+ const resCount=groups.filter(g=>g.kind===1).reduce((n,g)=>n+g.count,0);
+ const allCount=groups.reduce((n,g)=>n+g.count,0);
+ const rets=groups.map(g=>g.ret).filter(Boolean).sort();
+ const head=outCount?('대출중 '+outCount+'권'):(resCount?('예약중 '+resCount+'권'):('대출불가 '+allCount+'권'));
+ return {kind:'no',text:head+callTxt+(rets.length?' · '+loanRetShort(rets[0])+' 반납':'')};
 }
 function loanErrOf(sys){return state.loanErr&&state.loanErr[sys]?String(state.loanErr[sys]):'';}
+function loanHoldHtml(g){
+ const stateTxt=g.label+(g.count>1?' '+g.count+'권':'')+(g.kind===2&&g.ret?' · '+loanRetShort(g.ret)+' 반납':'');
+ const cls=g.kind===0?'ok':g.kind===1?'res':'no';
+ return `<div class="loan-hold ${cls}"><div class="loan-hold-top"><span class="loan-hold-name">${esc(g.name)}</span><span class="loan-hold-state">${esc(stateTxt)}</span></div>`
+  +(g.call||g.room?`<div class="loan-hold-sub">${g.call?`<span class="loan-hold-call">${esc(g.call)}</span>`:'<span class="loan-hold-call loan-hold-nocall">청구기호 없음</span>'}${g.room?`<span class="loan-hold-room">${esc(g.room)}</span>`:''}</div>`:'')
+  +`</div>`;
+}
 function loanEntryHtml(entry,q){
  const data=loanCached(entry.sys,q);
  const url=loanLink(entry,q);
@@ -860,9 +893,17 @@ function loanEntryHtml(entry,q){
  const err=loanErrOf(entry.sys);
  const cls=st?(st.kind==='ok'?'loan-ok':st.kind==='none'?'loan-none':'loan-no'):'loan-none';
  const text=st?st.text:(busy?'조회 중…':err?'연결 안 됨 · 열기로 확인':'아직 조회 전');
- return `<div class="loan-row"><span class="loan-lib">${esc(entry.short)}</span>`
+ let holds='';
+ if(data){
+  const groups=loanHoldGroups(entry,q,data),LIMIT=6;
+  if(groups.length){
+   holds='<div class="loan-holds">'+groups.slice(0,LIMIT).map(loanHoldHtml).join('')+'</div>';
+   if(groups.length>LIMIT)holds+=`<details class="loan-more"><summary>${esc(entry.short)} ${groups.length-LIMIT}곳 더 보기</summary><div class="loan-holds">${groups.slice(LIMIT).map(loanHoldHtml).join('')}</div></details>`;
+  }
+ }
+ return `<div class="loan-entry"><div class="loan-row"><span class="loan-lib">${esc(entry.short)}</span>`
   +`<span class="loan-state ${cls}">${esc(text)}</span>`
-  +(url?`<a class="loan-open" href="${esc(url)}" target="_blank" rel="noopener">열기</a>`:'')+`</div>`;
+  +(url?`<a class="loan-open" href="${esc(url)}" target="_blank" rel="noopener">열기</a>`:'')+`</div>`+holds+`</div>`;
 }
 function loanBlockHtml(b){
  const q=loanQueryOf(b),entries=loanEntries();
@@ -873,7 +914,8 @@ function loanBlockHtml(b){
  const isbnq=loanIsIsbn(q);
  return `<div class="loan-title"><b>🏛 대출현황</b><span>${latest?esc(loanAgo(latest)):'조회 전'}${isbnq?'':' · 제목으로 찾음'}</span>`
   +`<button type="button" class="btn tiny ghost" data-act="libFetch" data-arg="${esc(b.id)}">새로고침</button></div>`
-  +entries.map(e=>loanEntryHtml(e,q)).join('');
+  +entries.map(e=>loanEntryHtml(e,q)).join('')
+  +(entries.some(e=>loanCached(e.sys,q))?'<p class="muted loan-note">지점 이름 아래 굵은 글씨가 그 지점의 청구기호입니다.</p>':'');
 }
 function loanSumHtml(b){
  const q=loanQueryOf(b),entries=loanEntries();
