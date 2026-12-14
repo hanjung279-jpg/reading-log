@@ -4,21 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang&family=Nanum+Myeongjo&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#f7f8fa">
 <title>독서 기록장</title>
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
 <header>
-  <div id="brand"></div>
-  <div style="display:flex;align-items:center;gap:10px"><button type="button" id="recoverInputButton" style="border:0;background:transparent;color:inherit;font:inherit;padding:8px;min-height:44px;cursor:pointer">복원</button><button class="btn small" data-act="go" data-arg="settings">마이</button></div>
+  <button type="button" class="hdr-brand" data-act="go" data-arg="settings" aria-label="마이 · 설정 열기">
+    <span class="hdr-mark" aria-hidden="true">📖</span>
+    <span class="hdr-text"><b id="brand"></b><small>독서 기록장</small></span>
+  </button>
 </header>
 
-<div id="sectorBar" class="sector-grid" style="margin:0"></div>
 <main id="app"></main>
 
-<nav class="bottom" id="bottomNav"></nav>
+<nav class="bottom" id="bottomNav" aria-label="주요 메뉴"></nav>
 
 <div id="picker" class="modal">
   <div class="sheet">

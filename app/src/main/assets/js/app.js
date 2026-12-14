@@ -239,7 +239,7 @@ function menuIconHtml(key,label,style=''){
  const src=iconSrc(key);return src?`<img src="${esc(src)}" alt="${esc(label)}" style="${style}">`:`<span class="menu-text-only">${esc(label)}</span>`;
 }
 
-let state = { page:'home', date:todayStr(), filterCat:'전체', searchCat:'영어책읽기', q:'', draft:null, pickCat:null, period:'month', statDate:todayStr(), lastResults:[], nlNote:'' };
+let state = { page:'home', date:todayStr(), filterCat:'전체', searchCat:'영어책읽기', q:'', draft:null, pickCat:null, period:'month', statDate:todayStr(), lastResults:[], nlNote:'', recCat:'', myView:'settings', booksGrid:false, studyOpen:false };
 { const saved = read(KEY_DRAFT, null); if (saved) { state.q = saved.q || ''; state.searchCat = saved.searchCat || state.searchCat; state.draft = saved.draft || null; } }
 
 /* ---------- 표지: ISBN 보존 및 이미지 실패 시 다음 출처 사용 ---------- */
@@ -404,6 +404,7 @@ function updateDay(date, fn) {
   fn(d); saveDays(days);
 }
 const profile = () => ({ name:'우리 아이', grade:'', ...read(KEY_PROFILE, {}) });
+function setBrand() { const p = profile(), el = $('brand'); if (el) el.textContent = p.name + (p.grade ? ' · ' + p.grade : ''); }
 
 /* ---------- 기간 집계 ---------- */
 function range(period, anchor) {
@@ -457,19 +458,18 @@ function viewHome() {
   const first = new Date(y, m, 1).getDay(), last = new Date(y, m + 1, 0).getDate();
   const cells = [...Array(first).fill(null), ...Array.from({ length: last }, (_, i) => i + 1)];
   const grid = cells.map(d => {
-    if (!d) return '<div></div>';
-    const k = `${y}-${pad(m + 1)}-${pad(d)}`, wd = new Date(y, m, d).getDay();
-    const color = wd === 0 ? '#dc2626' : wd === 6 ? '#2563eb' : 'var(--ink)';
-    const has = rec.has(k), isToday = k === today;
-    const circle = `display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;${has ? 'background:#fde68a;color:#422006;box-shadow:0 0 0 2px #fbbf24 inset;' : ''}${k === selDay ? 'outline:2px solid var(--teal);outline-offset:2px;' : ''}${isToday ? 'font-weight:800;text-decoration:underline;' : ''}`;
-    return `<button data-act="goDay" data-arg="${k}" style="border:0;background:none;padding:1.8px 0;cursor:pointer;font:inherit;color:${color}"><span style="${circle}">${d}</span></button>`;
+    if (!d) return '<span class="cal-empty"></span>';
+    const k = `${y}-${pad(m + 1)}-${pad(d)}`, wd = new Date(y, m, d).getDay(), has = rec.has(k);
+    const cls = ['cal-day', has ? 'has' : '', k === selDay ? 'sel' : '', k === today ? 'today' : '', wd === 0 ? 'sun' : wd === 6 ? 'sat' : ''].filter(Boolean).join(' ');
+    return `<button type="button" class="${cls}" data-act="goDay" data-arg="${k}" aria-label="${m + 1}월 ${d}일${has ? ' · 기록 있음' : ''}"><span>${d}</span>${has ? '<i></i>' : ''}</button>`;
   }).join('');
+
   const dc = (d, k) => getDay(d).categories[k] || { hours: 0, minutes: 0, items: [] };
   const yb = books.filter(b => eff(b) === selDay);
   const tile = c => {
-    if (c.reading) { const list=yb.filter(b=>b.cat===c.key); return readingAmount(bookPages(list),list.length); }
+    if (c.reading) { const list = yb.filter(b => b.cat === c.key); return `<b>${bookPages(list).toLocaleString()}쪽</b><span class="tile-sub">${list.length}권</span>`; }
     const [h, mm] = shownTime(dc(selDay, c.key), c.key, selDay);
-    return fmtMin(h * 60 + mm);
+    return `<b>${fmtMin(h * 60 + mm)}</b>`;
   };
 
   const curY = new Date().getFullYear();
@@ -483,28 +483,43 @@ function viewHome() {
       ymOptions.push(`<option value="${val}"${yy === y && mm === m + 1 ? ' selected' : ''}>${yy}년 ${mm}월</option>`);
     }
   }
-  const md = selDay.slice(5).replace('-', '/');
-  const covers = cat => bookGroups(yb.filter(b=>b.cat===cat),cat);
+  const selDt = new Date(selDay + 'T00:00:00');
+  const dayLabel = `${selDt.getMonth() + 1}월 ${selDt.getDate()}일 (${'일월화수목금토'[selDt.getDay()]})`;
+  const covers = cat => bookGroups(yb.filter(b => b.cat === cat), cat);
+
   return `
-  <section class="card home-calendar">
-    <div class="row" style="align-items:center"><button class="btn small" data-act="homeShift" data-arg="-1">◀</button><div class="home-ym-wrap"><select id="homeYmPick" class="home-ym-select" aria-label="년도 및 월 선택">${ymOptions.join('')}</select></div><button class="btn small" data-act="homeShift" data-arg="1">▶</button></div>
-    <div style="display:grid;grid-template-columns:repeat(7,1fr);text-align:center;margin-top:7.2px;color:var(--sub);font-size:12.65px">${'일월화수목금토'.split('').map(w => `<div>${w}</div>`).join('')}</div>
-    <div style="display:grid;grid-template-columns:repeat(7,1fr);text-align:center;row-gap:3.6px;margin-top:3.6px">${grid}</div>
+  <section class="card">
+    <div class="cal-head">
+      <button type="button" class="icon-btn" data-act="homeShift" data-arg="-1" aria-label="지난달">‹</button>
+      <div class="home-ym-wrap"><select id="homeYmPick" class="home-ym-select" aria-label="년도 및 월 선택">${ymOptions.join('')}</select></div>
+      <button type="button" class="icon-btn" data-act="homeShift" data-arg="1" aria-label="다음달">›</button>
+    </div>
+    <div class="cal-week">${'일월화수목금토'.split('').map((w, i) => `<span class="${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${w}</span>`).join('')}</div>
+    <div class="cal-grid">${grid}</div>
   </section>
   <section class="card">
-<b class="record-heading">${selDay} 기록</b>${timeSummary(selDay)}
-    <div class="home-summary-icons">
-      ${CATS.map(c => `<button data-act="cat" data-arg="${c.key}" style="border:0;background:none;font:inherit;color:inherit;cursor:pointer">${iconSrc(c.key)?menuIconHtml(c.key,'','width:57.2px;height:57.2px;object-fit:contain'):''}<div class="muted">${TILE_LABEL[c.key]}</div><b style="font-size:16.1px">${tile(c)}</b></button>`).join('')}
+    <div class="day-head">
+      <div><b class="day-title">${dayLabel}</b>${selDay === today ? '<span class="tag">오늘</span>' : ''}</div>
+      <button type="button" class="btn tiny ghost" data-act="go" data-arg="records">기록 입력</button>
     </div>
-    ${CATS.map(c => {
-      const canFold = c.key !== '흘려듣기';
-      const folded = canFold && !!(state.homeFolded && state.homeFolded[c.key]);
-      const toggleBtn = canFold
-        ? `<button type="button" class="cover-toggle-btn" data-act="toggleHomeFold" data-arg="${esc(c.key)}">${folded ? '목록 펼치기' : '표지만 보기'}</button>`
-        : '';
-      return `<section class="home-category${folded ? ' covers-only' : ''}"><h2><span>${esc(c.label)}${toggleBtn}</span><span class="sector-time">${fmtMin(shownTime(dc(selDay,c.key),c.key,selDay).reduce((s,v,i)=>s+v*(i===0?60:1),0))}</span></h2><div class="home-category-body">${covers(c.key)}</div></section>`;
-    }).join('')}
-    ${studyRows(getDay(selDay),true).map(x=>`<section class="home-category"><h2><span>${esc(x.title||'공부 내용')}</span><span class="sector-time">${fmtMin((Number(x.hours)||0)*60+(Number(x.minutes)||0))}</span></h2><div class="home-category-body"><p>${esc(x.memo||'')}</p></div></section>`).join('')}
+    <div class="tile-grid">
+      ${CATS.map(c => `<button type="button" class="tile" data-act="cat" data-arg="${esc(c.key)}">${iconSrc(c.key) ? menuIconHtml(c.key, '', 'width:26px;height:26px;object-fit:contain') : ''}<span class="tile-lb">${esc(TILE_LABEL[c.key] || c.label)}</span>${tile(c)}</button>`).join('')}
+    </div>
+    ${timeSummary(selDay)}
+    ${(() => {
+      const mins = c => shownTime(dc(selDay, c.key), c.key, selDay).reduce((s, v, i) => s + v * (i === 0 ? 60 : 1), 0);
+      const filled = CATS.filter(c => yb.some(b => b.cat === c.key) || mins(c) || photosOf(selDay, c.key).length);
+      const empty = CATS.filter(c => !filled.includes(c));
+      return filled.map(c => {
+        const canFold = c.key !== '흘려듣기';
+        const folded = canFold && !!(state.homeFolded && state.homeFolded[c.key]);
+        const toggleBtn = canFold
+          ? `<button type="button" class="cover-toggle-btn" data-act="toggleHomeFold" data-arg="${esc(c.key)}">${folded ? '목록 펼치기' : '표지만 보기'}</button>`
+          : '';
+        return `<section class="home-category${folded ? ' covers-only' : ''}"><h2><span>${esc(c.label)}${toggleBtn}</span><span class="sector-time">${fmtMin(mins(c))}</span></h2><div class="home-category-body">${covers(c.key)}</div></section>`;
+      }).join('') + (empty.length ? `<p class="muted" style="margin-top:10px">기록 없는 항목 · ${empty.map(c => esc(c.label)).join(' · ')}</p>` : '');
+    })()}
+    ${studyRows(getDay(selDay), true).filter(x => (Number(x.hours) || 0) * 60 + (Number(x.minutes) || 0) || String(x.memo || '').trim()).map(x => `<section class="home-category"><h2><span>${esc(x.title || '공부 내용')}</span><span class="sector-time">${fmtMin((Number(x.hours) || 0) * 60 + (Number(x.minutes) || 0))}</span></h2><div class="home-category-body"><p class="muted">${esc(x.memo || '')}</p></div></section>`).join('')}
   </section>`;
 }
 
@@ -535,6 +550,26 @@ function shownTime(x, cat, date) {
 }
 
 /* ---------- 마이: 사용자 메뉴 (홈 바로가기 · 다른 데이터 연결) ---------- */
+function applyDayTime(cat, h, m) {
+  if (listenCat(cat)) {
+    // 입력한 전체 시간에서 책에서 들어온 듣기 시간을 뺀 값만 직접 입력으로 저장합니다.
+    const manual = Math.max(0, h * 60 + m - listenOn(state.date, cat));
+    updateDay(state.date, d => { d.categories[cat].hours = Math.floor(manual / 60); d.categories[cat].minutes = manual % 60; });
+  } else {
+    updateDay(state.date, d => { d.categories[cat].hours = Math.max(0, h); d.categories[cat].minutes = Math.max(0, Math.min(59, m)); });
+  }
+}
+function stepTime(cat, field, delta) {
+  const hEl = document.querySelector('[data-cat="' + cat + '"][data-time="hours"]');
+  const mEl = document.querySelector('[data-cat="' + cat + '"][data-time="minutes"]');
+  if (!hEl || !mEl) return;
+  let h = Number(hEl.value) || 0, m = Number(mEl.value) || 0;
+  if (field === 'h' || field === 'hours') h = Math.max(0, Math.min(24, h + delta));
+  else m = Math.max(0, Math.min(59, m + delta * 5));
+  applyDayTime(cat, h, m);
+  render();
+}
+
 const KEY_MENU = 'readingMenus';
 const MENU_TYPES = [['cat-book','매일 메뉴 · 책·교재형 (권수·시간)'], ['cat-time','매일 메뉴 · 시간형 (시간·분)'], ['books','읽은 책 분류 바로가기'], ['stats','독서통계 바로가기'], ['records','매일 기록 바로가기'], ['search','책 등록 바로가기'], ['url','외부 링크']];
 // 기록 항목(마이에서 만든 메뉴)은 분류로 등록되어 매일 기록·통계·상단 메뉴에 자동으로 나옵니다.
@@ -594,39 +629,63 @@ function menuSection() {
 function viewRecord() {
   const d = getDay(state.date), byId = Object.fromEntries(loadBooks().map(b => [b.id, b]));
   const dt = new Date(state.date + 'T00:00:00'), week = '일월화수목금토'[dt.getDay()];
+  const sel = CATS.find(c => c.key === state.recCat) || CATS[0];
+  state.recCat = sel.key;
+  const x = d.categories[sel.key] || { hours: 0, minutes: 0, items: [] };
+  const items = (x.items || []).map(id => byId[id]).filter(Boolean);
+  const [sh, sm] = shownTime(x, sel.key, state.date);
+  const photos = photosOf(state.date, sel.key);
+  const has = c => { const cc = d.categories[c.key]; return !!((cc && cc.items || []).length || (cc && (cc.hours || cc.minutes))); };
+  const stepper = (field, val, max, label) => `<div class="step"><button type="button" data-act="timeStep" data-arg="${esc(sel.key)}|${field}|-1" aria-label="${label} 줄이기">−</button><span class="val"><input type="number" inputmode="numeric" min="0" max="${max}" data-time="${field}" data-cat="${esc(sel.key)}" value="${val}" aria-label="${label}"><small>${label}</small></span><button type="button" data-act="timeStep" data-arg="${esc(sel.key)}|${field}|1" aria-label="${label} 늘리기">+</button></div>`;
   return `
-  <section class="card date-bar"><button class="btn small" data-act="shift" data-arg="-1">◀</button><input type="date" id="dayPick" value="${state.date}"><button class="btn small" data-act="shift" data-arg="1">▶</button></section>
-  <div class="muted" style="text-align:center;margin-top:-4px">${dt.getFullYear()}년 ${dt.getMonth()+1}월 ${dt.getDate()}일 (${week})</div>
-  <div class="row"><button class="btn primary" data-act="pick" style="width:100%">📚 오늘 책 불러오기</button><button class="btn" data-act="pickAll">읽은 목록에서 불러오기</button></div>
-  ${CATS.map(c => {
-    const x = d.categories[c.key], items = x.items.map(id => byId[id]).filter(Boolean), [sh, sm] = shownTime(x, c.key, state.date);
-    return `<section class="card daily-category">
-      <div class="sec-head"><h2>${c.label}</h2><label class="btn small primary" style="text-align:center">📷 찍기<input type="file" accept="image/*" capture="environment" hidden data-photo-cat="${c.key}"></label><label class="btn small primary" style="text-align:center">🖼 갤러리<input type="file" accept="image/*" hidden data-photo-cat="${c.key}"></label></div>
-      ${photosOf(state.date, c.key).length ? `<div style="display:flex;gap:5.4px;flex-wrap:wrap;margin-bottom:7.2px">${photosOf(state.date, c.key).map((u, i) => `<div style="position:relative"><a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="기록 사진" style="width:76px;height:76px;object-fit:cover;border-radius:8px;display:block"></a><button class="btn small danger" data-act="delPhoto" data-arg="${c.key}|${i}" style="position:absolute;top:2px;right:2px;padding:0 5.4px;min-height:22px">✕</button></div>`).join('')}</div>` : ''}
-      <div class="time-row"><input type="number" min="0" data-time="hours" data-cat="${c.key}" value="${sh}"><span>시간</span><input type="number" min="0" max="59" data-time="minutes" data-cat="${c.key}" value="${sm}"><span>분</span></div>
-      ${bookGroups(items,c.key,true)}
-    </section>`;
-  }).join('')}${studyPanel(d)}`;
+  <section class="card date-card">
+    <button type="button" class="icon-btn" data-act="shift" data-arg="-1" aria-label="이전 날">‹</button>
+    <div class="date-mid"><input type="date" id="dayPick" value="${state.date}" aria-label="기록 날짜"><small>${dt.getFullYear()}년 ${dt.getMonth() + 1}월 ${dt.getDate()}일 (${week})</small></div>
+    <button type="button" class="icon-btn" data-act="shift" data-arg="1" aria-label="다음 날">›</button>
+  </section>
+  <div class="cat-pills">
+    ${CATS.map(c => `<button type="button" class="cat-pill${c.key === sel.key ? ' on' : ''}" data-act="recCat" data-arg="${esc(c.key)}">${iconSrc(c.key) ? menuIconHtml(c.key, '', 'width:20px;height:20px;object-fit:contain') : ''}<span>${esc(c.label)}</span>${has(c) ? '<i class="dot"></i>' : ''}</button>`).join('')}
+  </div>
+  <section class="card">
+    <div class="entry-head"><h2>${esc(sel.label)}</h2><button type="button" class="link" data-act="registerCategory" data-arg="${esc(sel.key)}">＋ 책 등록</button></div>
+    <div class="time-entry">${stepper('hours', sh, 24, '시간')}${stepper('minutes', sm, 59, '분')}</div>
+    <div class="entry-tools">
+      <label class="btn ghost small">📷 찍기<input type="file" accept="image/*" capture="environment" hidden data-photo-cat="${esc(sel.key)}"></label>
+      <label class="btn ghost small">🖼 갤러리<input type="file" accept="image/*" hidden data-photo-cat="${esc(sel.key)}"></label>
+      <button type="button" class="btn ghost small" data-act="pick">📚 오늘 책 불러오기</button>
+      <button type="button" class="btn ghost small" data-act="pickAll">읽은 목록에서</button>
+    </div>
+    ${photos.length ? `<div class="photo-row">${photos.map((u, i) => `<div class="photo-item"><a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="기록 사진"></a><button type="button" data-act="delPhoto" data-arg="${esc(sel.key)}|${i}" aria-label="사진 삭제">✕</button></div>`).join('')}</div>` : ''}
+    ${bookGroups(items, sel.key, true)}
+  </section>
+  ${studyPanel(d)}`;
 }
 
 /* ---------- 화면: 검색·등록 ---------- */
-function viewSearch() { return categoryNav()+(state.myTab==='my'?viewMyRecords():viewSearchInput()); }
+function viewSearch() { return categoryNav() + (state.myTab === 'my' ? viewMyRecords() : viewSearchInput()); }
 function viewSearchInput() {
+  const cats = CATS.filter(c => state.page !== 'shelf' || ['영어책읽기', '한글책읽기'].includes(c.key));
   return `
   <section class="card">
-    <h2>${state.page==='shelf'?'책장 안에서 검색 · 등록':'책 검색 · 등록'}</h2>
-    <div class="grid2">
-      <div><label class="lbl">분류</label><select id="sCat">${CATS.filter(c=>state.page!=='shelf'||['영어책읽기','한글책읽기'].includes(c.key)).map(c => `<option value="${c.key}" ${c.key === state.searchCat ? 'selected' : ''}>${c.label}</option>`).join('')}</select></div>
-      <div><label class="lbl">제목 또는 ISBN</label><input id="sQ" value="${esc(state.q)}" placeholder="예: 안녕달 / 9788...">${toolsFor('sQ')}</div>
+    <div class="cat-chips">
+      ${cats.map(c => `<button type="button" class="chip-pill${c.key === state.searchCat ? ' on' : ''}" data-act="registerCategory" data-arg="${esc(c.key)}">${iconSrc(c.key) ? menuIconHtml(c.key, '', 'width:18px;height:18px;object-fit:contain') : ''}${esc(c.label)}</button>`).join('')}
     </div>
-    <div class="row" style="margin-top:7.2px"><button class="btn primary" data-act="search">검색</button><button class="btn" data-scan="search" aria-label="바코드 · 카메라 열기">📷 바코드</button></div>
-    <p class="muted" id="sStatus">${esc(state.nlNote || '책 제목이나 ISBN을 입력하세요. (Google Books + Open Library 자동 조회)')}</p>
-    <div class="res-list">${state.lastResults.map((b, i) => `<div style="display:flex;align-items:center;gap:7.2px"><button class="res" data-act="result" data-arg="${i}">${coverImage(b)}<span class="bt"><b>${esc(b.title)}</b><small>${esc(b.author || '저자 미상')}${b.pages ? ' · ' + b.pages + '쪽' : ''}</small></span></button><button class="btn small" style="flex:none" data-act="copyTitle" data-arg="${i}" aria-label="책 제목 복사">T-copy</button></div>`).join('')}</div>
-    <button class="btn" data-act="manual" style="width:100%;margin-top:7.2px">찾는 책이 없나요? 직접 등록</button>
-    <p class="muted" id="autoNote" style="margin-top:7.2px">입력하는 내용은 한 글자마다 자동 저장됩니다. 표지가 없는 책은 등록 정보에서 표지 사진을 넣을 수 있습니다.</p>
+    <div class="search-bar">
+      <input id="sQ" class="search-input" value="${esc(state.q)}" placeholder="책 제목 또는 ISBN" aria-label="책 제목 또는 ISBN">
+      <button type="button" class="icon-btn" data-scan="search" aria-label="바코드 · 카메라 열기">📷</button>
+    </div>
+    ${toolsFor('sQ')}
+    <div class="row" style="margin-top:8px">
+      <button type="button" class="btn primary" data-act="search">검색</button>
+      <button type="button" class="btn ghost" data-act="manual">직접 등록</button>
+    </div>
+    <p class="muted" id="sStatus" style="margin-top:8px">${esc(state.nlNote || '제목이나 ISBN을 넣으면 Google Books · Open Library에서 찾습니다.')}</p>
+    <div class="res-list">${state.lastResults.map((b, i) => `<div class="row" style="flex-wrap:nowrap"><button type="button" class="res" data-act="result" data-arg="${i}">${coverImage(b)}<span class="bt"><b>${esc(b.title)}</b><small>${esc(b.author || '저자 미상')}${b.pages ? ' · ' + b.pages + '쪽' : ''}</small></span></button><button type="button" class="btn tiny" style="flex:0 0 auto" data-act="copyTitle" data-arg="${i}" aria-label="책 제목 복사">복사</button></div>`).join('')}</div>
+    <p class="muted" id="autoNote" style="margin-top:8px">입력은 자동으로 저장됩니다.</p>
   </section>
   <section class="card" id="formCard" style="display:none"></section>`;
 }
+
 function renderForm() {
   const b = state.draft, el = $('formCard');
   if (!el) return;
@@ -635,7 +694,7 @@ function renderForm() {
   el.innerHTML = `
     <h2>등록 정보</h2><div class="grid2"><div><label class="lbl">책 제목</label><input id="fTitle" value="${esc(b.title)}"></div><div><label class="lbl">저자</label><input id="fAuthor" value="${esc(b.author||'')}"></div></div>
     <div class="bookhead">${coverImage(b, true)}<div><b>${esc(b.title)}</b><div class="muted">${esc(b.author || '저자 미상')}</div></div></div>
-    <div style="margin-top:7.2px"><label class="lbl">ISBN (표지 검색용)</label><input id="fIsbn" value="${esc(b.isbn || '')}" placeholder="책 뒤의 978 또는 979로 시작하는 번호"><div class="row" style="margin-top:5.4px;gap:5.4px"><button class="btn small" data-scan="isbn" aria-label="ISBN 바코드 · 카메라 열기">📷 ISBN 바코드</button><label class="btn small">📷 표지 찍기<input type="file" id="fCover" accept="image/*" capture="environment" hidden></label><label class="btn small">🖼 표지 사진<input type="file" id="fCover2" accept="image/*" hidden></label><button class="btn small" data-act="draftCover">표지 다시 확인</button></div></div>
+    <div style="margin-top:7.2px"><label class="lbl">ISBN (표지 검색용)</label><input id="fIsbn" value="${esc(b.isbn || '')}" placeholder="책 뒤의 978 또는 979로 시작하는 번호"><div class="form-tools"><button type="button" class="btn small ghost" data-scan="isbn" aria-label="ISBN 바코드 · 카메라 열기">📷 ISBN 바코드</button><label class="btn small ghost">📷 표지 찍기<input type="file" id="fCover" accept="image/*" capture="environment" hidden></label><label class="btn small ghost">🖼 표지 사진<input type="file" id="fCover2" accept="image/*" hidden></label><button type="button" class="btn small ghost" data-act="draftCover">표지 다시 확인</button></div></div>
     <div class="grid2" style="margin-top:10.8px">
       <div><label class="lbl">분류</label><select id="fCat">${CATS.filter(c=>state.page!=='shelf'||['영어책읽기','한글책읽기'].includes(c.key)).map(c => `<option value="${c.key}" ${c.key === b.cat ? 'selected' : ''}>${c.label}</option>`).join('')}</select></div>
       <div><label class="lbl">평점 (처음 등록할 때 한 번만)</label><select id="fScore">${[0,5,4,3,2,1].map(n => `<option value="${n}" ${Number(b.score) === n ? 'selected' : ''}>${n ? '★'.repeat(n) + ' ' + n + '점' : '미입력'}</option>`).join('')}</select></div>
@@ -643,11 +702,11 @@ function renderForm() {
       ${levelInput(b,"f")}<div data-reading-field ${listenCat(b.cat)?'hidden':''}><label class="lbl">쪽수</label><input id="fPages" type="number" min="0" value="${b.pages || ''}"></div>
       <div ${['한글책읽기','흘려듣기'].includes(b.cat)?'hidden':''}><label class="lbl">AR 지수</label><input id="fAr" value="${esc(b.ar || '')}" placeholder="예: 4.4"><a class="muted" target="_blank" rel="noopener" href="https://www.arbookfind.com/Search?q=${encodeURIComponent(b.title)}">AR BookFinder에서 확인</a></div>
       <div><label class="lbl">등록 날짜</label><input type="date" id="fDate" value="${b.date || state.date}"></div>
-      ${b.cat === '영어책읽기' ? `<div class="full" style="background:#f3f8ff;border-radius:10px;padding:7.2px"><label class="lbl">arbookfind 결과 붙여넣기 (ATOS Level → AR 지수)</label><textarea id="arPaste" rows="2" placeholder="arbookfind 상세 화면의 내용을 복사해 붙여넣으세요"></textarea><div class="row" style="margin-top:5.4px"><button class="btn small" data-act="arParse">AR 지수 채우기</button><a class="btn small" target="_blank" rel="noopener" href="https://www.arbookfind.com/Search?q=${encodeURIComponent(b.title)}" style="text-decoration:none;display:flex;align-items:center;justify-content:center">arbookfind 열기</a></div></div>` : ''}
+      ${b.cat === '영어책읽기' ? `<details class="tool-box full" style="margin:0"><summary>arbookfind에서 AR 지수 가져오기</summary><div class="tool-body"><label class="lbl">arbookfind 결과 붙여넣기 (ATOS Level → AR 지수)</label><textarea id="arPaste" rows="2" placeholder="arbookfind 상세 화면의 내용을 복사해 붙여넣으세요"></textarea><div class="form-tools" style="margin-top:6px"><button type="button" class="btn small" data-act="arParse">AR 지수 채우기</button><a class="btn small ghost" target="_blank" rel="noopener" href="https://www.arbookfind.com/Search?q=${encodeURIComponent(b.title)}" style="text-decoration:none">arbookfind 열기</a></div></div></details>` : ''}
       <div class="full"><label class="lbl">한 줄 감상</label><textarea id="fMemo" rows="2">${esc(b.memo || '')}</textarea></div>
     </div>
     ${['영어책읽기','한글책읽기'].includes(b.cat)?`<label class="row" style="margin-top:9px;padding:7px 10px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;cursor:pointer"><input type="checkbox" id="fSyncBoth" ${b.syncBoth?'checked':''} style="width:18px;min-width:18px;height:18px"><span>${state.page==='shelf'?'읽은 책 & 오늘 독서 기록에도 동시 등록':'앞으로 읽을 책장에도 동시 등록'}</span></label>`:''}
-    <button class="btn primary" data-act="save" style="width:100%;margin-top:10.8px">${state.page==='shelf'?'책장 · 동시 등록하기':'책 등록하기'}</button>`;
+    <button type="button" class="btn primary" data-act="save" style="width:100%;margin-top:12px;min-height:48px">${state.page==='shelf'?'책장 · 동시 등록하기':'책 등록하기'}</button>`;
 }
 
 /* ---------- 화면: 책장 ---------- */
@@ -659,26 +718,39 @@ function sortBookList(list,value){
  const val=b=>key==='ar'||key==='j'?shelfSortNumber(b,key):key==='score'?(Number(b.score)>0?Number(b.score):null):key==='date'?(b.date||b.scannedAt||null):(String(b[key]||'').trim()||null);
  return list.slice().sort((a,b)=>{const x=val(a),y=val(b);if(x===null)return y===null?0:1;if(y===null)return -1;return (typeof x==='number'?x-y:String(x).localeCompare(String(y),'ko',{numeric:true,sensitivity:'base'}))*(dir==='desc'?-1:1);});
 }
-function listControls(kind){return `<div class="row" style="flex-wrap:wrap;gap:7.2px"><label>정렬 <select data-list-sort="${kind}" aria-label="정렬 기준">${LIST_SORTS.map(([v,t])=>`<option value="${v}" ${v===listSortValue(kind)?'selected':''}>${t}</option>`).join('')}</select></label><label>목록 보기 <select data-list-size="${kind}" aria-label="한 페이지 목록 수">${[30,50,100].map(n=>`<option value="${n}" ${n===listSize(kind)?'selected':''}>${n}개씩 보기</option>`).join('')}</select></label></div>`;}
+function listControls(kind){return `<div class="list-controls"><label><span>정렬</span><select data-list-sort="${kind}" aria-label="정렬 기준">${LIST_SORTS.map(([v,t])=>`<option value="${v}" ${v===listSortValue(kind)?'selected':''}>${t}</option>`).join('')}</select></label><label><span>목록 보기</span><select data-list-size="${kind}" aria-label="한 페이지 목록 수">${[30,50,100].map(n=>`<option value="${n}" ${n===listSize(kind)?'selected':''}>${n}개씩 보기</option>`).join('')}</select></label></div>`;}
 function pageBookList(list,kind){
  const size=listSize(kind),signature=JSON.stringify([listSortValue(kind),size,state[kind+'Query'],state.filterCat,state.shelfCat,list.map(b=>b.id)]);
  if(state[kind+'PageSignature']!==signature){state[kind+'PageSignature']=signature;state[kind+'Page']=0;}
  const pages=Math.max(1,Math.ceil(list.length/size)),page=Math.max(0,Math.min(state[kind+'Page']||0,pages-1));state[kind+'Page']=page;
- const pager=`<div class="row" style="justify-content:center;gap:9px;margin:9px 0"><button class="btn small" data-list-page="${kind}" data-step="-1" ${page===0?'disabled':''}>이전</button><span>${page+1} / ${pages} 페이지 · ${list.length}권</span><button class="btn small" data-list-page="${kind}" data-step="1" ${page>=pages-1?'disabled':''}>다음</button></div>`;
+ const pager=pages>1?`<div class="pager"><button class="btn small" data-list-page="${kind}" data-step="-1" ${page===0?'disabled':''}>이전</button><span>${page+1} / ${pages} 페이지 · ${list.length}권</span><button class="btn small" data-list-page="${kind}" data-step="1" ${page>=pages-1?'disabled':''}>다음</button></div>`:'';
  return {items:list.slice(page*size,(page+1)*size),pager};
 }
 document.addEventListener('change',e=>{const t=e.target,kind=t.dataset.listSize||t.dataset.listSort;if(!['books','shelf'].includes(kind))return;if(t.dataset.listSize){const n=Number(t.value);if(![30,50,100].includes(n))return;state[kind+'Size']=n;}else state[kind+'Sort']=LIST_SORTS.some(([v])=>v===t.value)?t.value:'original';state[kind+'Page']=0;render();});
 document.addEventListener('click',e=>{const t=e.target.closest('[data-list-page]');if(!t||t.disabled)return;const kind=t.dataset.listPage;if(!['books','shelf'].includes(kind))return;state[kind+'Page']=Math.max(0,(state[kind+'Page']||0)+Number(t.dataset.step));render();});
+function libraryNav() {
+  const on = state.page === 'books' ? 'books' : 'shelf';
+  return `<div class="seg seg-top"><button data-act="go" data-arg="shelf" class="${on === 'shelf' ? 'on' : ''}">읽을 책</button><button data-act="go" data-arg="books" class="${on === 'books' ? 'on' : ''}">읽은 책</button></div>`;
+}
 function viewBooks() {
-  const list=sortBookList(loadBooks().filter(b=>matchesList(b,state.booksQuery)).filter(b=>state.filterCat==='전체'||b.cat===state.filterCat),listSortValue('books'));
-  const page=pageBookList(list,'books');
-  return `
-  <div class="chips">${['전체', ...CATS.map(c => c.key)].map(k => `<button class="chip ${state.filterCat === k ? 'on' : ''}" data-act="cat" data-arg="${k}">${k === '전체' ? '전체' : catOf(k).label}</button>`).join('')}</div>
+  const list = sortBookList(loadBooks().filter(b => matchesList(b, state.booksQuery)).filter(b => state.filterCat === '전체' || b.cat === state.filterCat), listSortValue('books'));
+  const page = pageBookList(list, 'books');
+  const grid = !!state.booksGrid;
+  const sel = state.shelfSelected || [];
+  const empty = '<div class="empty">등록된 책이 없습니다.</div>';
+  const rows = page.items.map(b => `<div class="brow"><input type="checkbox" style="width:20px;height:20px" data-to-shelf="${esc(b.id)}" aria-label="${esc(b.title)} 책장에 추가 선택" ${sel.includes(b.id) ? 'checked' : ''}>${coverImage(b)}<div class="bt"><b>${esc(b.title)}</b><small>${esc(catOf(b.cat)?.label || '')} · ${esc(b.date || '')}${b.pages ? ' · ' + b.pages + '쪽' : ''}${b.score ? ' · ' + b.score + '점' : ''}${!['한글책읽기', '흘려듣기'].includes(b.cat) && b.ar ? ' · AR ' + esc(b.ar) : ''}</small>${b.memo ? `<small>${esc(b.memo)}</small>` : ''}</div><div class="row tight" style="flex-direction:column;gap:4px"><button type="button" class="btn tiny" data-act="editBook" data-arg="${esc(b.id)}">수정</button><button type="button" class="btn tiny danger" data-act="delBook" data-arg="${esc(b.id)}">삭제</button></div></div>`).join('') || empty;
+  const cards = page.items.map(b => `<div class="book-card"><label class="pick"><input type="checkbox" data-to-shelf="${esc(b.id)}" aria-label="${esc(b.title)} 책장에 추가 선택" ${sel.includes(b.id) ? 'checked' : ''}></label><button type="button" class="book-open" data-act="editBook" data-arg="${esc(b.id)}">${coverImage(b)}<b>${esc(b.title)}</b><small>${esc(catOf(b.cat)?.label || '')}${b.pages ? ' · ' + b.pages + '쪽' : ''}</small></button></div>`).join('') || empty;
+  return `${libraryNav()}
+  <div class="chips">${['전체', ...CATS.map(c => c.key)].map(k => `<button type="button" class="chip ${state.filterCat === k ? 'on' : ''}" data-act="cat" data-arg="${esc(k)}">${k === '전체' ? '전체' : esc(catOf(k).label)}</button>`).join('')}</div>
   <section class="card">
-    ${listControls('books')}<button class="chip" data-act="printList">🖨 인쇄</button>
-    ${listSearch("books")}<div class="row"><button class="btn primary" data-act="selectedBooksToShelf">선택한 책을 책장에 추가 (<span id="shelfSelectedCount">${(state.shelfSelected||[]).length}</span>)</button></div><p class="muted">체크한 책만 책장에 추가합니다. 읽은 기록은 유지되며 이미 책장에 있는 책은 제외합니다.</p><div class="muted">${list.length}권</div>
-    ${page.pager}${page.items.map(b => `<div class="brow"><input type="checkbox" style="width:20px;min-width:20px;height:20px" data-to-shelf="${esc(b.id)}" aria-label="${esc(b.title)} 책장에 추가 선택" ${(state.shelfSelected||[]).includes(b.id)?'checked':''}>${coverImage(b)}<div class="bt"><b>${esc(b.title)}</b><small>${catOf(b.cat).label} · ${esc(b.date || '')}</small><small>${b.pages ? b.pages + '쪽' : ''}${b.score ? ' · ' + b.score + '점' : ''}${!['한글책읽기','흘려듣기'].includes(b.cat)&&b.ar ? ' · AR ' + esc(b.ar) : ''}</small>${b.memo ? `<small>${esc(b.memo)}</small>` : ''}</div><div style="display:flex;flex-direction:column;gap:3.6px"><button class="btn small" data-act="editBook" data-arg="${b.id}">수정</button><button class="btn small danger" data-act="delBook" data-arg="${b.id}">삭제</button></div></div>`).join('') || '<div class="empty">등록된 책이 없습니다.</div>'}
-  ${page.pager}</section>`;
+    <div class="list-head"><span class="muted">${list.length}권</span><div class="row tight"><button type="button" class="icon-btn${grid ? ' on' : ''}" data-act="booksView" data-arg="${grid ? 'list' : 'grid'}" aria-label="${grid ? '목록으로 보기' : '표지로 보기'}">${grid ? '☰' : '▦'}</button><button type="button" class="btn tiny ghost" data-act="printList">🖨 인쇄</button></div></div>
+    ${listSearch('books')}
+    ${listControls('books')}
+    ${page.pager}
+    ${grid ? `<div class="book-grid">${cards}</div>` : rows}
+    ${page.pager}
+    <details class="tool-box"><summary>선택한 책을 책장으로 보내기</summary><div class="tool-body"><button type="button" class="btn primary" data-act="selectedBooksToShelf" style="width:100%">선택한 책을 책장에 추가 (<span id="shelfSelectedCount">${sel.length}</span>)</button><p class="muted" style="margin-top:6px">체크한 책만 책장에 추가합니다. 읽은 기록은 유지되며 이미 책장에 있는 책은 제외합니다.</p></div></details>
+  </section>`;
 }
 
 /* ---------- 화면: 통계 ---------- */
@@ -902,7 +974,7 @@ function viewBookKinds(books,cat,year,mode){
 }
 function viewStats(){
  const tab=state.levelTab||'overview';
- const menu=`<div class="seg">${[['overview','독서통계'],['ko','한글책 단계별 분석'],['en','영어책 단계별 분석']].map(([v,t])=>`<button data-act="levelTab" data-arg="${v}" class="${tab===v?'on':''}">${t}</button>`).join('')}</div>`;
+ const menu=`<div class="seg">${[['overview','독서통계'],['ko','한글책 단계'],['en','영어책 단계']].map(([v,t])=>`<button type="button" data-act="levelTab" data-arg="${v}" class="${tab===v?'on':''}">${t}</button>`).join('')}</div>`;
  return menu+(tab==='overview'?viewStatsOverview():viewLevels(tab));
 }
 function viewLevels(tab){
@@ -938,19 +1010,21 @@ function viewStatsOverview() {
   const bars = barsFor(p, anc), max = Math.max(1, ...bars.map(b => b.v));
   const chartTitle = p === 'week' ? '주간 독서 기록' : p === 'month' ? `일별 독서 기록 (${new Date(anc + 'T00:00:00').getMonth() + 1}월)` : '월별 독서 기록';
   return `
-  <div class="seg" style="margin:7.2px 9.9px">${[['week','주간'],['month','월간'],['year','연간']].map(([k,l]) => `<button class="${p === k ? 'on' : ''}" data-act="period" data-arg="${k}">${l}</button>`).join('')}</div>
-  <section class="card date-bar"><button class="btn small" data-act="statShift" data-arg="-1">◀</button><b style="flex:1;text-align:center;font-size:17.25px">${periodLabel(p, anc)}</b><button class="btn small" data-act="statShift" data-arg="1">▶</button></section>
-  <section class="card" style="background:#eef7e6;text-align:center"><div class="muted">${BANNER_LABEL[p]}</div><b style="font-size:25.3px;color:#2f6b1f">총 ${readingAmount(cur.readPages,cur.readBooks)}</b></section>
-  <section class="card" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:5.4px;text-align:center">
-    ${CATS.map(c => `<div>${iconSrc(c.key)?menuIconHtml(c.key,'','width:57.2px;height:57.2px;object-fit:contain'):''}<div class="muted">${TILE_LABEL[c.key]}</div><b style="font-size:17.25px">${c.reading ? readingAmount(cur.pages[c.key],cur.cnt[c.key]) : fmtMin(cur.cnt[c.key])}</b></div>`).join('')}
+  <section class="card">
+    <div class="mini-seg">${[['week','주간'],['month','월간'],['year','연간']].map(([k, l]) => `<button type="button" class="${p === k ? 'on' : ''}" data-act="period" data-arg="${k}">${l}</button>`).join('')}</div>
+    <div class="date-card" style="margin-top:8px"><button type="button" class="icon-btn" data-act="statShift" data-arg="-1" aria-label="이전 기간">‹</button><b class="stat-period">${periodLabel(p, anc)}</b><button type="button" class="icon-btn" data-act="statShift" data-arg="1" aria-label="다음 기간">›</button></div>
   </section>
+  <section class="card" style="background:var(--accent-soft);text-align:center"><div class="muted">${BANNER_LABEL[p]}</div><b style="font-size:24px;color:var(--accent)">총 ${cur.readPages.toLocaleString()}쪽</b><span class="muted" style="margin-left:6px">${cur.readBooks}권</span></section>
+  <section class="card"><div class="tile-grid">
+    ${CATS.map(c => `<div class="tile">${iconSrc(c.key) ? menuIconHtml(c.key, '', 'width:26px;height:26px;object-fit:contain') : ''}<span class="tile-lb">${esc(TILE_LABEL[c.key] || c.label)}</span>${c.reading ? `<b>${(cur.pages[c.key] || 0).toLocaleString()}쪽</b><span class="tile-sub">${cur.cnt[c.key]}권</span>` : `<b>${fmtMin(cur.cnt[c.key])}</b>`}</div>`).join('')}
+  </div></section>
   <section class="card" style="display:grid;grid-template-columns:1fr 1fr;gap:7.2px;text-align:center">
     <div><div class="muted">일평균 독서시간</div><b style="font-size:19.55px">${fmtMin(cur.avgMin)}</b><div class="muted">(${pl} 대비 ${dm >= 0 ? '+' : ''}${dm}분)</div></div>
     <div><div class="muted">일평균 독서량</div><b style="font-size:19.55px">${cur.avgBooks.toFixed(1)}권</b><div class="muted">(${pl} 대비 ${dk >= 0 ? '+' : ''}${dk}권)</div></div>
   </section>
   <section class="card"><b>${chartTitle}</b>
     <div style="display:flex;align-items:flex-end;gap:2.7px;height:120px;margin-top:9px;border-bottom:1px solid var(--line)">
-      ${bars.map(b => `<div style="flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center"><small class="muted" style="font-size:11.5px">${b.v || ''}</small><div style="width:100%;max-width:18px;height:${Math.round(b.v / max * 100)}%;background:#86c96b;border-radius:4px 4px 0 0"></div></div>`).join('')}
+      ${bars.map(b => `<div style="flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center"><small class="muted" style="font-size:11.5px">${b.v || ''}</small><div style="width:100%;max-width:18px;height:${Math.round(b.v / max * 100)}%;background:var(--accent);border-radius:5px 5px 0 0"></div></div>`).join('')}
     </div>
     <div style="display:flex;gap:2.7px;margin-top:3.6px">${bars.map(b => `<div style="flex:1;text-align:center;font-size:11.5px;color:var(--sub)">${b.label}</div>`).join('')}</div>
   </section>`;
@@ -963,25 +1037,41 @@ document.addEventListener('toggle',e=>{
  if(!k||!e.target.isConnected)return;
  if(e.target.open)settingsExpanded.add(k);else settingsExpanded.delete(k);
 },true);
-function viewSettings(){
+function viewSettings() {
+  const tab = state.myView === 'stats' ? 'stats' : 'settings';
+  return `<div class="seg seg-top"><button data-act="myView" data-arg="stats" class="${tab === 'stats' ? 'on' : ''}">독서 통계</button><button data-act="myView" data-arg="settings" class="${tab === 'settings' ? 'on' : ''}">마이 · 백업</button></div>`
+    + (tab === 'stats' ? viewStats() : myPage());
+}
+function myPage() {
+  const p = profile(), users = registeredUsers();
+  return `
+  <section class="card profile-card">
+    <div class="avatar" aria-hidden="true">📖</div>
+    <div class="profile-main"><b>${esc(p.name)}</b><small>${esc(p.grade || '학년 미입력')} · ${users.length > 1 ? users.length + '명 사용 중' : '기록 1명'}</small></div>
+    <button type="button" class="btn tiny ghost" data-act="openUsers">사용자 전환</button>
+  </section>
+  ${backupCard()}
+  ${settingsGroups()}`;
+}
+function settingsGroups(){
  const root=document.createElement('div');root.innerHTML=settingsContent();
  const titles={
  '사용자 관리':['👤','사용자'],
- '자동 저장 · 저장 위치':['💾','저장·백업'],
+ '저장 · 백업':['💾','저장·백업'],
  '기록장 설정':['📝','이름·학년'],
  '국립중앙도서관 검색':['🔎','도서 검색 연결'],
  '엑셀·CSV 가져오기':['📊','엑셀 가져오기'],
  '하단 메뉴 관리':['📱','하단 메뉴'],
  '시스템 설정':['⚙️','화면·글씨'],
- '상단 메뉴 사진·이모티콘':['🖼️','상단 메뉴'],
+ '분류 아이콘 사진·이모티콘':['🖼️','분류 아이콘'],
  '매일 메뉴 추가 · 수정 · 삭제':['📚','매일 공부 메뉴']
  };
  const notes={
  '사용자 관리':'독서 기록은 사용자별로 저장됩니다.',
- '자동 저장 · 저장 위치':'입력 즉시 자동 저장 · 백업은 현재 사용자 기록만 포함합니다.',
+ '저장 · 백업':'입력 즉시 자동 저장 · 백업은 현재 사용자 기록만 포함합니다.',
  '엑셀·CSV 가져오기':'같은 제목·분류·날짜는 중복 제외',
  '하단 메뉴 관리':'이름을 비우면 그림만 표시',
- '상단 메뉴 사진·이모티콘':'모든 사용자 공통 · 이미지 없음 선택 가능',
+ '분류 아이콘 사진·이모티콘':'홈·매일·등록의 분류 아이콘 · 모든 사용자 공통',
  '매일 메뉴 추가 · 수정 · 삭제':'한 번 추가하면 매일 표시됩니다.'
  };
  [...root.children].forEach(card=>{
@@ -990,7 +1080,7 @@ function viewSettings(){
  if(title==='백업 · 복원'){card.remove();return;}
  card.querySelectorAll('p').forEach(p=>{
   if(p.id==='saveStatus')return;
-  if(title==='자동 저장 · 저장 위치'&&p.querySelector('strong'))return;
+  if(title==='저장 · 백업'&&p.querySelector('strong'))return;
   p.remove();
  });
  const info=titles[title]||['🔧',title],details=document.createElement('details');
@@ -1002,7 +1092,7 @@ function viewSettings(){
  const body=document.createElement('div');body.className='my-settings-body';
  if(notes[title]){const note=document.createElement('p');note.className='muted';note.textContent=notes[title];body.append(note);}
  while(card.firstChild)body.append(card.firstChild);
- if(title==='자동 저장 · 저장 위치'&&state.mergeReport){const report=document.createElement('p');report.setAttribute('role','status');report.textContent=state.mergeReport;body.append(report);}
+ if(title==='저장 · 백업'&&state.mergeReport){const report=document.createElement('p');report.setAttribute('role','status');report.textContent=state.mergeReport;body.append(report);}
  details.append(body);card.replaceWith(details);
  });
  const labels={chooseFolder:'📁 백업 폴더',disconnectFolder:'연결 해제',backup:'⬇ 백업 저장',restore:'⬆ 복원·병합',beforeMergeBackup:'병합 전 백업',switchUser:'사용자 전환',addUser:'＋ 사용자 추가',linkAll:'통계에 반영',cleanTitles:'제목 정리'};
@@ -1010,16 +1100,18 @@ function viewSettings(){
  return root.innerHTML;
 }
 function settingsContent() {
-  const p = profile(), nl = read(KEY_NL, '');
+  const p = profile();
   return `${userPanel()}
-  <section class="card"><h2>자동 저장 · 저장 위치</h2>
-<p>글자와 숫자를 입력할 때마다 이 브라우저에 바로 저장됩니다.</p>
+  <section class="card"><h2>저장 · 백업</h2>
 <p id="saveStatus" role="status">${esc(saveMessage)}</p>
-<p>자동 백업 폴더: <strong>${esc(read('readingFolderName','미지정'))}</strong></p>
-<button class="btn" data-act="chooseFolder">백업 폴더 선택·다시 연결</button>
+<p>자동 백업 폴더: <strong>${esc(read('readingFolderName', '미지정'))}</strong></p>
+<button class="btn" data-act="chooseFolder">백업 폴더 선택</button>
 <button class="btn" data-act="disconnectFolder">폴더 연결 해제</button>
-<button class="btn primary" data-act="backup">백업 파일 다운로드</button><button class="btn primary" data-act="restore">백업 가져오기 · 중복 정리·업데이트</button><button class="btn" data-act="beforeMergeBackup">합치기 전 기록 다운로드</button>${state.mergeFallback?'<button class="btn primary" data-act="mergeFallbackDownload">합친 기록 파일 다운로드</button>':''}<p class="muted">합치기 전 기록은 JSON 파일로 다운로드합니다. 브라우저의 다운로드 허용 여부를 확인해 주세요.</p><p class="muted">${esc(state.mergeReport||'기존 기록과 합칩니다. 적용 전에 변경 건수를 확인합니다.')}</p>
-<p class="muted">폴더 지정이 지원되면 사용자별 자동 백업 파일에 변경 내용을 저장합니다. 휴대폰 등 지원되지 않는 브라우저에서는 다운로드 후 기기의 파일 앱에서 원하는 폴더로 옮겨 주세요. HTML 파일 자체에는 기록이 저장되지 않습니다.</p>
+<button class="btn" data-act="beforeMergeBackup">합치기 전 기록 다운로드</button>${state.mergeFallback ? '<button class="btn" data-act="mergeFallbackDownload">합친 기록 파일 다운로드</button>' : ''}
+<button class="btn" id="recoverInputButton" type="button">마지막 입력 복원</button>
+<p class="muted">입력한 글자와 숫자는 이 기기에 바로 저장됩니다. HTML 파일 자체에는 기록이 저장되지 않으니 백업 파일을 따로 보관해 주세요.</p>
+<p class="muted">${esc(state.mergeReport || '백업을 가져오면 기존 기록과 합칩니다. 적용 전에 변경 건수를 확인합니다.')}</p>
+<p class="muted">폴더 지정이 되는 브라우저에서는 사용자별 자동 백업 파일에 변경 내용을 저장합니다. 휴대폰에서는 내려받은 뒤 파일 앱에서 원하는 폴더로 옮겨 주세요.</p>
 </section>
 <section class="card"><h2>기록장 설정</h2>
     <div class="grid2"><div><label class="lbl">이름</label><input data-profile="name" value="${esc(p.name)}"></div><div><label class="lbl">학년</label><input data-profile="grade" value="${esc(p.grade)}"></div></div>
@@ -1027,30 +1119,48 @@ function settingsContent() {
   <section class="card"><h2>엑셀·CSV 가져오기</h2>
     <div class="grid2"><div><label class="lbl">가져올 분류</label><select id="impCat"><option value="auto">파일의 분류 열 사용</option>${CATS.map(c => `<option value="${c.key}">${c.label}</option>`).join('')}</select></div><div style="align-self:end"><button class="btn primary" style="width:100%" data-act="imp">파일 선택</button></div></div>
     <p class="muted">제목(도서명), 저자, 쪽수, AR, 평점, 날짜 열을 인식합니다. 같은 제목·분류·날짜는 중복으로 건너뜁니다. 가져온 책은 날짜별 기록에도 들어가 독서 통계에 바로 반영됩니다.</p>
-    <button class="btn" style="width:100%;margin-top:5.4px" data-act="linkAll">이전에 가져온 책을 독서 통계에 반영</button>
-    <button class="btn" style="width:100%;margin-top:5.4px" data-act="cleanTitles">제목 불필요 문자(J2, JK) 일괄 정리</button>
+    <button class="btn" style="width:100%;margin-top:6px" data-act="linkAll">이전에 가져온 책을 독서 통계에 반영</button>
+    <button class="btn" style="width:100%;margin-top:6px" data-act="cleanTitles">제목 불필요 문자(J2, JK) 일괄 정리</button>
   </section>
   ${bottomSettings()}
   ${displaySection()}
   ${iconSection()}
-  ${menuSection()}
-  <section class="card"><h2>백업 · 복원</h2>
-    <div class="row"><button class="btn primary" data-act="backup">백업 파일 저장</button><button class="btn" data-act="restore">백업 가져오기 · 업데이트</button></div>
-    <p class="muted">책 목록과 날짜별 기록, 메인 이미지를 JSON 파일로 저장합니다.</p>
-  </section>`;
+  ${menuSection()}`;
 }
 
 /* ---------- 하단 메뉴 이름·이모티콘 ---------- */
 const KEY_NAV = 'readingNav';
-const NAV_DEF = { shelf:{label:'앞으로 읽을 책장',icon:'📚'}, home:{label:'홈', icon:''}, search:{label:'책 등록', icon:''}, records:{label:'매일', icon:''}, books:{label:'읽은 책', icon:''} };
+const NAV_DEF = {
+  home:{label:'홈', icon:''},
+  records:{label:'매일', icon:''},
+  search:{label:'등록', icon:''},
+  shelf:{label:'책장', icon:''},
+  settings:{label:'마이', icon:''}
+};
+/* 화면마다 하나씩만 있는 선 아이콘 (그림 파일 없이도 선명하게 보입니다) */
+const NAV_SVG = {
+  home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.7 12 3.8l8.5 6.9"/><path d="M5.6 9.6V20h12.8V9.6"/><path d="M9.8 20v-5.4h4.4V20"/></svg>',
+  records:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.6A1.6 1.6 0 0 1 5.6 4H19v16H5.6A1.6 1.6 0 0 1 4 18.4Z"/><path d="M8 8.5h7M8 12.5h7M8 16.5h4"/></svg>',
+  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m20 20-4.4-4.4"/></svg>',
+  shelf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5h4.6V19H4z"/><path d="M10.2 4.5h4.6V19h-4.6z"/><path d="m16.6 5.6 3.3 1.2-3 12.2-3.2-1.1z"/></svg>',
+  books:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.6A1.6 1.6 0 0 1 5.6 4H19v16H5.6A1.6 1.6 0 0 1 4 18.4Z"/><path d="M8.4 4v16"/></svg>',
+  stats:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V11"/><path d="M10 19.5V4.5"/><path d="M16 19.5v-6"/><path d="M21.5 19.5h-19"/></svg>',
+  settings:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.2" r="3.7"/><path d="M4.8 20c1.1-3.4 3.9-5.1 7.2-5.1s6.1 1.7 7.2 5.1"/></svg>'
+};
 const navCfg = () => { const s = read(KEY_NAV, {}); return Object.fromEntries(Object.keys(NAV_DEF).map(k => [k, { ...NAV_DEF[k], ...(s[k] || {}) }])); };
 function setNav(key, field, value) { const s = read(KEY_NAV, {}); s[key] = { ...(s[key] || {}), [field]: value }; write(KEY_NAV, s); renderNav(); }
 function renderNav() {
-  const c = navCfg();
-  $('bottomNav').innerHTML = Object.keys(NAV_DEF).filter(k=>!c[k].hidden).map(k => {
-    const x = c[k], label = String(x.label ?? NAV_DEF[k].label).trim();
-    const ic = !x.icon ? `<span class="ni">${({home:'⌂',search:'⌕',records:'∞',books:'▤',shelf:'📚'})[k]||'•'}</span>` : x.icon.startsWith('data:') ? `<img src="${esc(x.icon)}" alt="">` : `<span class="ni">${esc(x.icon)}</span>`;
-    return `<button data-act="go" data-arg="${k}" data-nav="${k}" aria-label="${esc(label||NAV_DEF[k].label)}" class="${state.page === k ? 'on' : ''} ${label?'':'icon-only'}">${ic}${label?`<span class="nav-label">${esc(label)}</span>`:''}</button>`;
+  const c = navCfg(), nav = $('bottomNav');
+  if (!nav) return;
+  nav.innerHTML = Object.keys(NAV_DEF).filter(k => !c[k]?.hidden).map(k => {
+    const x = c[k] || NAV_DEF[k], label = String(x.label ?? NAV_DEF[k].label).trim();
+    const icon = x.icon
+      ? (String(x.icon).startsWith('data:')
+          ? `<img src="${esc(x.icon)}" alt="">`
+          : `<span class="ni">${esc(x.icon)}</span>`)
+      : (NAV_SVG[k] || NAV_SVG.home);
+    const dot = k === 'settings' && backupDue() ? '<i class="dot" aria-hidden="true"></i>' : '';
+    return `<button type="button" data-act="go" data-arg="${k}" data-nav="${k}" aria-label="${esc(label || NAV_DEF[k].label)}" class="${state.page === k ? 'on' : ''} ${label ? '' : 'icon-only'}">${icon}${label ? `<span class="nav-label">${esc(label)}</span>` : ''}${dot}</button>`;
   }).join('');
   requestAnimationFrame(syncMenuSpacing);
 }
@@ -1083,9 +1193,12 @@ function updateStudyField(t){
 }
 
 function studyMinutes(d){return (d.studies||[]).reduce((s,x)=>s+(Number(x.hours)||0)*60+(Number(x.minutes)||0),0);}
-function studyPanel(d){return `<section class="card"><div class="sec-head"><h2>공부 기록</h2><button class="btn primary" data-study-add>＋ 공부 추가</button></div><p class="muted">한 번 추가한 항목은 매일 표시됩니다. 시간·메모는 날짜별로 자동 저장됩니다.</p>${studyRows(d).filter(x=>!x.retired).map(x=>`<div class="study-summary"><label class="lbl">공부할 내용</label><input data-study="title" data-id="${esc(x.id)}" value="${esc(x.title||'')}" placeholder="예: 수학 문제집, 과학 탐구">${groupPick('data-study="group" data-id="'+esc(x.id)+'"',x.group)}<div class="time-row"><input type="number" min="0" data-study="hours" data-id="${esc(x.id)}" value="${Number(x.hours)||0}" aria-label="공부 시간">시간 <input type="number" min="0" max="59" data-study="minutes" data-id="${esc(x.id)}" value="${Number(x.minutes)||0}" aria-label="공부 분">분</div><label class="lbl">메모</label><textarea data-study="memo" data-id="${esc(x.id)}" rows="2">${esc(x.memo||'')}</textarea><button class="btn small danger" data-study-delete="${esc(x.id)}">매일 항목 삭제</button></div>`).join('')||'<p class="muted">공부 추가를 눌러 기록을 만들어 주세요.</p>'}</section>`;}
+function studyPanel(d){
+ const rows=studyRows(d).filter(x=>!x.retired),mins=studyMinutes(d);
+ return `<details class="study-card"${(mins||state.studyOpen||!rows.length)?' open':''}><summary><span>공부 기록</span><span class="muted">${mins?fmtMin(mins):rows.length?'접힘':'비어 있음'}</span></summary><div class="study-body"><button type="button" class="btn ghost small" data-study-add>＋ 공부 추가</button><p class="muted" style="margin-top:6px">한 번 추가한 항목은 매일 표시됩니다. 시간·메모는 날짜별로 자동 저장됩니다.</p>${rows.map(x=>`<div class="study-summary"><label class="lbl">공부할 내용</label><input data-study="title" data-id="${esc(x.id)}" value="${esc(x.title||'')}" placeholder="예: 수학 문제집, 과학 탐구">${groupPick('data-study="group" data-id="'+esc(x.id)+'"',x.group)}<div class="time-row"><input type="number" min="0" data-study="hours" data-id="${esc(x.id)}" value="${Number(x.hours)||0}" aria-label="공부 시간">시간 <input type="number" min="0" max="59" data-study="minutes" data-id="${esc(x.id)}" value="${Number(x.minutes)||0}" aria-label="공부 분">분</div><label class="lbl">메모</label><textarea data-study="memo" data-id="${esc(x.id)}" rows="2">${esc(x.memo||'')}</textarea><button type="button" class="btn tiny danger" data-study-delete="${esc(x.id)}">매일 항목 삭제</button></div>`).join('')||'<p class="muted">공부 추가를 눌러 기록을 만들어 주세요.</p>'}</div></details>`;
+}
 function matchesList(b,q){q=String(q||'').trim().toLocaleLowerCase();return !q||(normalizeIsbn(q)&&[b.isbn,b.rawBarcode].some(x=>normalizeIsbn(x)===normalizeIsbn(q)))||[b.rawBarcode,b.isbn,b.title,b.author].some(v=>String(v||'').toLocaleLowerCase().includes(q));}
-function listSearch(kind){return `<div class="list-search"><input id="${kind}ListQuery" value="${esc(state[kind+'Query']||'')}" placeholder="제목 · 저자 · 바코드" aria-label="목록 검색">${toolsFor(kind+'ListQuery')}<div class="row"><button class="btn primary" data-list-search="${kind}">찾기</button><button class="btn" data-scan="${kind}" aria-label="바코드 · 카메라 열기">📷 바코드</button></div></div>`;}
+function listSearch(kind,withScan=true){return `<div class="list-search"><div class="search-bar"><input id="${kind}ListQuery" class="search-input" value="${esc(state[kind+'Query']||'')}" placeholder="제목 · 저자 · 바코드" aria-label="목록 검색">${withScan?`<button type="button" class="icon-btn" data-scan="${kind}" aria-label="바코드 · 카메라 열기">📷</button>`:''}<button type="button" class="btn primary" data-list-search="${kind}">찾기</button></div>${toolsFor(kind+'ListQuery')}</div>`;}
 document.addEventListener('input',e=>updateStudyField(e.target));
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.hasAttribute('data-study-add')){const templates=studyTemplates();templates.push({id:uid(),title:'',start:state.date,active:true});write(STUDY_TEMPLATES,templates);render();}if(t.dataset.studyDelete&&confirm('매일 표시되는 이 공부 항목을 삭제할까요? 이미 입력한 날짜별 기록은 보관합니다.')){write(STUDY_TEMPLATES,studyTemplates().map(x=>x.id===t.dataset.studyDelete?{...x,active:false}:x));render();}if(t.dataset.listSearch){const k=t.dataset.listSearch;state[k+'Query']=$(k+'ListQuery').value;render();}if(t.dataset.listClear){state[t.dataset.listClear+'Query']='';render();}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&/^(shelf|books)ListQuery$/.test(e.target.id)){e.preventDefault();state[e.target.id.replace('ListQuery','')+'Query']=e.target.value;render();}});
@@ -1095,25 +1208,24 @@ const views = { shelf:viewShelf, home:viewHome, search:viewSearch, records:viewR
 function render() {
   document.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === state.page));
   $('app').innerHTML = (views[state.page] || viewHome)();
-  $('app').insertAdjacentHTML('afterbegin', backupBanner());
-  if (state.page === 'search'||state.page==='shelf') renderForm();
+  if (state.page === 'search' || state.page === 'shelf') renderForm();
   renderNav();
   restoreExtraInputs();
   mountSaveIndicator();
-  $('brand').textContent = profile().name + ' · ' + profile().grade;
+  setBrand();
   mountCovers($('app'));
-  
-  $('sectorBar').innerHTML = ['home', 'books'].includes(state.page) ? '' : CATS.map(c => `<button class="sector" data-act="registerCategory" data-arg="${c.key}">${menuIconHtml(c.key,c.label)}</button>`).join('') + `<button class="sector wide" data-act="go" data-arg="stats">${menuIconHtml('stats','독서통계')}</button>`;
 }
+
 
 /* ---------- 자동 저장 ---------- */
 function syncMenuSpacing(){
- const header=document.querySelector('header'),bar=$('sectorBar'),nav=$('bottomNav');
- document.body.style.paddingTop=((header?.getBoundingClientRect().height||44.8)+(bar?.children.length?bar.getBoundingClientRect().height:0)+14)+'px';
- document.body.style.paddingBottom=((nav?.getBoundingClientRect().height||54)+9.7)+'px';
+ const header=document.querySelector('header'),nav=$('bottomNav');
+ const safe=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe'))||0;
+ document.body.style.paddingTop=((header?.getBoundingClientRect().height||56)+10)+'px';
+ document.body.style.paddingBottom=((nav?.getBoundingClientRect().height||68)+14)+'px';
 }
 window.addEventListener('resize',syncMenuSpacing);
-if(typeof ResizeObserver!=='undefined'){const menuObserver=new ResizeObserver(syncMenuSpacing);['sectorBar','bottomNav'].forEach(id=>menuObserver.observe($(id)));}
+if(typeof ResizeObserver!=='undefined'){const menuObserver=new ResizeObserver(syncMenuSpacing);['bottomNav'].forEach(id=>menuObserver.observe($(id)));}
 function syncDraft() {
   if ($('sQ')) state.q = $('sQ').value;
   if ($('sCat')) state.searchCat = $('sCat').value;
@@ -1652,7 +1764,25 @@ function downloadBackup() {
   const data = backupSnapshot();
   if(!saveTextFile('독서기록_백업_' + todayStr() + '.json','application/json',JSON.stringify(data, null, 2)))return;
   write('readingLastBackup', todayStr());
+  if (state.page === 'settings') render();
   setTimeout(() => { const b = document.querySelector('#backupNote'); if (b) b.remove(); }, 0);
+}
+/* 기록이 있는데 오늘 백업하지 않았는지 (하단 마이 메뉴 점 표시에도 씁니다) */
+function backupDue() {
+  const has = loadBooks().length || loadDays().length;
+  return !!has && read('readingLastBackup', '') !== todayStr();
+}
+/* 마이 › 백업 카드: 앱을 열 때마다 화면을 덮던 노란 띠 대신 여기 한 곳에서만 알려 줍니다 */
+function backupCard() {
+  const last = read('readingLastBackup', '') || '', due = backupDue();
+  return `<section class="card backup-card${due ? ' due' : ''}">
+    <div class="bk-head">
+      <div><b>백업</b><small>${last ? '마지막 백업 ' + esc(last.replace(/-/g, '.')) : '아직 백업한 적이 없어요'}</small></div>
+      <span class="status-dot${due ? ' warn' : ' ok'}" aria-hidden="true"></span>
+    </div>
+    <div class="row"><button type="button" class="btn primary" data-act="backup">⬇ 백업 저장</button><button type="button" class="btn" data-act="restore">⬆ 복원 · 병합</button></div>
+    <p class="muted" style="margin-top:8px">${due ? '기록이 있는데 오늘 백업하지 않았어요. 잠깐 사이에 저장해 두면 안심이에요.' : '최근 백업이 최신입니다. 백업 파일은 다른 휴대폰에서도 그대로 열립니다.'}</p>
+  </section>`;
 }
 /* 하루에 한 번: 기록이 있는데 오늘 백업하지 않았으면 알려 줍니다 */
 function backupBanner() {
@@ -1887,14 +2017,14 @@ function displaySection() {
 /* 마이: 상단 메뉴 사진 수정·삭제 (삭제하면 기본 이미지로 돌아갑니다) */
 function iconSection() {
  const slots=[...CATS.map(c=>({key:c.key,label:c.label})),{key:'stats',label:'독서통계'}];
- return `<section class="card"><h2>상단 메뉴 사진·이모티콘</h2><p class="muted">모든 사용자가 같은 메뉴 이미지를 사용합니다. 이미지 없음은 메뉴 이름만 표시합니다.</p>
+ return `<section class="card"><h2>분류 아이콘 사진·이모티콘</h2><p class="muted">홈·매일·등록 화면의 분류 아이콘입니다. 모든 사용자가 같은 이미지를 사용하며, 이미지 없음은 이름만 표시합니다.</p>
  ${slots.map(s=>`<div class="icon-row" style="flex-wrap:wrap"><div style="width:52px">${menuIconHtml(s.key,s.label,'width:48px;height:48px;object-fit:contain')}</div><b>${esc(s.label)}</b><label class="btn small">사진<input type="file" accept="image/*" hidden data-icon-file="${esc(s.key)}"></label><button class="btn small" data-act="iconEmoji" data-arg="${esc(s.key)}">이모티콘</button><button class="btn small" data-act="iconNone" data-arg="${esc(s.key)}">이미지 없음</button><button class="btn small" data-act="iconReset" data-arg="${esc(s.key)}">기본</button></div>`).join('')}</section>`;
 }
 const KO_KINDS=['문학','사회','과학','수학','고전','기타','미분류'];
 const BOOK_KINDS=['그림책','그림책 같은 리더스북','리더스북','챕터북','소설책','지식책','미분류'];
 function kindOf(b){return (b.cat==='한글책읽기'?KO_KINDS:BOOK_KINDS).includes(b.bookKind)?b.bookKind:'미분류';}
 function recordStage(b,cat){if(cat==='한글책읽기')return koreanLevel(b);if(cat==='영어책읽기')return arGroup(b.ar);const pre=cat==='흘려듣기'?'JD':'J';return new RegExp('^'+pre+'(10|[0-9])$').test(b.listenLevel||'')?b.listenLevel:'미분류';}
-function categoryNav(){return `<div class="seg"><button data-act="myTab" data-arg="input" class="${state.myTab!=='my'?'on':''}">책 검색 · 등록</button><button data-act="myTab" data-arg="my" class="${state.myTab==='my'?'on':''}">마이 기록</button></div>`;}
+function categoryNav(){return `<div class="seg seg-top"><button data-act="myTab" data-arg="input" class="${state.myTab!=='my'?'on':''}">책 등록</button><button data-act="myTab" data-arg="my" class="${state.myTab==='my'?'on':''}">분류별 기록</button></div>`;}
 function myData(cat,year,metric){
  const months=Array.from({length:12},(_,i)=>`${year+(i>9?1:0)}-${pad((i+2)%12+1)}`), listening=listenCat(cat);
  const stages=cat==='한글책읽기'?Array.from({length:11},(_,i)=>'JK'+(10-i)):cat==='영어책읽기'?[...Array.from({length:10},(_,i)=>i+'.0–'+i+'.9'),'10.0 이상']:Array.from({length:11},(_,i)=>(cat==='흘려듣기'?'JD':'J')+(10-i));stages.push('미분류');
@@ -1985,7 +2115,7 @@ function sortShelfList(list){return sortBookList(list,listSortValue('shelf'));}
 function shelfSortBox(){return listControls('shelf');}
 function shelfTable(list){
  const {items,pager}=pageBookList(list,'shelf');
- return pager+items.map(b=>{const editing=state.shelfEdit===b.id;return `<article class="shelf-card compact-shelf" data-shelf-card="${esc(b.id)}"><details ${editing?'open':''}><summary class="compact-shelf-title">${coverImage(b)}<span class="compact-level">${esc(shelfValue(b,'arStage')||'미분류')}</span><span>${esc(b.title)}</span></summary><div class="compact-shelf-body"><div class="home-book">${coverImage(b)}<div><b>${esc(b.title)}</b><small>${esc(b.author||'저자 미입력')}</small><small>${esc(b.publisher||'')}</small><small>${esc(shelfValue(b,'arStage')||'')} ${b.pages?' · '+b.pages+'쪽':''}</small></div></div><div class="shelf-actions"><button class="btn small" data-copy-shelf="${esc(b.id)}" data-copy-field="title">제목 복사</button><button class="btn small" data-act="shelfEdit" data-arg="${esc(b.id)}">${editing?'수정 완료':'수정'}</button><button class="btn small danger" data-act="shelfRemove" data-arg="${esc(b.id)}">삭제</button><label><input type="checkbox" data-shelf-read="${esc(b.id)}" > 읽음</label></div><p class="muted">도서 상세 정보${editing?' · 입력 즉시 저장':''}</p><div class="shelf-fields">${SHELF_COLUMNS.map(([k,label])=>`<div><label class="lbl">${label}</label>${editing?`<input data-shelf-id="${esc(b.id)}" data-shelf-field="${k}" aria-label="${label}" value="${esc(shelfValue(b,k))}">`:`<span>${k==='cover'?'표지 표시 중':esc(shelfValue(b,k)||'—')}</span>`}${k!=='cover'?`<button class="btn small" data-copy-shelf="${esc(b.id)}" data-copy-field="${k}">복사</button>`:''}</div>`).join('')}</div></div></details></article>`;}).join('')+pager+(!list.length?'<p class="muted">목록에 해당하는 책이 없습니다.</p>':'')+'<button class="btn primary" data-act="shelfExcel">📥 엑셀(.xlsx) 저장</button>';
+ return items.map(b=>{const editing=state.shelfEdit===b.id;return `<article class="shelf-card compact-shelf" data-shelf-card="${esc(b.id)}"><details ${editing?'open':''}><summary class="compact-shelf-title">${coverImage(b)}<span class="compact-level">${esc(shelfValue(b,'arStage')||'미분류')}</span><span>${esc(b.title)}</span></summary><div class="compact-shelf-body"><div class="home-book">${coverImage(b)}<div><b>${esc(b.title)}</b><small>${esc(b.author||'저자 미입력')}</small><small>${esc(b.publisher||'')}</small><small>${esc(shelfValue(b,'arStage')||'')} ${b.pages?' · '+b.pages+'쪽':''}</small></div></div><div class="shelf-actions"><button class="btn small" data-copy-shelf="${esc(b.id)}" data-copy-field="title">제목 복사</button><button class="btn small" data-act="shelfEdit" data-arg="${esc(b.id)}">${editing?'수정 완료':'수정'}</button><button class="btn small danger" data-act="shelfRemove" data-arg="${esc(b.id)}">삭제</button><label><input type="checkbox" data-shelf-read="${esc(b.id)}" > 읽음</label></div><p class="muted">도서 상세 정보${editing?' · 입력 즉시 저장':''}</p><div class="shelf-fields">${SHELF_COLUMNS.map(([k,label])=>`<div><label class="lbl">${label}</label>${editing?`<input data-shelf-id="${esc(b.id)}" data-shelf-field="${k}" aria-label="${label}" value="${esc(shelfValue(b,k))}">`:`<span>${k==='cover'?'표지 표시 중':esc(shelfValue(b,k)||'—')}</span>`}${k!=='cover'?`<button class="btn small" data-copy-shelf="${esc(b.id)}" data-copy-field="${k}">복사</button>`:''}</div>`).join('')}</div></div></details></article>`;}).join('')+pager+(!list.length?'<p class="muted">목록에 해당하는 책이 없습니다.</p>':'');
 }
 function shelfWorkbook(){
  const wb=XLSX.utils.book_new();
@@ -2025,7 +2155,35 @@ function shelfEditInput(t){
 }
 document.addEventListener('input',e=>shelfEditInput(e.target));
 
-function viewShelf(){state.shelfAdding=true;state.searchCat=state.shelfCat||'영어책읽기';const cat=state.searchCat,list=sortShelfList(loadShelf().filter(b=>b.cat===cat).filter(b=>matchesList(b,state.shelfQuery)));return `<section class="card"><div style="display:flex;align-items:center;justify-content:space-between;gap:7.2px"><h2>${menuIcon(navCfg().shelf)} ${esc(navCfg().shelf.label||'앞으로 읽을 책장')}</h2><div class="row" style="flex:0 0 auto;gap:5.4px"><button class="btn primary" data-scan="shelf" aria-label="책장 바코드 · 카메라 열기">📷 바코드</button></div></div><button class="btn small" data-act="shelfSettings">책장 이름·아이콘 수정</button><p class="muted">책장을 채워 두고, 읽음 체크를 누르면 읽은 책과 매일 기록에 저장되고 책장에서는 삭제됩니다. 책장에만 있는 책은 독서 통계에 포함되지 않습니다.</p><div class="seg">${['영어책읽기','한글책읽기'].map(k=>`<button data-act="shelfCat" data-arg="${k}" class="${k===cat?'on':''}">${k==='영어책읽기'?'영어 책장':'한글 책장'}</button>`).join('')}</div></section>${viewSearchInput()}<section class="card"><h3>엑셀로 책장 업데이트</h3><select id="impCat"><option value="auto">분류 열·시트 이름으로 영어/한글 구분</option><option value="영어책읽기">영어 책장</option><option value="한글책읽기">한글 책장</option></select><label class="btn">엑셀·CSV 파일 선택<input type="file" id="shelfFile" accept=".xlsx,.xls,.csv" hidden></label><p class="muted">제목, 저자, 쪽수, ISBN, 표지 URL, 분류 열을 읽습니다. 같은 바코드·분류의 책은 갱신하며, 바코드가 없으면 제목·저자를 함께 비교합니다. 표지는 이미지 주소를 넣어 주세요. 엑셀에 붙인 사진은 직접 가져오지 않으며 ISBN으로 표지를 찾거나 등록 화면에서 사진을 추가할 수 있습니다.</p><p id="impStatus">${esc(state.importReport||'')}</p><label class="lbl">읽은 날짜</label><input type="date" id="shelfDate" value="${state.date}"><label class="row" style="margin-top:6px;font-size:0.86rem;cursor:pointer"><input type="checkbox" id="shelfKeepOnRead" ${state.shelfKeepOnRead?'checked':''} style="width:18px;min-width:18px;height:18px"><span>읽음 체크 시 책장에도 유지 (읽은 책과 동시 보관)</span></label><h3>책장 목록 · ${list.length}권</h3><div class="row"><button class="btn primary" data-act="shelfUpload">📂 엑셀 가져오기 · 책 추가</button><button class="btn" data-act="shelfTemplate">엑셀 양식 다운로드</button></div><p class="muted">위의 가져올 분류를 선택한 뒤 파일을 넣어 주세요. 기존 책장은 유지하고 같은 제목·분류는 업데이트합니다.</p><div class="row"><button class="btn primary" data-repair-covers ${state.coverRepairBusy?'disabled':''}>🖼 전체 표지 이미지 자동 찾기</button><button class="btn" data-stop-covers>중지</button></div><p class="muted" id="shelfCoverStatus">${esc(state.coverRepairReport||'영어·한글 책장 전체의 주소를 확인합니다. 검색 페이지 주소는 ISBN 또는 제목·저자로 표지를 찾습니다. 인터넷 연결이 필요합니다.')}</p>${listSearch("shelf")}${shelfSortBox()}${shelfTable(list)}</section>`;}
+function viewShelf() {
+  state.shelfAdding = true;
+  state.searchCat = state.shelfCat || '영어책읽기';
+  const cat = state.searchCat;
+  const list = sortShelfList(loadShelf().filter(b => b.cat === cat).filter(b => matchesList(b, state.shelfQuery)));
+  return `${libraryNav()}
+  <div class="chips">${[['영어책읽기', '영어 책장'], ['한글책읽기', '한글 책장']].map(([k, l]) => `<button type="button" class="chip ${k === cat ? 'on' : ''}" data-act="shelfCat" data-arg="${k}">${l}</button>`).join('')}</div>
+  <section class="card">
+    <div class="entry-head">
+      <h2>${esc(navCfg().shelf.label || '책장')} · ${list.length}권</h2>
+      <button type="button" class="btn ghost small" data-scan="shelf" aria-label="책장 바코드 · 카메라 열기">📷 바코드</button>
+    </div>
+    <p class="muted">책장을 채워 두고 <b>읽음</b>을 누르면 읽은 책과 매일 기록에 저장됩니다. 책장에만 있는 책은 독서 통계에 포함되지 않습니다.</p>
+    ${listSearch('shelf',false)}${shelfSortBox()}${shelfTable(list)}
+    <details class="tool-box"><summary>엑셀 · 표지 도구</summary><div class="tool-body">
+      <label class="lbl">가져올 분류</label>
+      <select id="impCat"><option value="auto">분류 열·시트 이름으로 영어/한글 구분</option><option value="영어책읽기">영어 책장</option><option value="한글책읽기">한글 책장</option></select>
+      <label class="btn" style="width:100%;margin-top:8px">엑셀·CSV 파일 선택<input type="file" id="shelfFile" accept=".xlsx,.xls,.csv" hidden></label>
+      <p class="muted" style="margin-top:6px">제목, 저자, 쪽수, ISBN, 표지 URL, 분류 열을 읽습니다. 같은 바코드·분류의 책은 갱신하며, 바코드가 없으면 제목·저자를 함께 비교합니다.</p>
+      <p id="impStatus">${esc(state.importReport || '')}</p>
+      <label class="lbl">읽은 날짜</label><input type="date" id="shelfDate" value="${state.date}">
+      <label class="row" style="margin-top:6px;font-size:12px;cursor:pointer"><input type="checkbox" id="shelfKeepOnRead" ${state.shelfKeepOnRead ? 'checked' : ''} style="width:18px;height:18px"><span>읽음 체크 시 책장에도 유지 (읽은 책과 동시 보관)</span></label>
+      <div class="row" style="margin-top:8px"><button type="button" class="btn primary" data-act="shelfUpload">📂 엑셀 가져오기 · 책 추가</button><button type="button" class="btn ghost" data-act="shelfTemplate">양식 다운로드</button></div>
+      <div class="row" style="margin-top:8px"><button type="button" class="btn ghost" data-act="shelfExcel">📥 엑셀(.xlsx) 저장</button><button type="button" class="btn ghost" data-act="shelfSettings">책장 이름·아이콘</button></div>
+      <div class="row" style="margin-top:8px"><button type="button" class="btn ghost" data-repair-covers ${state.coverRepairBusy ? 'disabled' : ''}>🖼 전체 표지 이미지 찾기</button><button type="button" class="btn ghost" data-stop-covers>중지</button></div>
+      <p class="muted" id="shelfCoverStatus">${esc(state.coverRepairReport || '영어·한글 책장 전체의 표지를 ISBN 또는 제목·저자로 찾습니다. 인터넷 연결이 필요합니다.')}</p>
+    </div></details>
+  </section>`;
+}
 function shelfToRead(id){
  const b=loadShelf().find(b=>b.id===id);if(!b)return;
  const date=state.date;if(!importDate(date)){toast('읽은 날짜를 선택하세요');return;}
@@ -2231,7 +2389,16 @@ camera:()=>{syncDraft();startScan(state.page==='shelf'?'shelf':state.page==='boo
     if (!confirm('어느 날짜 기록에도 없는 책을 모두 해당 날짜의 독서 기록으로 넣어 통계에 반영할까요?')) return;
     const n = linkBooks(() => true); render(); toast(n ? `${n}권을 독서 통계에 반영했습니다` : '반영할 책이 없습니다');
   },
-  navReset: key => { const s = read(KEY_NAV, {}); delete s[key]; write(KEY_NAV, s); render(); }
+  navReset: key => { const s = read(KEY_NAV, {}); delete s[key]; write(KEY_NAV, s); render(); },
+  recCat: v => { syncDraft(); state.recCat = v; render(); },
+  myView: v => { state.myView = v === 'stats' ? 'stats' : 'settings'; render(); window.scrollTo(0, 0); },
+  booksView: v => { state.booksGrid = v === 'grid'; render(); },
+  timeStep: v => { const [cat, field, delta] = String(v).split('|'); stepTime(cat, field, Number(delta)); },
+  openUsers: () => {
+    state.myView = 'settings'; settingsExpanded.add('사용자 관리'); render();
+    const d = document.querySelector('[data-settings-group="사용자 관리"]');
+    if (d) { d.open = true; d.scrollIntoView({ block: 'center' }); }
+  }
 };
 document.addEventListener('click', e => {
   const recBtn = e.target.closest('[data-apply-rec]');
@@ -2255,7 +2422,7 @@ document.addEventListener('input', e => {
   if(t.dataset.benchmark){const refs=read('readingBenchmarks',{}),k=t.dataset.benchKey;refs[k]??={};refs[k][t.dataset.benchmark]=t.value;write('readingBenchmarks',refs);}
   else if (t.dataset.navlabel !== undefined) { /* 수정 버튼에서 확인 후 반영 */ }
   else if (t.dataset.navicon !== undefined) { /* 수정 버튼에서 확인 후 반영 */ }
-  else if (t.dataset.profile) { const p = profile(); p[t.dataset.profile] = t.value; write(KEY_PROFILE, p); $('brand').textContent = p.name + ' · ' + p.grade; }
+  else if (t.dataset.profile) { const p = profile(); p[t.dataset.profile] = t.value; write(KEY_PROFILE, p); setBrand(); }
   else if (t.dataset.nlkey !== undefined) write(KEY_NL, t.value.trim());
   else if (t.dataset.time) {
     const cat = t.dataset.cat, k = t.dataset.time;
@@ -2326,7 +2493,7 @@ document.addEventListener('change', async e => {
   else if (t.dataset.navfile && t.files[0]) { const url = await toDataUrl(t.files[0], 96); if(confirm('이 사진으로 하단 메뉴를 수정할까요?')){setNav(t.dataset.navfile, 'icon', url); render(); toast('하단 메뉴 사진을 바꿨습니다');} }
   else if (t.dataset.iconFile && t.files[0]) { const url = await toDataUrl(t.files[0],256); saveSharedIcon(t.dataset.iconFile,url); }
   else if (t.dataset.nlkey !== undefined) { write(KEY_NL, t.value.trim()); toast('인증키를 저장했습니다'); }
-  else if (t.dataset.profile) { const p = profile(); p[t.dataset.profile] = t.value; write(KEY_PROFILE, p); $('brand').textContent = p.name + ' · ' + p.grade; }
+  else if (t.dataset.profile) { const p = profile(); p[t.dataset.profile] = t.value; write(KEY_PROFILE, p); setBrand(); }
   if (state.editId && t.closest && t.closest('#editSheet')) autoSaveEdit();
 });
 /* 오류가 난 표지는 ISBN 기반의 다음 출처로 넘어갑니다. */
