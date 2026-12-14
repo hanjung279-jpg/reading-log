@@ -500,7 +500,7 @@ body.rlscan-open{overflow:hidden}
 .rlscan-manual{display:flex;gap:6px;padding:0 10px calc(env(safe-area-inset-bottom) + 10px)}
 .rlscan-manual[hidden]{display:none}
 .rlscan-manual input{flex:1;min-width:0;min-height:44px;border-radius:12px;border:1px solid #334155;background:#0f172a;color:#f8fafc;padding:0 10px}
-/* ---------- 검색 화면: 평점 별 · 영역 선택 ---------- */
+/* ---------- 검색 화면: 평점 별 · 한글책 분류 칩 ---------- */
 .star-row{display:flex;gap:2px;align-items:center}
 .star-row .star{border:0;background:transparent;font-size:24px;line-height:1;color:#cbd5e1;padding:2px 3px;min-height:40px}
 .star-row .star.on{color:#f59e0b}
