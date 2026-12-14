@@ -483,6 +483,7 @@ function viewHome() {
       ymOptions.push(`<option value="${val}"${yy === y && mm === m + 1 ? ' selected' : ''}>${yy}년 ${mm}월</option>`);
     }
   }
+  const dayMins = CATS.reduce((sum, c) => { const t = shownTime(dc(selDay, c.key), c.key, selDay); return sum + t[0] * 60 + t[1]; }, 0) + studyMinutes(getDay(selDay));
   const selDt = new Date(selDay + 'T00:00:00');
   const dayLabel = `${selDt.getMonth() + 1}월 ${selDt.getDate()}일 (${'일월화수목금토'[selDt.getDay()]})`;
   const covers = cat => bookGroups(yb.filter(b => b.cat === cat), cat);
@@ -505,7 +506,7 @@ function viewHome() {
     <div class="tile-grid">
       ${CATS.map(c => `<button type="button" class="tile" data-act="cat" data-arg="${esc(c.key)}">${iconSrc(c.key) ? menuIconHtml(c.key, '', 'width:26px;height:26px;object-fit:contain') : ''}<span class="tile-lb">${esc(TILE_LABEL[c.key] || c.label)}</span>${tile(c)}</button>`).join('')}
     </div>
-    ${timeSummary(selDay)}
+    ${dayMins ? timeSummary(selDay) : ''}
     ${(() => {
       const mins = c => shownTime(dc(selDay, c.key), c.key, selDay).reduce((s, v, i) => s + v * (i === 0 ? 60 : 1), 0);
       const filled = CATS.filter(c => yb.some(b => b.cat === c.key) || mins(c) || photosOf(selDay, c.key).length);
@@ -1783,12 +1784,6 @@ function backupCard() {
     <div class="row"><button type="button" class="btn primary" data-act="backup">⬇ 백업 저장</button><button type="button" class="btn" data-act="restore">⬆ 복원 · 병합</button></div>
     <p class="muted" style="margin-top:8px">${due ? '기록이 있는데 오늘 백업하지 않았어요. 잠깐 사이에 저장해 두면 안심이에요.' : '최근 백업이 최신입니다. 백업 파일은 다른 휴대폰에서도 그대로 열립니다.'}</p>
   </section>`;
-}
-/* 하루에 한 번: 기록이 있는데 오늘 백업하지 않았으면 알려 줍니다 */
-function backupBanner() {
-  const has = loadBooks().length || loadDays().length;
-  if (!has || read('readingLastBackup', '') === todayStr()) return '';
-  return `<div id="backupNote" style="background:#fff7ed;border:1px solid #fdba74;color:#7c2d12;border-radius:12px;padding:7.2px 9px;margin:7.2px 9.9px;display:flex;align-items:center;gap:7.2px"><span style="flex:1;font-size:13px">오늘 아직 백업하지 않았어요</span><button class="btn small primary" data-act="backup">지금 백업</button></div>`;
 }
 function mergeBackupData(current, incoming){
  const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
