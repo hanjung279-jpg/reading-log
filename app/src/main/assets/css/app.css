@@ -153,6 +153,7 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .row>*{flex:1;min-width:0}
 .row.tight>*{flex:0 0 auto}
+.row>input[type=checkbox],.row>input[type=radio]{flex:0 0 auto;width:20px;height:20px;min-height:0;padding:0;accent-color:var(--accent)}
 .row.center{justify-content:center}
 
 /* ---------- 구역 나누기(세그먼트) ---------- */
