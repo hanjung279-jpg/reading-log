@@ -2253,10 +2253,12 @@ const acts = {
 camera:()=>{syncDraft();startScan(state.page==='shelf'?'shelf':state.page==='books'?'books':'search','live')},
   copyTitle: i => copyBookTitle(Number(i)),
   registerCategory: v => {if(state.page==='shelf'&&['영어책읽기','한글책읽기'].includes(v)){acts.shelfCat(v);return;}syncDraft();state.searchCat=v;if(state.draft)state.draft.cat=v;state.page='search';render();syncDraft();window.scrollTo(0,0);},
-  go: v => { if (String(v).startsWith('n:')) { menuGo(String(v).slice(2)); return; } state.page = v; render(); window.scrollTo(0, 0); },
+  go: v => { if (String(v).startsWith('n:')) { menuGo(String(v).slice(2)); return; } state.page = v; if (v === 'settings') state.myView = 'settings'; render(); window.scrollTo(0, 0); },
   cat: v => {
-    // 책 등록 화면에서는 상단 아이콘이 분류 선택을 바꿉니다.
+    // 책 등록 화면에서는 분류만 바꿉니다.
     if (state.page === 'search') { syncDraft(); state.searchCat = v; render(); return; }
+    // 홈의 하루 요약은 그 날 그 분류 기록으로 바로 이어집니다.
+    if (state.page === 'home') { state.recCat = v; state.date = state.homeDay || addDays(todayStr(), -1); state.page = 'records'; render(); window.scrollTo(0, 0); return; }
     state.filterCat = v; state.page = 'books'; render(); window.scrollTo(0, 0);
   },
   shift: v => { state.date = addDays(state.date, Number(v)); render(); },
