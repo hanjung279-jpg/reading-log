@@ -531,3 +531,40 @@ body.rlscan-open{overflow:hidden}
   .brow{break-inside:avoid}
   .cov{width:40px;height:56px;flex-basis:40px}
 }
+
+/* ---------- 자주 가는 도서관 대출현황 ---------- */
+.loan-card{margin:0 12px 10px}
+.loan-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.loan-head h2{font-size:14.5px}
+.loan-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.loan-chips .chip-pill{font-size:11.5px;padding:4px 9px}
+.loan-chips .loan-add{border-style:dashed;color:var(--accent);border-color:var(--accent);background:transparent}
+.loan-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px}
+.loan-tools .muted{font-size:11.5px}
+.loan-note{margin-top:7px}
+.loan-block{margin-top:9px;padding-top:8px;border-top:1px dashed var(--line)}
+.loan-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--sub)}
+.loan-title b{font-size:12.5px;color:var(--ink)}
+.loan-title span{font-size:11px;color:var(--faint)}
+.loan-title .btn{margin-left:auto}
+.loan-row{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:12.5px}
+.loan-lib{flex:0 0 72px;color:var(--sub);font-weight:700;overflow-wrap:anywhere}
+.loan-state{flex:1;min-width:0;font-weight:700;overflow-wrap:anywhere}
+.loan-ok{color:var(--ok)}
+.loan-no{color:var(--danger)}
+.loan-none{color:var(--faint);font-weight:600}
+.loan-open{flex:none;border:1px solid var(--line-strong);border-radius:8px;padding:3px 8px;font-size:11px;font-weight:700;color:var(--sub);text-decoration:none;background:var(--card)}
+.loan-empty{margin:2px 0 0}
+.loan-sum{flex:none;font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:7px;white-space:nowrap}
+.loan-sum.ok{background:rgba(15,157,88,.13);color:var(--ok)}
+.loan-sum.no{background:rgba(229,72,77,.13);color:var(--danger)}
+.loan-sum.none{background:rgba(120,130,145,.14);color:var(--faint)}
+.loan-pick-scroll{max-height:52vh;overflow:auto;margin-top:8px}
+.loan-pick-group{margin-bottom:10px}
+.loan-pick-group>b{display:block;font-size:12.5px;margin-bottom:4px}
+.loan-pick-list{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px}
+.loan-pick{display:flex;align-items:center;gap:6px;font-size:12.5px;padding:3px 0;cursor:pointer}
+.loan-pick input{width:17px;height:17px;flex:none}
+.loan-pick-more{margin-top:6px}
+.loan-pick-more>summary{font-size:11.5px;font-weight:700;color:var(--accent);cursor:pointer;padding:2px 0}
+.loan-pick-more .loan-pick-list{margin-top:4px}

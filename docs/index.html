@@ -542,6 +542,43 @@ body.rlscan-open{overflow:hidden}
   .cov{width:40px;height:56px;flex-basis:40px}
 }
 
+/* ---------- 자주 가는 도서관 대출현황 ---------- */
+.loan-card{margin:0 12px 10px}
+.loan-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.loan-head h2{font-size:14.5px}
+.loan-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.loan-chips .chip-pill{font-size:11.5px;padding:4px 9px}
+.loan-chips .loan-add{border-style:dashed;color:var(--accent);border-color:var(--accent);background:transparent}
+.loan-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px}
+.loan-tools .muted{font-size:11.5px}
+.loan-note{margin-top:7px}
+.loan-block{margin-top:9px;padding-top:8px;border-top:1px dashed var(--line)}
+.loan-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--sub)}
+.loan-title b{font-size:12.5px;color:var(--ink)}
+.loan-title span{font-size:11px;color:var(--faint)}
+.loan-title .btn{margin-left:auto}
+.loan-row{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:12.5px}
+.loan-lib{flex:0 0 72px;color:var(--sub);font-weight:700;overflow-wrap:anywhere}
+.loan-state{flex:1;min-width:0;font-weight:700;overflow-wrap:anywhere}
+.loan-ok{color:var(--ok)}
+.loan-no{color:var(--danger)}
+.loan-none{color:var(--faint);font-weight:600}
+.loan-open{flex:none;border:1px solid var(--line-strong);border-radius:8px;padding:3px 8px;font-size:11px;font-weight:700;color:var(--sub);text-decoration:none;background:var(--card)}
+.loan-empty{margin:2px 0 0}
+.loan-sum{flex:none;font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:7px;white-space:nowrap}
+.loan-sum.ok{background:rgba(15,157,88,.13);color:var(--ok)}
+.loan-sum.no{background:rgba(229,72,77,.13);color:var(--danger)}
+.loan-sum.none{background:rgba(120,130,145,.14);color:var(--faint)}
+.loan-pick-scroll{max-height:52vh;overflow:auto;margin-top:8px}
+.loan-pick-group{margin-bottom:10px}
+.loan-pick-group>b{display:block;font-size:12.5px;margin-bottom:4px}
+.loan-pick-list{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px}
+.loan-pick{display:flex;align-items:center;gap:6px;font-size:12.5px;padding:3px 0;cursor:pointer}
+.loan-pick input{width:17px;height:17px;flex:none}
+.loan-pick-more{margin-top:6px}
+.loan-pick-more>summary{font-size:11.5px;font-weight:700;color:var(--accent);cursor:pointer;padding:2px 0}
+.loan-pick-more .loan-pick-list{margin-top:4px}
+
 </style>
 </head>
 <body>
@@ -1827,6 +1864,291 @@ function renderForm() {
     <button type="button" class="btn primary" data-act="save" style="width:100%;margin-top:12px;min-height:48px">${state.page==='shelf'?'책장에 등록하기':'책 등록하기'}</button>`;
 }
 
+/* ---------- 자주 가는 도서관 · 실시간 대출현황 ----------
+ * 수원시도서관(search.suwonlib.go.kr)과 군포시도서관(www.gunpolib.go.kr)은
+ * 두 곳 모두 응답에 Access-Control-Allow-Origin: * 를 붙여 줍니다.
+ * 그래서 깃허브 페이지(브라우저)에서도, 앱 안에서도 도서관 서버에 바로 물어
+ * 소장·대출가능·대출중을 가져올 수 있습니다. 서버가 답하지 않으면 값을
+ * 지어내지 않고 '열기' 링크로 물러섭니다.
+ */
+const SUWON_BRANCHES=[
+ ['141025','선경도서관','선경'],['141549','창룡도서관','창룡'],['141572','화서다산도서관','화서다산'],
+ ['141552','호매실도서관','호매실'],['141093','서수원도서관','서수원'],['141542','한림도서관','한림'],
+ ['141550','버드내도서관','버드내'],['141092','북수원도서관','북수원'],['141537','대추골도서관','대추골'],
+ ['141551','광교홍재도서관','광교홍재'],['141301','태장마루도서관','태장마루'],['141595','광교푸른숲도서관','광교푸른숲'],
+ ['141596','매여울도서관','매여울'],['141612','망포글빛도서관','망포글빛'],['141085','슬기샘어린이도서관','슬기샘어린이'],
+ ['141086','지혜샘어린이도서관','지혜샘어린이'],['141087','바른샘어린이도서관','바른샘어린이'],['141064','한아름도서관','한아름'],
+ ['141138','반달어린이도서관','반달어린이'],['341147','사랑샘도서관','사랑샘'],['141107','희망샘도서관','희망샘'],
+ ['141108','화홍어린이도서관','화홍어린이'],['741159','인도래작은도서관','인도래']
+];
+const GUNPO_BRANCHES=[['중앙도서관','central'],['산본도서관','sanbon'],['당동도서관','dangdong'],['대야도서관','daeya'],['어린이도서관','child'],['부곡도서관','bugok']];
+const LOAN_CATALOG=[
+ {id:'suwon-all',sys:'suwon',name:'수원시 전체 도서관',short:'수원 전체'},
+ ...SUWON_BRANCHES.map(([code,name,nick])=>({id:'suwon-'+code,sys:'suwon',code,name,short:nick})),
+ {id:'gunpo-all',sys:'gunpo',name:'군포시 전체 도서관',short:'군포 전체'},
+ ...GUNPO_BRANCHES.map(([name,key])=>({id:'gunpo-'+key,sys:'gunpo',branch:name,name:'군포시 '+name,short:'군포 '+name.replace(/도서관$/,'')}))
+];
+const LOAN_DEFAULT_IDS=['suwon-all','gunpo-central','gunpo-child'];
+const SUWON_CODES=SUWON_BRANCHES.map(x=>x[0]).join(',');
+const LOAN_LIBS_KEY='readingLoanLibs',LOAN_CACHE_KEY='readingLoanCache';
+const LOAN_TTL=10*60*1000;
+const loanIsIsbn=q=>/^97[89]\d{10}$/.test(String(q||''));
+function loanLibIds(){
+ const raw=read(LOAN_LIBS_KEY,null);
+ if(!Array.isArray(raw))return LOAN_DEFAULT_IDS.slice();
+ return raw.filter(id=>LOAN_CATALOG.some(e=>e.id===id));
+}
+function loanEntries(){return loanLibIds().map(id=>LOAN_CATALOG.find(e=>e.id===id)).filter(Boolean);}
+function loanQueryOf(b){
+ const isbn=normalizeIsbn(b&&(b.isbn||b.rawBarcode));
+ if(isbn)return isbn;
+ const title=String(b&&b.title||'').trim();
+ return title;
+}
+function loanCacheAll(){const v=read(LOAN_CACHE_KEY,{});return v&&typeof v==='object'&&!Array.isArray(v)?v:{};}
+function loanCached(sys,q){
+ const v=loanCacheAll()[sys+'|'+q];
+ return v&&Array.isArray(v.rows)?v:null;
+}
+function loanStore(sys,q,rows,total){
+ const all=loanCacheAll();
+ all[sys+'|'+q]={at:Date.now(),rows,total:Number(total)||rows.length};
+ const keys=Object.keys(all);
+ if(keys.length>60)keys.sort((a,b)=>(all[a].at||0)-(all[b].at||0)).slice(0,keys.length-60).forEach(k=>delete all[k]);
+ write(LOAN_CACHE_KEY,all);
+}
+function loanAgo(ts){
+ const m=Math.floor((Date.now()-ts)/60000);
+ if(m<1)return '방금 조회';
+ if(m<60)return m+'분 전 조회';
+ return Math.floor(m/60)+'시간 전 조회';
+}
+const loanStrip=s=>String(s||'').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim();
+function loanLink(entry,q){
+ if(!q)return '';
+ if(entry.sys==='suwon'){
+  const p=new URLSearchParams({historyChk:'Y',isSearchType:'normal',searchTxt:q,kCid:'',kdcValue:'',searchKind:'book',
+   manageCode:entry.code||SUWON_CODES,isInnerSearch:'F',innerSearchTxt:'',keywordSearch:'false',displayNo:'20',
+   orderbyItem:'ACCURACY_SORT',orderby:'DESC',pageNo:'1'});
+  return 'https://search.suwonlib.go.kr/search?'+p.toString();
+ }
+ return 'https://www.gunpolib.go.kr/#/search/si?all=1%7Ck%7Ca%7C'+encodeURIComponent(q);
+}
+function loanFetchJson(url,opt,ms){
+ const ctrl=typeof AbortController!=='undefined'?new AbortController():null;
+ const timer=ctrl?setTimeout(()=>ctrl.abort(),ms||15000):null;
+ const options=Object.assign({},opt||{});
+ if(ctrl)options.signal=ctrl.signal;
+ return fetch(url,options).then(r=>{
+  if(!r.ok)throw Error('HTTP '+r.status);
+  return r.json();
+ }).finally(()=>{if(timer)clearTimeout(timer);});
+}
+function loanSuwonData(q){
+ const body=new URLSearchParams({searchTxt:q,searchKind:'book',manageCode:SUWON_CODES,kCid:'',kdcValue:'',pageNo:'1',displayNo:'100'});
+ return loanFetchJson('https://search.suwonlib.go.kr/getSearchResult/normal',
+  {method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body.toString()},15000
+ ).then(d=>{
+  const res=(d&&d.SEARCH_RESULT)||{},list=Array.isArray(res.SEARCH_LIST)?res.SEARCH_LIST:[];
+  const rows=list.map(x=>({isbn:loanStrip(x.ISBN||x.ST_CODE),lib:loanStrip(x.LIB_NAME),manage:String(x.MANAGE_CODE||''),
+   code:String(x.LOAN_CODE||''),ret:loanStrip(x.RETURN_PLAN_DATE),loc:loanStrip(x.SHELF_LOC_NAME||x.SHELF_LOC_GROUP),
+   title:loanStrip(x.TITLE_INFO)}));
+  return {total:Number(res.SEARCH_COUNT)||rows.length,rows};
+ });
+}
+function loanGunpoData(q){
+ return loanFetchJson('https://www.gunpolib.go.kr/pyxis-api/1/collections/1/search?all=1%7Ck%7Ca%7C'+encodeURIComponent(q)+'&max=100',
+  {method:'GET'},15000
+ ).then(d=>{
+  const rows=[];
+  if(d&&d.success===true&&d.data&&Array.isArray(d.data.list)){
+   for(const it of d.data.list)for(const v of (it.branchVolumes||[])){
+    rows.push({isbn:loanStrip(it.isbn),branch:loanStrip(v.name),state:loanStrip(v.cState),
+     code:String(v.cStateCode||''),call:loanStrip(v.volume),title:loanStrip(it.titleStatement)});
+   }
+  }
+  return {total:d&&d.data?Number(d.data.totalCount)||rows.length:rows.length,rows};
+ });
+}
+const loanFlat=s=>String(s||'').toLowerCase().replace(/[\s\-:·.,()\[\]'"~!?·…]/g,'');
+function loanTitleOk(q,title){
+ const a=loanFlat(q),b=loanFlat(title);
+ if(a.length<2||!b)return false;
+ if(b.includes(a)||a.includes(b))return true;
+ const head=a.slice(0,Math.min(a.length,8));
+ return head.length>=4&&b.includes(head);
+}
+function loanRowsFor(entry,q,data){
+ const rows=(data&&data.rows)||[];
+ let kept=rows;
+ if(loanIsIsbn(q))kept=rows.filter(r=>!r.isbn||r.isbn===q);
+ else kept=rows.filter(r=>loanTitleOk(q,r.title));
+ return entry.sys==='suwon'
+  ?kept.filter(r=>!entry.code||r.manage===entry.code)
+  :kept.filter(r=>!entry.branch||r.branch===entry.branch);
+}
+function loanEntryStatus(entry,q,data){
+ const rows=loanRowsFor(entry,q,data);
+ if(!rows.length)return {kind:'none',text:'소장 없음'};
+ if(entry.sys==='suwon'){
+  const ready=rows.filter(r=>r.code==='OK');
+  if(ready.length){
+   const names=[...new Set(ready.map(r=>r.lib))].filter(Boolean);
+   const where=names.slice(0,2).join('·')+(names.length>2?' 외 '+(names.length-2)+'곳':'');
+   return {kind:'ok',text:'대출가능 '+ready.length+'권'+(where?' · '+where:'')};
+  }
+  const out=rows.filter(r=>r.code==='OUT_ON_LOAN');
+  const rets=rows.map(r=>r.ret).filter(Boolean).sort();
+  return {kind:'no',text:(out.length?'대출중 ':'대출불가 ')+rows.length+'권'+(rets.length?' · 반납 '+rets[0]:'')};
+ }
+ const ready=rows.filter(r=>r.code==='READY');
+ if(ready.length)return {kind:'ok',text:'대출가능 '+ready.length+'권'+(rows[0].call?' · '+rows[0].call:'')};
+ const state=rows.map(r=>r.state).filter(Boolean)[0]||'대출중';
+ return {kind:'no',text:state+' '+rows.length+'권'+(rows[0].call?' · '+rows[0].call:'')};
+}
+function loanErrOf(sys){return state.loanErr&&state.loanErr[sys]?String(state.loanErr[sys]):'';}
+function loanEntryHtml(entry,q){
+ const data=loanCached(entry.sys,q);
+ const url=loanLink(entry,q);
+ const busy=state.loanBusy&&state.loanBusy[q];
+ const st=data?loanEntryStatus(entry,q,data):null;
+ const err=loanErrOf(entry.sys);
+ const cls=st?(st.kind==='ok'?'loan-ok':st.kind==='none'?'loan-none':'loan-no'):'loan-none';
+ const text=st?st.text:(busy?'조회 중…':err?'연결 안 됨 · 열기로 확인':'아직 조회 전');
+ return `<div class="loan-row"><span class="loan-lib">${esc(entry.short)}</span>`
+  +`<span class="loan-state ${cls}">${esc(text)}</span>`
+  +(url?`<a class="loan-open" href="${esc(url)}" target="_blank" rel="noopener">열기</a>`:'')+`</div>`;
+}
+function loanBlockHtml(b){
+ const q=loanQueryOf(b),entries=loanEntries();
+ if(!entries.length)return '<p class="muted loan-empty">자주 가는 도서관을 골라 두면 대출현황을 보여 줍니다.</p>';
+ if(!q)return '<p class="muted loan-empty">ISBN이나 제목이 있어야 대출현황을 찾을 수 있습니다.</p>';
+ const times=entries.map(e=>loanCached(e.sys,q)).filter(Boolean).map(d=>d.at);
+ const latest=times.length?Math.max(...times):0;
+ const isbnq=loanIsIsbn(q);
+ return `<div class="loan-title"><b>🏛 대출현황</b><span>${latest?esc(loanAgo(latest)):'조회 전'}${isbnq?'':' · 제목으로 찾음'}</span>`
+  +`<button type="button" class="btn tiny ghost" data-act="libFetch" data-arg="${esc(b.id)}">새로고침</button></div>`
+  +entries.map(e=>loanEntryHtml(e,q)).join('');
+}
+function loanSumHtml(b){
+ const q=loanQueryOf(b),entries=loanEntries();
+ if(!q||!entries.length)return '';
+ const sts=entries.map(e=>{const d=loanCached(e.sys,q);return d?loanEntryStatus(e,q,d):null;}).filter(Boolean);
+ if(!sts.length)return '';
+ if(sts.some(s=>s.kind==='ok'))return '<span class="loan-sum ok">대출가능</span>';
+ if(sts.every(s=>s.kind==='none'))return '<span class="loan-sum none">없음</span>';
+ return '<span class="loan-sum no">대출불가</span>';
+}
+function loanRepaint(id){
+ const b=loadShelf().find(x=>x.id===id);
+ if(!b)return;
+ const body=document.querySelector('[data-loan-body="'+id+'"]');
+ if(body)body.innerHTML=loanBlockHtml(b);
+ const sum=document.querySelector('[data-loan-sum="'+id+'"]');
+ if(sum)sum.innerHTML=loanSumHtml(b);
+}
+function loanNeedsFetch(b){
+ const q=loanQueryOf(b);
+ if(!q)return false;
+ const entries=loanEntries();
+ if(!entries.length)return false;
+ return entries.some(e=>{
+  if(loanErrOf(e.sys)&&!loanCached(e.sys,q))return false;
+  const d=loanCached(e.sys,q);
+  return !d||Date.now()-d.at>LOAN_TTL;
+ });
+}
+async function loanFetchBook(id,force){
+ const b=loadShelf().find(x=>x.id===id);
+ if(!b)return;
+ const q=loanQueryOf(b);
+ if(!q)return;
+ const sysSet=[...new Set(loanEntries().map(e=>e.sys))];
+ if(!sysSet.length)return;
+ state.loanBusy=state.loanBusy||{};state.loanErr=state.loanErr||{};
+ if(state.loanBusy[q])return;
+ state.loanBusy[q]=true;
+ loanRepaint(id);
+ try{
+  for(const sys of sysSet){
+   const cached=loanCached(sys,q);
+   if(!force&&cached&&Date.now()-cached.at<LOAN_TTL)continue;
+   if(!force&&loanErrOf(sys)&&!cached)continue;
+   try{
+    const data=sys==='suwon'?await loanSuwonData(q):await loanGunpoData(q);
+    loanStore(sys,q,data.rows,data.total);
+    delete state.loanErr[sys];
+   }catch(e){
+    state.loanErr[sys]=(e&&e.name==='AbortError')?'시간 초과':'조회 실패';
+   }
+  }
+ }finally{
+  delete state.loanBusy[q];
+  loanRepaint(id);
+ }
+}
+function shelfPageItems(){
+ const cat=state.shelfCat||state.searchCat||'영어책읽기';
+ const list=sortShelfList(loadShelf().filter(b=>b.cat===cat).filter(b=>matchesList(b,state.shelfQuery)));
+ return pageBookList(list,'shelf').items;
+}
+async function loanFetchPage(){
+ const items=shelfPageItems();
+ if(!items.length){toast('이 페이지에 책이 없습니다');return;}
+ if(state.loanRunning){toast('이미 조회하고 있습니다');return;}
+ state.loanRunning=true;state.loanStop=false;state.loanProgress='조회 준비 중';
+ render();window.scrollTo(0,0);
+ let done=0,fresh=0;
+ for(const b of items){
+  if(state.loanStop)break;
+  if(!loanQueryOf(b)){done++;continue;}
+  const q=loanQueryOf(b);
+  const before=loanCached('suwon',q)&&loanCached('gunpo',q);
+  await loanFetchBook(b.id,false);
+  const after=loanCached('suwon',q)&&loanCached('gunpo',q);
+  if(!before&&after)fresh++;
+  done++;
+  const pg=$('loanProgress');
+  if(pg)pg.textContent=`${done}/${items.length}권 조회 중`;
+  await new Promise(r=>setTimeout(r,120));
+ }
+ state.loanRunning=false;
+ const stopBtn=document.querySelector('[data-act="libStop"]');if(stopBtn)stopBtn.hidden=true;
+ const runBtn=document.querySelector('[data-act="libFetchPage"]');if(runBtn)runBtn.hidden=false;
+ const failed=!!(state.loanErr&&Object.keys(state.loanErr).length);
+ const msg=state.loanStop?`${done}권에서 멈췄습니다`:`${items.length}권 조회 완료`;
+ const pg=$('loanProgress');
+ if(pg)pg.textContent=failed?msg+' · 못 받은 곳은 열기로 확인':msg;
+ toast(failed?msg+' · 도서관 열기로 확인':msg);
+}
+function loanBar(){
+ const entries=loanEntries();
+ const progress=state.loanRunning?(state.loanProgress||'조회 준비 중'):'';
+ return `<section class="card loan-card">
+   <div class="loan-head"><h2>🏛 자주 가는 도서관</h2><button type="button" class="btn tiny ghost" data-act="libSet">도서관 설정</button></div>
+   <div class="loan-chips">${entries.map(e=>`<button type="button" class="chip-pill on" data-act="libToggle" data-arg="${esc(e.id)}">${esc(e.short)}</button>`).join('')||'<span class="muted">고른 도서관이 없습니다.</span>'}${entries.length?'<button type="button" class="chip-pill loan-add" data-act="libSet">＋ 도서관</button>':''}</div>
+   <div class="loan-tools"><button type="button" class="btn small primary" data-act="libFetchPage" ${state.loanRunning?'hidden':''}>이 페이지 대출현황 조회</button><button type="button" class="btn small ghost" data-act="libStop" ${state.loanRunning?'':'hidden'}>멈추기</button><span class="muted" id="loanProgress">${esc(progress)}</span></div>
+   <p class="muted loan-note">책을 펼치면 그 책의 소장·대출가능·대출중을 수원·군포 도서관 서버에서 바로 가져옵니다. 조회 시각과 함께 표시하고, 10분이 지나면 새로 조회합니다.</p>
+ </section>`;
+}
+function openLoanSheet(){
+ const picked=new Set(loanLibIds());
+ const box=e=>`<label class="loan-pick"><input type="checkbox" data-loan-pick="${esc(e.id)}" ${picked.has(e.id)?'checked':''}><span>${esc(e.name)}</span></label>`;
+ const all=LOAN_CATALOG.filter(e=>e.id==='suwon-all'||e.id==='gunpo-all').map(box).join('');
+ const su=LOAN_CATALOG.filter(e=>e.sys==='suwon'&&e.code).map(box).join('');
+ const gu=LOAN_CATALOG.filter(e=>e.sys==='gunpo'&&e.branch).map(box).join('');
+ $('infoSheet').innerHTML=`<h2>자주 가는 도서관</h2>
+  <p class="muted">대출현황을 볼 도서관을 골라 주세요. 고른 도서관은 책장 위에 칩으로 남습니다.</p>
+  <div class="loan-pick-scroll">
+   <div class="loan-pick-group"><b>수원시</b><div class="loan-pick-list">${LOAN_CATALOG.filter(e=>e.sys==='suwon'&&e.id==='suwon-all').map(box).join('')}</div>
+    <details class="loan-pick-more"><summary>수원 지점 하나씩 고르기 (${SUWON_BRANCHES.length}곳)</summary><div class="loan-pick-list">${su}</div></details></div>
+   <div class="loan-pick-group"><b>군포시</b><div class="loan-pick-list">${gu}${LOAN_CATALOG.filter(e=>e.id==='gunpo-all').map(box).join('')}</div></div>
+  </div>
+  <p class="muted" style="margin-top:6px">값은 수원·군포 도서관 홈페이지에서 그때그때 가져옵니다. 응답이 없으면 표시하지 않고 '열기'로 도서관 화면을 엽니다.</p>
+  <div class="row" style="margin-top:12px"><button type="button" class="btn" data-act="infoClose">닫기</button><button type="button" class="btn primary" data-act="libSave">적용</button></div>`;
+ $('infoModal').classList.add('show');
+}
+
 /* ---------- 화면: 책장 ---------- */
 const LIST_SORTS=[['original','기존 순서'],['title-asc','제목 · 오름차순'],['title-desc','제목 · 내림차순'],['author-asc','저자 · 오름차순'],['author-desc','저자 · 내림차순'],['ar-asc','AR 지수 · 오름차순'],['ar-desc','AR 지수 · 내림차순'],['j-asc','J 단계 · 오름차순'],['j-desc','J 단계 · 내림차순'],['date-desc','날짜 · 최신순'],['date-asc','날짜 · 오래된순'],['score-desc','평점 · 높은순'],['score-asc','평점 · 낮은순']];
 function listSize(kind){return [30,50,100].includes(Number(state[kind+'Size']))?Number(state[kind+'Size']):50;}
@@ -2320,6 +2642,7 @@ function matchesList(b,q){q=String(q||'').trim().toLocaleLowerCase();return !q||
 function listSearch(kind,withScan=true){return `<div class="list-search"><div class="search-bar"><input id="${kind}ListQuery" class="search-input" value="${esc(state[kind+'Query']||'')}" placeholder="제목 · 저자 · 바코드" aria-label="목록 검색">${withScan?`<button type="button" class="icon-btn" data-scan="${kind}" aria-label="바코드 · 카메라 열기">📷</button>`:''}<button type="button" class="btn primary" data-list-search="${kind}">찾기</button></div>${toolsFor(kind+'ListQuery')}</div>`;}
 document.addEventListener('input',e=>updateStudyField(e.target));
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.hasAttribute('data-study-add')){const templates=studyTemplates();templates.push({id:uid(),title:'',start:state.date,active:true});write(STUDY_TEMPLATES,templates);render();}if(t.dataset.studyDelete&&confirm('매일 표시되는 이 공부 항목을 삭제할까요? 이미 입력한 날짜별 기록은 보관합니다.')){write(STUDY_TEMPLATES,studyTemplates().map(x=>x.id===t.dataset.studyDelete?{...x,active:false}:x));render();}if(t.dataset.listSearch){const k=t.dataset.listSearch;state[k+'Query']=$(k+'ListQuery').value;render();}if(t.dataset.listClear){state[t.dataset.listClear+'Query']='';render();}});
+document.addEventListener('toggle',e=>{const d=e.target;if(!d||!d.open||!d.dataset||!d.dataset.shelfDetails)return;const b=loadShelf().find(x=>x.id===d.dataset.shelfDetails);if(b&&loanNeedsFetch(b))loanFetchBook(b.id,false);},true);
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&/^(shelf|books)ListQuery$/.test(e.target.id)){e.preventDefault();state[e.target.id.replace('ListQuery','')+'Query']=e.target.value;render();}});
 
 
@@ -3347,7 +3670,7 @@ function sortShelfList(list){return sortBookList(list,listSortValue('shelf'));}
 function shelfSortBox(){return listControls('shelf');}
 function shelfTable(list){
  const {items,pager}=pageBookList(list,'shelf');
- return items.map(b=>{const editing=state.shelfEdit===b.id;return `<article class="shelf-card compact-shelf" data-shelf-card="${esc(b.id)}"><details ${editing?'open':''}><summary class="compact-shelf-title">${coverImage(b)}<span class="compact-level">${esc(shelfValue(b,'arStage')||'미분류')}</span><span>${esc(b.title)}</span></summary><div class="compact-shelf-body"><div class="home-book">${coverImage(b)}<div><b>${esc(b.title)}</b><small>${esc(b.author||'저자 미입력')}</small><small>${esc(b.publisher||'')}</small><small>${esc(shelfValue(b,'arStage')||'')} ${b.pages?' · '+b.pages+'쪽':''}</small></div></div><div class="shelf-actions"><button class="btn small" data-copy-shelf="${esc(b.id)}" data-copy-field="title">제목 복사</button><button class="btn small" data-act="shelfEdit" data-arg="${esc(b.id)}">${editing?'수정 완료':'수정'}</button><button class="btn small danger" data-act="shelfRemove" data-arg="${esc(b.id)}">삭제</button><label><input type="checkbox" data-shelf-read="${esc(b.id)}" > 읽음</label></div><p class="muted">도서 상세 정보${editing?' · 입력 즉시 저장':''}</p><div class="shelf-fields">${SHELF_COLUMNS.map(([k,label])=>`<div><label class="lbl">${label}</label>${editing?`<input data-shelf-id="${esc(b.id)}" data-shelf-field="${k}" aria-label="${label}" value="${esc(shelfValue(b,k))}">`:`<span>${k==='cover'?'표지 표시 중':esc(shelfValue(b,k)||'—')}</span>`}${k!=='cover'?`<button class="btn small" data-copy-shelf="${esc(b.id)}" data-copy-field="${k}">복사</button>`:''}</div>`).join('')}</div></div></details></article>`;}).join('')+pager+(!list.length?'<p class="muted">목록에 해당하는 책이 없습니다.</p>':'');
+ return items.map(b=>{const editing=state.shelfEdit===b.id;return `<article class="shelf-card compact-shelf" data-shelf-card="${esc(b.id)}"><details data-shelf-details="${esc(b.id)}" ${editing?'open':''}><summary class="compact-shelf-title">${coverImage(b)}<span class="compact-level">${esc(shelfValue(b,'arStage')||'미분류')}</span><span data-loan-sum="${esc(b.id)}">${loanSumHtml(b)}</span><span>${esc(b.title)}</span></summary><div class="compact-shelf-body"><div class="home-book">${coverImage(b)}<div><b>${esc(b.title)}</b><small>${esc(b.author||'저자 미입력')}</small><small>${esc(b.publisher||'')}</small><small>${esc(shelfValue(b,'arStage')||'')} ${b.pages?' · '+b.pages+'쪽':''}</small></div></div><div class="loan-block" data-loan-body="${esc(b.id)}">${loanBlockHtml(b)}</div><div class="shelf-actions"><button class="btn small" data-copy-shelf="${esc(b.id)}" data-copy-field="title">제목 복사</button><button class="btn small" data-act="shelfEdit" data-arg="${esc(b.id)}">${editing?'수정 완료':'수정'}</button><button class="btn small danger" data-act="shelfRemove" data-arg="${esc(b.id)}">삭제</button><label><input type="checkbox" data-shelf-read="${esc(b.id)}" > 읽음</label></div><p class="muted">도서 상세 정보${editing?' · 입력 즉시 저장':''}</p><div class="shelf-fields">${SHELF_COLUMNS.map(([k,label])=>`<div><label class="lbl">${label}</label>${editing?`<input data-shelf-id="${esc(b.id)}" data-shelf-field="${k}" aria-label="${label}" value="${esc(shelfValue(b,k))}">`:`<span>${k==='cover'?'표지 표시 중':esc(shelfValue(b,k)||'—')}</span>`}${k!=='cover'?`<button class="btn small" data-copy-shelf="${esc(b.id)}" data-copy-field="${k}">복사</button>`:''}</div>`).join('')}</div></div></details></article>`;}).join('')+pager+(!list.length?'<p class="muted">목록에 해당하는 책이 없습니다.</p>':'');
 }
 function shelfWorkbook(){
  const wb=XLSX.utils.book_new();
@@ -3394,6 +3717,7 @@ function viewShelf() {
   const list = sortShelfList(loadShelf().filter(b => b.cat === cat).filter(b => matchesList(b, state.shelfQuery)));
   return `${libraryNav()}
   <div class="chips">${[['영어책읽기', '영어 책장'], ['한글책읽기', '한글 책장']].map(([k, l]) => `<button type="button" class="chip ${k === cat ? 'on' : ''}" data-act="shelfCat" data-arg="${k}">${l}</button>`).join('')}</div>
+  ${loanBar()}
   <section class="card">
     <div class="entry-head">
       <h2>${esc(navCfg().shelf.label || '책장')} · ${list.length}권</h2>
@@ -3662,6 +3986,21 @@ camera:()=>{syncDraft();startScan(state.page==='shelf'?'shelf':state.page==='boo
     const n = linkBooks(() => true); render(); toast(n ? `${n}권을 독서 통계에 반영했습니다` : '반영할 책이 없습니다');
   },
   navReset: key => { const s = read(KEY_NAV, {}); delete s[key]; write(KEY_NAV, s); render(); },
+  libFetch: id => { loanFetchBook(id, true); },
+  libFetchPage: () => { loanFetchPage(); },
+  libStop: () => { state.loanStop = true; const b = document.querySelector('[data-act="libStop"]'); if (b) b.textContent = '멈추는 중…'; },
+  libSet: () => openLoanSheet(),
+  libSave: () => {
+    const ids = [...document.querySelectorAll('[data-loan-pick]')].filter(x => x.checked).map(x => x.dataset.loanPick);
+    write(LOAN_LIBS_KEY, ids); closeInfo(); render();
+    toast(ids.length ? '도서관 ' + ids.length + '곳을 골랐습니다' : '도서관을 모두 껐습니다');
+  },
+  libToggle: id => {
+    const list = loanLibIds(), e = LOAN_CATALOG.find(x => x.id === id);
+    const next = list.includes(id) ? list.filter(x => x !== id) : list.concat(id);
+    write(LOAN_LIBS_KEY, next); render();
+    if (e) toast(list.includes(id) ? e.name + ' 대출현황을 껐습니다' : e.name + ' 대출현황을 켰습니다');
+  },
   recCat: v => { syncDraft(); state.recCat = v; render(); },
   myView: v => { state.myView = v === 'stats' ? 'stats' : 'settings'; render(); window.scrollTo(0, 0); },
   booksView: v => { state.booksGrid = v === 'grid'; render(); },
