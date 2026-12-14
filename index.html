@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- 독서 기록장 · 통합 디자인(한 파일) · v1.5.1 -->
+<!-- 독서 기록장 · 통합 디자인(한 파일) · v1.5.2 -->
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f7f8fa">
 <title>독서 기록장</title>
@@ -510,7 +510,7 @@ body.rlscan-open{overflow:hidden}
 .rlscan-manual{display:flex;gap:6px;padding:0 10px calc(env(safe-area-inset-bottom) + 10px)}
 .rlscan-manual[hidden]{display:none}
 .rlscan-manual input{flex:1;min-width:0;min-height:44px;border-radius:12px;border:1px solid #334155;background:#0f172a;color:#f8fafc;padding:0 10px}
-/* ---------- 검색 화면: 평점 별 · 영역 선택 ---------- */
+/* ---------- 검색 화면: 평점 별 · 한글책 분류 칩 ---------- */
 .star-row{display:flex;gap:2px;align-items:center}
 .star-row .star{border:0;background:transparent;font-size:24px;line-height:1;color:#cbd5e1;padding:2px 3px;min-height:40px}
 .star-row .star.on{color:#f59e0b}
@@ -1818,14 +1818,13 @@ function renderForm() {
     <div class="grid2" style="margin-top:10.8px">
       <div><label class="lbl">분류</label><select id="fCat">${CATS.filter(c=>state.page!=='shelf'||['영어책읽기','한글책읽기'].includes(c.key)).map(c => `<option value="${c.key}" ${c.key === b.cat ? 'selected' : ''}>${c.label}</option>`).join('')}</select></div>
       <div><label class="lbl">평점</label><input type="hidden" id="fScore" value="${Number(b.score) || 0}"><div class="star-row" id="fScoreRow">${[1,2,3,4,5].map(n => `<button type="button" class="star${Number(b.score) >= n ? ' on' : ''}" data-act="setScore" data-arg="${n}" aria-label="${n}점">★</button>`).join('')}<button type="button" class="star-clear" data-act="setScore" data-arg="0" aria-label="평점 지우기">없음</button></div></div>
-      <div class="full"><label class="lbl">영역</label><div class="domain-row">${DOMAINS.map(d => `<button type="button" class="chip-pill${b.domain === d ? ' on' : ''}" data-act="setDomain" data-arg="${esc(d)}">${esc(d)}</button>`).join('')}</div></div>
+      ${b.cat === '한글책읽기' ? `<div class="full" id="fDomainWrap" aria-label="한글책 분류"><div class="domain-row">${DOMAINS.map(d => `<button type="button" class="chip-pill${b.domain === d ? ' on' : ''}" data-act="setDomain" data-arg="${esc(d)}">${esc(d)}</button>`).join('')}</div></div>` : ''}
       ${listenCat(b.cat) ?`<div><label class="lbl">듣기 시간 (분) · 통계 반영</label><input id="fListen" type="number" min="0" value="${b.listen ?? ''}" placeholder="예: 80"></div>` : ''}
       ${levelInput(b,"f")}<div data-reading-field ${listenCat(b.cat)?'hidden':''}><label class="lbl">쪽수</label><input id="fPages" type="number" min="0" value="${b.pages || ''}"></div>
       <div><label class="lbl">등록 날짜</label><input type="date" id="fDate" value="${b.date || state.date}"></div>
       <div class="full"><label class="lbl">한 줄 감상</label><textarea id="fMemo" rows="2">${esc(b.memo || '')}</textarea></div>
     </div>
-    ${['영어책읽기','한글책읽기'].includes(b.cat)?`<label class="row" style="margin-top:9px;padding:7px 10px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;cursor:pointer"><input type="checkbox" id="fSyncBoth" ${b.syncBoth?'checked':''} style="width:18px;min-width:18px;height:18px"><span>${state.page==='shelf'?'읽은 책 & 오늘 독서 기록에도 동시 등록':'앞으로 읽을 책장에도 동시 등록'}</span></label>`:''}
-    <button type="button" class="btn primary" data-act="save" style="width:100%;margin-top:12px;min-height:48px">${state.page==='shelf'?'책장 · 동시 등록하기':'책 등록하기'}</button>`;
+    <button type="button" class="btn primary" data-act="save" style="width:100%;margin-top:12px;min-height:48px">${state.page==='shelf'?'책장에 등록하기':'책 등록하기'}</button>`;
 }
 
 /* ---------- 화면: 책장 ---------- */
@@ -1970,7 +1969,8 @@ document.addEventListener('change',e=>{
   }
   if(!['fCat','eCat'].includes(e.target.id))return;
   const p=e.target.id[0];
-  if(p==='e'){const arBox=$('editSheet').querySelector('[data-edit-ar]');if(arBox)arBox.hidden=['한글책읽기','흘려듣기','집중듣기'].includes(e.target.value);}
+  if(p==='e'){const arBox=$('editSheet').querySelector('[data-edit-ar]');if(arBox)arBox.hidden=['한글책읽기','흘려듣기','집중듣기'].includes(e.target.value);
+    const domWrap=$('eDomainWrap');if(domWrap)domWrap.hidden=e.target.value!=='한글책읽기';}
   document.querySelectorAll('[data-reading-field]').forEach(el=>{if(el.querySelector('input,select')?.id.startsWith(p))el.hidden=listenCat(e.target.value);});
   document.querySelectorAll('[data-stage-box]').forEach(el=>{
     if(el.dataset.stageBox!==p)return;
@@ -2349,7 +2349,7 @@ function syncDraft() {
   if ($('sQ')) state.q = $('sQ').value;
   if ($('sCat')) state.searchCat = $('sCat').value;
   if (state.draft && $('fIsbn') && normalizeIsbn($('fIsbn').value) !== normalizeIsbn(state.draft.isbn)) { coverCache.delete(coverKey(state.draft)); if (!String(state.draft.cover || '').startsWith('data:')) state.draft.cover = ''; state.draft.coverCandidates = []; }
-  if (state.draft && $('fCat')) Object.assign(state.draft, { title:$('fTitle')?.value||'',author:$('fAuthor')?.value||'',bookKind:$('fKind')?.value||'미분류', listenLevel:$('fListenLevel')?.value||'미분류', level:$('fLevel')?.value || '', wordCount:Number($('fWords')?.value)||0, cat:$('fCat').value, score:Number($('fScore')?.value) || 0, pages:Number($('fPages')?.value) || 0, ar:$('fAr')?.value || state.draft.ar || '', domain:state.draft.domain || '' , date:$('fDate').value, memo:$('fMemo').value, isbn:$('fIsbn').value, listen:Number($('fListen')?.value) || 0, syncBoth:Boolean($('fSyncBoth')?.checked) });
+  if (state.draft && $('fCat')) Object.assign(state.draft, { title:$('fTitle')?.value||'',author:$('fAuthor')?.value||'',bookKind:$('fKind')?.value||'미분류', listenLevel:$('fListenLevel')?.value||'미분류', level:$('fLevel')?.value || '', wordCount:Number($('fWords')?.value)||0, cat:$('fCat').value, score:Number($('fScore')?.value) || 0, pages:Number($('fPages')?.value) || 0, ar:$('fAr')?.value || state.draft.ar || '', domain:$('fCat').value === '한글책읽기' ? (state.draft.domain || '') : '' , date:$('fDate').value, memo:$('fMemo').value, isbn:$('fIsbn').value, listen:Number($('fListen')?.value) || 0 });
   const draftSaved = write(KEY_DRAFT, { q:state.q, searchCat:state.searchCat, draft:state.draft });
   if ($('autoNote') && draftSaved) $('autoNote').textContent = '자동 저장됨 · ' + new Date().toLocaleTimeString('ko-KR', { hour:'2-digit', minute:'2-digit' });
 }
@@ -2778,38 +2778,20 @@ function saveDraft() {
   const newItem = { id: uid(), title: stagedDraft.title, author: b.author || '', ...coverFields(b), rawBarcode:b.rawBarcode||b.isbn||'', publisher:b.publisher||b.pub||'', scannedAt:b.scannedAt||'', arStage:b.arStage||'', kdc:b.kdc||'', callNumber:b.callNumber||'', notes:b.notes||'', cat, pages: Number($('fPages').value) || 0,
     bookKind:b.bookKind||'미분류',listenLevel:b.listenLevel||'미분류',level:chosenLevel, wordCount:b.wordCount || 0, ar: ($('fAr')?.value || b.ar || '').trim(), score: Number($('fScore').value) || 0, domain: b.domain || '', date: entryDate, memo: $('fMemo').value.trim(), listenMin: Number(b.listen) || 0 };
   list.unshift(newItem);
-  const syncBoth = Boolean($('fSyncBoth')?.checked) && ['영어책읽기','한글책읽기'].includes(cat);
   if(state.page==='shelf'){
+    // 앞으로 읽을 책장: 책장에만 넣습니다(읽은 책·매일 기록은 '다 읽었어요'로 옮길 때 들어갑니다).
     if(!write(KEY_SHELF,list))return;
-    if(syncBoth){
-      const books=loadBooks();
-      const readCopy={...newItem,id:uid(),shelfId:newItem.id,date:entryDate};
-      books.unshift(readCopy);
-      if(saveBooks(books)&&importDate(entryDate)){
-        updateDay(entryDate,d=>{if(d.categories[cat]&&!d.categories[cat].items.includes(readCopy.id))d.categories[cat].items.push(readCopy.id);});
-      }
-    }
     state.shelfAdding=false;state.shelfCat=cat;state.page='shelf';
   }else{
+    // 책 등록: 읽은 책에 저장하고, 그 날짜의 '매일' 기록에도 바로 넣습니다.
     if(!saveBooks(list))return;
-    // 등록한 책은 그 날짜의 '매일' 기록에 바로 들어갑니다.
     updateDay(dayForBook, d => {
       if (d.categories[cat] && !d.categories[cat].items.includes(newItem.id)) d.categories[cat].items.push(newItem.id);
     });
-    if(syncBoth){
-      const shelf=loadShelf();
-      const barcode=String(newItem.rawBarcode||newItem.isbn||'').replace(/[\s-]/g,'');
-      const dup=shelf.some(x=>x.cat===cat&&((barcode&&barcode===String(x.rawBarcode||x.isbn||'').replace(/[\s-]/g,''))||(String(x.title||'').trim().toLowerCase()===String(newItem.title||'').trim().toLowerCase()&&String(x.author||'').trim().toLowerCase()===String(newItem.author||'').trim().toLowerCase())));
-      if(!dup){
-        const shelfCopy={...newItem,id:uid(),sourceReadId:newItem.id};delete shelfCopy.date;
-        shelf.unshift(shelfCopy);
-        write(KEY_SHELF,shelf);
-      }
-    }
   }
   state.draft = null; const recovery=read('readingInputRecovery',{});delete recovery[inputScope()];write('readingInputRecovery',recovery); state.q = ''; state.lastResults = []; state.nlNote = '';
   write(KEY_DRAFT, { q:'', searchCat:state.searchCat, draft:null });
-  render(); toast(syncBoth ? '책장과 읽은 책에 동시 등록했습니다' : (state.page === 'search' ? '책을 등록하고 ' + (dayForBook || entryDate) + ' 기록에 넣었습니다' : '책을 등록했습니다'));
+  render(); toast(state.page === 'shelf' ? '책장에 넣었습니다' : (state.page === 'search' ? '책을 등록하고 ' + (dayForBook || entryDate) + ' 기록에 넣었습니다' : '책을 등록했습니다'));
 }
 
 /* ---------- 엑셀·CSV 가져오기 ---------- */
@@ -3142,7 +3124,7 @@ function openEdit(id) {
       <div><label class="lbl">저자</label><input id="eAuthor" value="${esc(b.author)}"></div>
       ${levelInput(b,"e")}<div><label class="lbl">분류</label><select id="eCat">${CATS.filter(c=>state.page!=='shelf'||['영어책읽기','한글책읽기'].includes(c.key)).map(c => `<option value="${c.key}" ${c.key === b.cat ? 'selected' : ''}>${c.label}</option>`).join('')}</select></div>
       <div><label class="lbl">평점</label><input type="hidden" id="eScore" value="${Number(b.score) || 0}"><div class="star-row" id="eScoreRow">${[1,2,3,4,5].map(n => `<button type="button" class="star${Number(b.score) >= n ? ' on' : ''}" data-act="setScoreEdit" data-arg="${n}" aria-label="${n}점">★</button>`).join('')}<button type="button" class="star-clear" data-act="setScoreEdit" data-arg="0" aria-label="평점 지우기">없음</button></div></div>
-      <div class="full"><label class="lbl">영역</label><div class="domain-row" id="eDomainRow">${DOMAINS.map(d => `<button type="button" class="chip-pill${(b.domain || '') === d ? ' on' : ''}" data-act="setDomainEdit" data-arg="${esc(d)}">${esc(d)}</button>`).join('')}</div></div>
+      <div class="full" id="eDomainWrap" ${b.cat === '한글책읽기' ? '' : 'hidden'} aria-label="한글책 분류"><div class="domain-row" id="eDomainRow">${DOMAINS.map(d => `<button type="button" class="chip-pill${(b.domain || '') === d ? ' on' : ''}" data-act="setDomainEdit" data-arg="${esc(d)}">${esc(d)}</button>`).join('')}</div></div>
       <div><label class="lbl">듣기 시간 (분) · 통계 반영</label><input id="eListen" type="number" min="0" value="${b.listenMin || ''}" placeholder="집중듣기·흘려듣기만"></div>
       <div data-reading-field ${listenCat(b.cat)?'hidden':''}><label class="lbl">쪽수</label><input id="ePages" type="number" min="0" value="${b.pages || ''}"></div>
       <div><label class="lbl">등록 날짜</label><input type="date" id="eDate" value="${esc(b.date)}"></div>
@@ -3160,7 +3142,7 @@ function autoSaveEdit() {
   const title = $('eTitle')?.value.trim();
   if (i < 0 || !state.editCover) return;
   list[i] = { ...list[i], ...state.editCover, isbn: $('eIsbn').value, title, author: $('eAuthor').value, cat: $('eCat').value, score: Number($('eScore').value) || 0,
-    bookKind:$('eKind')?.value||'미분류', listenLevel:$('eListenLevel')?.value||'미분류', level:$('eLevel')?.value || '', wordCount:Number($('eWords')?.value)||0, pages: Number($('ePages').value) || 0, ar: $('eAr')?.value.trim() || list[i].ar || '', domain: state.editDomain !== undefined ? state.editDomain : (list[i].domain || ''), date: $('eDate').value || list[i].date || todayStr(), memo: $('eMemo').value.trim(), listenMin: Number($('eListen').value) || 0 };
+    bookKind:$('eKind')?.value||'미분류', listenLevel:$('eListenLevel')?.value||'미분류', level:$('eLevel')?.value || '', wordCount:Number($('eWords')?.value)||0, pages: Number($('ePages').value) || 0, ar: $('eAr')?.value.trim() || list[i].ar || '', domain: $('eCat').value === '한글책읽기' ? (state.editDomain !== undefined ? state.editDomain : (list[i].domain || '')) : '', date: $('eDate').value || list[i].date || todayStr(), memo: $('eMemo').value.trim(), listenMin: Number($('eListen').value) || 0 };
   saveBooks(list);
 }
 function saveEdit() {
@@ -3170,7 +3152,7 @@ function saveEdit() {
   if (!title) { toast('제목을 입력하세요'); return; }
   acts.editCover();
   list[i] = { ...list[i], ...state.editCover, isbn: $('eIsbn').value, title, author: $('eAuthor').value, cat: $('eCat').value, score: Number($('eScore').value) || 0,
-    bookKind:$('eKind')?.value||'미분류', listenLevel:$('eListenLevel')?.value||'미분류', level:$('eLevel')?.value || '', wordCount:Number($('eWords')?.value)||0, pages: Number($('ePages').value) || 0, ar: $('eAr')?.value.trim() || list[i].ar || '', domain: state.editDomain !== undefined ? state.editDomain : (list[i].domain || ''), date: $('eDate').value || list[i].date || todayStr(), memo: $('eMemo').value.trim(), listenMin: Number($('eListen').value) || 0 };
+    bookKind:$('eKind')?.value||'미분류', listenLevel:$('eListenLevel')?.value||'미분류', level:$('eLevel')?.value || '', wordCount:Number($('eWords')?.value)||0, pages: Number($('ePages').value) || 0, ar: $('eAr')?.value.trim() || list[i].ar || '', domain: $('eCat').value === '한글책읽기' ? (state.editDomain !== undefined ? state.editDomain : (list[i].domain || '')) : '', date: $('eDate').value || list[i].date || todayStr(), memo: $('eMemo').value.trim(), listenMin: Number($('eListen').value) || 0 };
   saveBooks(list); state.editId = null;
   $('editModal').classList.remove('show'); render(); toast('책 정보를 수정했습니다');
 }
@@ -3197,7 +3179,7 @@ function openInfo() {
 function openSavedBookInfo(id){
  const b=loadBooks().find(x=>x.id===id);if(!b)return;
  const row=(label,value)=>`<dt>${label}</dt><dd>${esc(value||'미입력')}</dd>`;
- $('infoSheet').innerHTML=`<h2 id="savedInfoTitle">책 정보</h2><div class="home-book">${coverImage(b,true)}<div><b>${esc(b.title)}</b><small>${esc(b.author||'저자 미입력')}</small></div></div><dl class="saved-book-details">${row('분류',catOf(b.cat)?.label)}${b.domain?row('영역',b.domain):''}${row('출판사',b.publisher||b.pub)}${row('ISBN',b.isbn||b.rawBarcode)}${row('읽은 날짜',b.date)}${row('평점',b.score?b.score+'점':'')}${['영어책읽기','한글책읽기'].includes(b.cat)?row('쪽수',b.pages?b.pages+'쪽':''):''}${b.ar?row('AR 지수',b.ar):''}${row('단계',b.level||b.listenLevel)}${row('책 종류',b.bookKind)}${row('듣기 시간',b.listenMin?fmtMin(b.listenMin):'')}${row('메모',b.memo||b.notes)}</dl>${b.desc?`<p>${esc(b.desc)}</p>`:''}<button class="btn primary" data-act="infoClose" style="width:100%">닫기</button>`;
+ $('infoSheet').innerHTML=`<h2 id="savedInfoTitle">책 정보</h2><div class="home-book">${coverImage(b,true)}<div><b>${esc(b.title)}</b><small>${esc(b.author||'저자 미입력')}</small></div></div><dl class="saved-book-details">${row('분류',(catOf(b.cat)?.label||'')+(b.domain?' · '+b.domain:''))}${row('출판사',b.publisher||b.pub)}${row('ISBN',b.isbn||b.rawBarcode)}${row('읽은 날짜',b.date)}${row('평점',b.score?b.score+'점':'')}${['영어책읽기','한글책읽기'].includes(b.cat)?row('쪽수',b.pages?b.pages+'쪽':''):''}${b.ar?row('AR 지수',b.ar):''}${row('단계',b.level||b.listenLevel)}${row('책 종류',b.bookKind)}${row('듣기 시간',b.listenMin?fmtMin(b.listenMin):'')}${row('메모',b.memo||b.notes)}</dl>${b.desc?`<p>${esc(b.desc)}</p>`:''}<button class="btn primary" data-act="infoClose" style="width:100%">닫기</button>`;
  $('infoModal').classList.add('show');mountCovers($('infoSheet'));$('infoSheet').querySelector('[data-act="infoClose"]').focus();
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-book-info]');if(b)openSavedBookInfo(b.dataset.bookInfo);});
@@ -3724,7 +3706,7 @@ document.addEventListener('input', e => {
       updateDay(state.date, d => { d.categories[cat].hours = Math.floor(manual / 60); d.categories[cat].minutes = manual % 60; });
     } else updateDay(state.date, d => { d.categories[cat][k] = Math.max(0, Number(t.value) || 0); });
   }
-  else if (t.id && t.closest('#app') && ['sQ','fCat','fScore','fPages','fAr','fDate','fMemo','fIsbn','fListen','fLevel','fWords','fKind','fListenLevel','fTitle','fAuthor','sCat','nlPaste','fSyncBoth'].includes(t.id)) {
+  else if (t.id && t.closest('#app') && ['sQ','fCat','fScore','fPages','fAr','fDate','fMemo','fIsbn','fListen','fLevel','fWords','fKind','fListenLevel','fTitle','fAuthor','sCat','nlPaste'].includes(t.id)) {
     if (t.id === 'nlPaste') return;
     if (['fTitle','fPages','fAr'].includes(t.id)) updateStageRecommendUI('f');
     syncDraft();
