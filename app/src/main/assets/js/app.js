@@ -1062,6 +1062,7 @@ function shelfPickSync(){
  const count=$('shelfPickCount');if(count)count.textContent='선택 '+ids.length+'권';
  const list=shelfFilteredList();
  const all=$('shelfPickAll');if(all)all.checked=list.length>0&&list.every(b=>ids.includes(b.id));
+ const allLabel=document.querySelector('.pick-all span');if(allLabel)allLabel.textContent=(all&&all.checked)?'전체 해제':'전체 선택';
  document.querySelectorAll('[data-shelf-card]').forEach(card=>{
   const cb=card.querySelector('[data-shelf-pick]');
   if(cb)card.classList.toggle('picked',!!cb.checked);
@@ -1144,7 +1145,7 @@ function shelfPickBar(){
  const list=shelfFilteredList(),ids=shelfPickIds();
  const allOn=list.length>0&&list.every(b=>ids.includes(b.id));
  return `<div class="pick-bar">
-  <label class="pick-all"><input type="checkbox" id="shelfPickAll" ${allOn?'checked':''}><span>전체 선택</span></label>
+  <label class="pick-all"><input type="checkbox" id="shelfPickAll" ${allOn?'checked':''}><span>${allOn?'전체 해제':'전체 선택'}</span></label>
   <span class="pick-count" id="shelfPickCount">선택 ${ids.length}권</span>
   <button type="button" class="btn primary pick-btn" data-act="shelfPrint">🖨 선택 인쇄</button>
   <button type="button" class="btn pick-btn" data-act="shelfPickExcel">📊 엑셀 다운로드</button>
