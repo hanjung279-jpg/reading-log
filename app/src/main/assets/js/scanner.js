@@ -1,5 +1,5 @@
 /*!
- * 독서 기록장 · scanner.js (v1.3.0)
+ * 독서 기록장 · scanner.js (v1.3.1)
  *
  * ISBN 바코드 인식 통합 모듈입니다. 책장 · 읽은 책 · 책 등록 어디서 눌러도
  * 같은 화면, 같은 인식기를 씁니다.
@@ -19,8 +19,17 @@
  * ISBN-10 으로 읽히면 978 을 붙여 ISBN-13 으로 바꿉니다.
  * 라이브러리는 앱 안에 들어 있어 인터넷 연결이 필요 없습니다(외부 CDN 없음).
  *
+ * 카메라가 열리는 방식 (v1.3.1)
+ *   · mode:'auto' (기본) — 📷 바코드를 누르면 '촬영'을 따로 누르지 않아도
+ *     누른 그 순간(같은 클릭 안에서) 카메라가 바로 열립니다.
+ *       - 앱(https://appassets.androidplatform.net)·HTTPS : 화면 속 후면 카메라(html5-qrcode)
+ *       - 파일로 연 경우(file:// · content://) : 폰의 기본 카메라(<input capture>)
+ *     실시간 카메라를 열지 못한 경우(권한 거부 등)에도 기본 카메라로 자동 전환합니다.
+ *   · mode:'live'  — 실시간 카메라를 먼저 시도하고, 안 되면 기본 카메라로 전환
+ *   · mode:'photo' — 앨범/사진 선택창을 바로 열기
+ *
  * 쓰는 법
- *   BookScanner.open({ key:'shelf'|'books'|'search'|'isbn', mode:'live'|'photo', onDone:function(isbn,key){...} })
+ *   BookScanner.open({ key:'shelf'|'books'|'search'|'isbn', mode:'auto'|'live'|'photo', onDone:function(isbn,key){...} })
  *   BookScanner.scanFile(file).then(function(isbn){...})   // 사진 한 장만 읽기
  *   BookScanner.isbn('979-11-1234-567-8')                  // → '9791112345678' (또는 '')
  */
@@ -256,8 +265,8 @@
       '</div>',
       '<p class="rlscan-hint" id="rlscan-hint">책 뒤의 978·979 바코드를 가로로 맞춰 주세요</p>',
       '<div class="rlscan-actions">',
-      '<label class="rlscan-btn">📷 촬영<input type="file" id="rlscan-capture" accept="image/*" capture="environment" hidden></label>',
-      '<label class="rlscan-btn">🖼 사진<input type="file" id="rlscan-file" accept="image/*" hidden></label>',
+      '<label class="rlscan-btn" id="rlscan-capture-btn">📷 다시 촬영<input type="file" id="rlscan-capture" accept="image/*" capture="environment" hidden></label>',
+      '<label class="rlscan-btn">🖼 앨범에서 선택<input type="file" id="rlscan-file" accept="image/*" hidden></label>',
       '<button type="button" class="rlscan-btn" data-a="manual">⌨ 직접 입력</button>',
       '</div>',
       '<div class="rlscan-manual" id="rlscan-manual" hidden>',
@@ -324,6 +333,35 @@
   function vibrate() {
     try { if (global.navigator && typeof global.navigator.vibrate === 'function') global.navigator.vibrate(100); }
     catch (e) { /* 진동을 지원하지 않는 기기 */ }
+  }
+
+  /* ---------- 카메라 열기 (자동) ---------- */
+
+  // 화면 속 실시간 카메라(html5-qrcode · getUserMedia)를 쓸 수 있는 환경인지 봅니다.
+  //  · 앱(https://appassets.androidplatform.net) · HTTPS 웹 : 쓸 수 있음
+  //  · 폰에서 파일을 직접 연 경우(file:// · content:// · about: 등) : 쓸 수 없음 → 기본 카메라로
+  //  ※ 주소 종류를 직접 보는 이유: 파일로 열면 isSecureContext 가 true 로 보이는
+  //    브라우저도 있어서, 그대로 두면 실패를 기다리다가 '누른 직후'라는 카메라 열기
+  //    기회(사용자 동작)를 놓치게 됩니다.
+  function canUseLiveCamera() {
+    try {
+      if (!global.navigator || !global.navigator.mediaDevices ||
+          typeof global.navigator.mediaDevices.getUserMedia !== 'function') return false;
+      if (global.isSecureContext === false) return false;
+      var protocol = (global.location && global.location.protocol) || '';
+      // HTTPS 웹·앱만 화면 속 카메라를 켭니다(http 는 localhost 뿐이고 보통 isSecureContext=false).
+      return protocol === 'https:' || protocol === 'http:';
+    } catch (e) { return false; }
+  }
+
+  // 폰의 기본 카메라를 바로 엽니다(사진 촬영 → 바코드 인식).
+  //  브라우저는 <input type="file" capture> 를 '손가락으로 누른 직후'에만 열어 주므로
+  //  📷 바코드 클릭과 같은 동작 안에서(await·setTimeout 없이) 불러야 합니다.
+  function openNativeCapture(message) {
+    if (!els || !els.capture) return false;
+    if (message) showNote(message);
+    setHint('찍은 사진에서 바코드를 바로 읽습니다 · 📷 다시 촬영으로 또 찍을 수 있어요');
+    try { els.capture.click(); return true; } catch (e) { return false; }
   }
 
   /* ---------- 카메라 ---------- */
@@ -412,16 +450,9 @@
       showNote('카메라 인식 기능을 불러오지 못했어요. 사진으로 인식하거나 ISBN 을 직접 입력해 주세요.');
       return;
     }
-    if (!global.navigator || !global.navigator.mediaDevices || typeof global.navigator.mediaDevices.getUserMedia !== 'function' || global.isSecureContext === false) {
-      var insecure = global.isSecureContext === false;
-      showNote(insecure
-        ? '이 주소(예: 파일을 직접 연 경우)에서는 카메라를 쓸 수 없어요. 촬영한 사진으로 바코드를 읽습니다.'
-        : '이 환경에서는 카메라를 쓸 수 없어요. 사진으로 인식하거나 ISBN 을 직접 입력해 주세요.');
-      setHint('아래 촬영·사진 버튼을 눌러 주세요');
-      // file:// 로 연 경우: 바로 기기 카메라(사진 촬영)로 넘겨 사진 인식으로 읽습니다.
-      if (insecure && options && options.mode === 'live' && els && els.capture) {
-        try { els.capture.click(); } catch (e) { /* 사용자가 아래 버튼을 누를 수 있음 */ }
-      }
+    if (!canUseLiveCamera()) {
+      // 파일로 연 경우: 누른 그 순간 기본 카메라를 엽니다(별도 '촬영' 버튼 없이).
+      openNativeCapture('📷 기본 카메라를 열었어요. 책 뒤 바코드를 찍어 주세요.');
       return;
     }
     starting = true;
@@ -463,8 +494,9 @@
         if (attempt < 2) { stopCamera().then(function () { startCamera(attempt + 1); }); return; }
         running = false;
         stopCamera();
-        showNote('카메라를 열 수 없어요' + (name ? ' (' + name + ')' : '') + '. 아래 촬영·사진으로 인식하거나 ISBN 을 직접 입력해 주세요.');
-        setHint('아래 촬영·사진 버튼을 눌러 주세요');
+        // 화면 속 카메라를 끝내 열 수 없으면(권한 거부·구형 웹뷰) 기본 카메라로 자동 전환합니다.
+        openNativeCapture('화면 속 카메라를 열지 못했어요' + (name ? ' (' + name + ')' : '') +
+          '. 기본 카메라로 찍으면 바코드를 바로 읽습니다.');
       });
   }
 
@@ -546,12 +578,20 @@
     els.root.classList.add('show');
     global.document.body.classList.add('rlscan-open');
     setHint('책 뒤의 978·979 바코드를 가로로 맞춰 주세요');
-    if (options.mode === 'photo') {
+    var mode = options.mode || 'auto';
+    if (mode === 'photo') {
       // 사진 버튼으로 열었으면 바로 사진 선택창을 띄웁니다(카메라는 켜지 않음).
       showNote('ISBN 바코드가 보이는 사진을 골라 주세요.');
       try { els.file.click(); } catch (e) { /* 사용자가 아래 버튼을 누를 수 있음 */ }
       return;
     }
+    if (!canUseLiveCamera()) {
+      // 파일로 연 경우(file:// · content://)와 카메라가 없는 환경:
+      //  📷 바코드를 누른 그 클릭 안에서 폰의 기본 카메라를 바로 엽니다.
+      openNativeCapture('📷 기본 카메라를 열었어요. 책 뒤 바코드를 찍어 주세요.');
+      return;
+    }
+    // 앱·HTTPS: 화면 속 후면 카메라를 바로 켭니다. 실패하면 startCamera 안에서 기본 카메라로 넘어갑니다.
     startCamera(0);
   }
 
@@ -581,6 +621,8 @@
     open: open,
     close: close,
     isOpen: isOpen,
+    canUseLiveCamera: canUseLiveCamera,
+    openNativeCapture: openNativeCapture,
     scanFile: scanFile,
     isbn: normalizeIsbn,
     extractIsbn: extractIsbn,
@@ -598,6 +640,6 @@
     isOpen: isOpen,
     recognizePhoto: scanFile,
     validIsbn: normalizeIsbn,
-    scan: function (key, mode) { open({ key: key, mode: mode || 'live' }); }
+    scan: function (key, mode) { open({ key: key, mode: mode || 'auto' }); }
   };
 })(typeof window !== 'undefined' ? window : this);

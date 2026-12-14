@@ -813,7 +813,7 @@ class MainActivity : AppCompatActivity() {
         private const val ASSETS_HOST = "appassets.androidplatform.net"
         private const val START_URL = "https://appassets.androidplatform.net/assets/index.html"
         private const val DOWNLOAD_FOLDER = "ReadingLog"
-        private const val VERSION_NAME = "1.3.0"
+        private const val VERSION_NAME = "1.3.1"
         private const val MAX_IMPORT_BYTES = 64L * 1024 * 1024
         private const val MAX_STORE_BYTES = 64 * 1024 * 1024
         private val CREAM_COLOR = 0xFFFBFAF1.toInt()

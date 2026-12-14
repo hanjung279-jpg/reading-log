@@ -2,7 +2,8 @@
 
 아이의 **영어책 · 한글책 · 집중듣기 · 흘려듣기** 기록을 날짜별로 남기고, 표지·단계·통계로 확인하는 안드로이드 앱입니다.
 화면은 사용자가 만든 독서기록장 HTML(**바로촬영** 화면)을 그대로 앱에 넣었습니다.
-책 뒤의 **ISBN 바코드를 카메라로 비추면** 바로 인식해 도서 정보를 검색합니다(v1.3.0).
+책 뒤의 **ISBN 바코드를 카메라로 비추면** 바로 인식해 도서 정보를 검색합니다(v1.3.1).
+📷 바코드를 누르면 **'촬영'을 따로 누르지 않아도 카메라가 바로 열립니다**.
 
 앱 화면은 `app/src/main/assets/` 안의 웹 자산(HTML/CSS/JS)이고,
 안드로이드의 `WebViewAssetLoader`가 **`https://appassets.androidplatform.net/assets/`** 주소로 제공합니다.
@@ -22,11 +23,33 @@
 | **독서통계** | 주간·월간·연간, 일평균 시간·권수, 막대 그래프, 한글 JK단계·영어 J/AR별 표, 책 종류별 분포, 학년 비교 |
 | **마이** | 사용자(아이) 추가·전환, 이름·학년, 저장·백업, 엑셀·CSV 가져오기, 하단 메뉴, 글씨체·크기·배경색, 메뉴 사진 |
 
-## 2. ISBN 바코드 인식 (v1.3.0 · 책장·읽은 책·등록 공통)
+## 2. ISBN 바코드 인식 (v1.3.1 · 책장·읽은 책·등록 공통)
 
 바코드 인식은 **한 곳(`js/scanner.js` · `BookScanner`)** 에서 만들고, **책장 · 읽은 책 · 책 등록**
-세 화면이 같은 인식기를 씁니다. 모든 화면에 **📷 바코드(실시간 카메라)** 와 **🖼 사진** 버튼이 있고,
-책 등록의 **ISBN 칸에도 바코드·사진 버튼**이 있습니다.
+세 화면이 같은 인식기를 씁니다. 세 화면 모두 **📷 바코드 버튼 하나**이고,
+책 등록의 **ISBN 칸에도 📷 ISBN 바코드 버튼**이 있습니다.
+
+### 📷 바코드를 누르면 카메라가 바로 열립니다
+
+`BookScanner.open({mode:'auto'})` 가 **버튼을 누른 그 클릭 안에서(await·setTimeout 없이)** 카메라를 엽니다.
+
+| 연 경우 | 여는 카메라 |
+| --- | --- |
+| **앱**(`https://appassets.androidplatform.net`) · **HTTPS 웹** | 화면 속 **후면 카메라**(html5-qrcode) — 별도 화면 전환 없이 앱 안에서 인식 |
+| **파일로 연 경우**(`file://` · `content://` · `about:` 등) | 폰의 **기본 카메라**(`<input type="file" capture="environment">`) — 찍은 사진을 바로 인식 |
+
+브라우저는 기본 카메라를 **손가락으로 누른 직후(사용자 동작)에만** 열어 주기 때문에,
+파일로 연 경우에는 스캐너 화면을 띄우는 것과 **같은 동작 안에서** `capture input` 을 클릭합니다.
+그래서 '촬영' 버튼을 한 번 더 누를 필요가 없습니다.
+
+- 화면 속 카메라를 **열지 못하면**(권한 거부·구형 웹뷰·카메라 없음) 3번 시도 뒤
+  **기본 카메라로 자동 전환**하고, 그 사실을 안내 문구로 보여 줍니다.
+- 카메라를 취소해도 스캐너 화면에 **📷 다시 촬영 · 🖼 앨범에서 선택 · ⌨ 직접 입력** 이 남아 있습니다.
+- 주소 종류(`https:`/`http:` 만 화면 속 카메라)를 직접 보는 이유: 파일로 열면
+  `isSecureContext` 가 `true` 로 보이는 브라우저도 있어서, 그대로 두면 실패를 기다리다가
+  '누른 직후'라는 카메라 열기 기회를 놓치게 됩니다.
+
+### 인식 방식
 
 - **실시간 카메라 — html5-qrcode 2.3.8** (앱에 포함, `vendor/html5-qrcode.min.js`)
   - 후면 카메라 `{facingMode:'environment'}`, EAN-13, `fps: 10`.
@@ -38,7 +61,7 @@
   - 플래시(토치)는 `getCapabilities().torch` 가 있을 때만 버튼을 보여 줍니다.
   - 바코드를 읽으면 **한 번만** 처리합니다(중복 잠금 + 2초 디바운스) → `navigator.vibrate(100)`
     → **카메라 자동 종료·화면 닫기** → 바로 책 정보 검색/목록 이동.
-  - 카메라가 안 되면 오류 이름을 보여 주고 **사진 인식·ISBN 직접 입력**으로 넘어갑니다.
+  - 카메라가 안 되면 오류 이름을 보여 주고 **기본 카메라(사진 인식)·앨범·ISBN 직접 입력**으로 넘어갑니다.
 - **사진 인식 — ZXing-WASM 3.1.9** (앱에 포함, `vendor/zxing-reader.iife.js` + `vendor/zxing_reader.wasm`)
   - `zxing_reader.wasm` 을 **로컬 파일**에서 읽습니다(`prepareZXingModule` + `locateFile`, 외부 CDN 없음).
   - 사진을 **3구역(위 0~45% · 가운데 27.5~72.5% · 아래 55~100%)** 으로 나눠,
@@ -93,7 +116,7 @@
 # 결과: app/build/outputs/apk/debug/app-debug.apk
 ```
 
-### 방법 D. HTML 한 파일로 만들기 (v1.3.0)
+### 방법 D. HTML 한 파일로 만들기 (v1.3.1)
 앱과 똑같은 화면을 **파일 하나(.html)** 로 묶습니다. CSS·JS 는 물론
 **ZXing-WASM(wasm) 까지 base64 로 안에 들어가** 인터넷이나 같은 폴더의 다른 파일 없이 열립니다.
 ```bash
@@ -101,7 +124,8 @@ python3 tools/build-standalone.py --out 독서기록장_바코드완성.html
 ```
 - 사진 바코드 인식·ISBN 직접 입력은 파일을 직접 열어도(`file://`) 동작합니다.
 - **실시간 카메라는 브라우저 보안 규칙 때문에 HTTPS 주소(또는 localhost)에서만** 열립니다.
-  파일을 직접 연 경우 📷 를 누르면 기기 카메라(사진 촬영)로 넘어가 **사진 인식**으로 바코드를 읽습니다.
+  파일을 직접 연 경우 📷 를 누르면 **폰의 기본 카메라가 바로 열리고**, 찍은 사진으로 바코드를 읽습니다
+  ('촬영' 버튼을 따로 누르지 않습니다, v1.3.1).
 
 ---
 
@@ -145,11 +169,11 @@ reading-log-android/
 │           ├── js/native-store.js                  # localStorage 할당량 대신 앱 내부 파일 저장 (v1.2.0)
 │           ├── js/migrate.js                       # 이전 APK 기록 자동 이전
 │           ├── js/app.js                           # 화면·기록·통계·백업 (사용자 HTML의 앱 코드)
-│           ├── js/scanner.js                       # ISBN 인식 통합(실시간 html5-qrcode + 사진 ZXing-WASM) (v1.3.0)
+│           ├── js/scanner.js                       # ISBN 인식 통합(📷 자동 카메라 + 사진 ZXing-WASM) (v1.3.1)
 │           ├── js/android.js                       # 외부 링크·뒤로가기 등 앱 보정
 │           └── vendor/                             # html5-qrcode.min.js(2.3.8), zxing-reader.iife.js,
 │                                                   # zxing_reader.wasm, xlsx.full.min.js(SheetJS)
-├── tools/build-standalone.py                       # 앱 자산을 HTML 한 파일로 묶기 (v1.3.0)
+├── tools/build-standalone.py                       # 앱 자산을 HTML 한 파일로 묶기 (v1.3.1)
 ```
 
 ---
@@ -192,4 +216,4 @@ reading-log-android/
 - AndroidX (appcompat, core-ktx, activity-ktx, webkit) — Apache-2.0
 - 글꼴은 기기 기본 한글 글꼴을 사용합니다.
 
-빌드 정보: Gradle 8.7 · Android Gradle Plugin 8.5.2 · Kotlin 2.0.0 · JDK 17 · compileSdk/targetSdk 34 · minSdk 24 · **앱 버전 1.3.0 (versionCode 5)**
+빌드 정보: Gradle 8.7 · Android Gradle Plugin 8.5.2 · Kotlin 2.0.0 · JDK 17 · compileSdk/targetSdk 34 · minSdk 24 · **앱 버전 1.3.1 (versionCode 6)**

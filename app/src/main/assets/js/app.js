@@ -619,11 +619,10 @@ function viewSearchInput() {
       <div><label class="lbl">분류</label><select id="sCat">${CATS.filter(c=>state.page!=='shelf'||['영어책읽기','한글책읽기'].includes(c.key)).map(c => `<option value="${c.key}" ${c.key === state.searchCat ? 'selected' : ''}>${c.label}</option>`).join('')}</select></div>
       <div><label class="lbl">제목 또는 ISBN</label><input id="sQ" value="${esc(state.q)}" placeholder="예: 안녕달 / 9788...">${toolsFor('sQ')}</div>
     </div>
-    <div class="row" style="margin-top:7.2px"><button class="btn primary" data-act="search">검색</button><button class="btn" data-scan="search" data-mode="live">📷 바코드</button><button class="btn" data-scan="search" data-mode="photo">🖼 사진</button></div>
-    <p class="muted" id="sStatus">${esc(state.nlNote || '책 제목이나 ISBN을 입력하세요.')}</p>
+    <div class="row" style="margin-top:7.2px"><button class="btn primary" data-act="search">검색</button><button class="btn" data-scan="search" aria-label="바코드 · 카메라 열기">📷 바코드</button></div>
+    <p class="muted" id="sStatus">${esc(state.nlNote || '책 제목이나 ISBN을 입력하세요. (Google Books + Open Library 자동 조회)')}</p>
     <div class="res-list">${state.lastResults.map((b, i) => `<div style="display:flex;align-items:center;gap:7.2px"><button class="res" data-act="result" data-arg="${i}">${coverImage(b)}<span class="bt"><b>${esc(b.title)}</b><small>${esc(b.author || '저자 미상')}${b.pages ? ' · ' + b.pages + '쪽' : ''}</small></span></button><button class="btn small" style="flex:none" data-act="copyTitle" data-arg="${i}" aria-label="책 제목 복사">T-copy</button></div>`).join('')}</div>
     <button class="btn" data-act="manual" style="width:100%;margin-top:7.2px">찾는 책이 없나요? 직접 등록</button>
-    <details><summary>국립중앙도서관 결과 붙여넣기</summary><p class="muted">연결이 막힐 때, 국립중앙도서관 검색 결과 XML을 복사해 아래에 붙여넣으면 목록에 나옵니다.</p><textarea id="nlPaste" rows="3"></textarea><button class="btn" data-act="nlPaste" style="width:100%;margin-top:5.4px">결과 가져오기</button></details>
     <p class="muted" id="autoNote" style="margin-top:7.2px">입력하는 내용은 한 글자마다 자동 저장됩니다. 표지가 없는 책은 등록 정보에서 표지 사진을 넣을 수 있습니다.</p>
   </section>
   <section class="card" id="formCard" style="display:none"></section>`;
@@ -636,7 +635,7 @@ function renderForm() {
   el.innerHTML = `
     <h2>등록 정보</h2><div class="grid2"><div><label class="lbl">책 제목</label><input id="fTitle" value="${esc(b.title)}"></div><div><label class="lbl">저자</label><input id="fAuthor" value="${esc(b.author||'')}"></div></div>
     <div class="bookhead">${coverImage(b, true)}<div><b>${esc(b.title)}</b><div class="muted">${esc(b.author || '저자 미상')}</div></div></div>
-    <div style="margin-top:7.2px"><label class="lbl">ISBN (표지 검색용)</label><input id="fIsbn" value="${esc(b.isbn || '')}" placeholder="책 뒤의 978 또는 979로 시작하는 번호"><div class="row" style="margin-top:5.4px;gap:5.4px"><button class="btn small" data-scan="isbn" data-mode="live">📷 ISBN 바코드</button><button class="btn small" data-scan="isbn" data-mode="photo">🖼 ISBN 사진</button><label class="btn small">📷 표지 찍기<input type="file" id="fCover" accept="image/*" capture="environment" hidden></label><label class="btn small">🖼 표지 사진<input type="file" id="fCover2" accept="image/*" hidden></label><button class="btn small" data-act="draftCover">표지 다시 확인</button></div></div>
+    <div style="margin-top:7.2px"><label class="lbl">ISBN (표지 검색용)</label><input id="fIsbn" value="${esc(b.isbn || '')}" placeholder="책 뒤의 978 또는 979로 시작하는 번호"><div class="row" style="margin-top:5.4px;gap:5.4px"><button class="btn small" data-scan="isbn" aria-label="ISBN 바코드 · 카메라 열기">📷 ISBN 바코드</button><label class="btn small">📷 표지 찍기<input type="file" id="fCover" accept="image/*" capture="environment" hidden></label><label class="btn small">🖼 표지 사진<input type="file" id="fCover2" accept="image/*" hidden></label><button class="btn small" data-act="draftCover">표지 다시 확인</button></div></div>
     <div class="grid2" style="margin-top:10.8px">
       <div><label class="lbl">분류</label><select id="fCat">${CATS.filter(c=>state.page!=='shelf'||['영어책읽기','한글책읽기'].includes(c.key)).map(c => `<option value="${c.key}" ${c.key === b.cat ? 'selected' : ''}>${c.label}</option>`).join('')}</select></div>
       <div><label class="lbl">평점 (처음 등록할 때 한 번만)</label><select id="fScore">${[0,5,4,3,2,1].map(n => `<option value="${n}" ${Number(b.score) === n ? 'selected' : ''}>${n ? '★'.repeat(n) + ' ' + n + '점' : '미입력'}</option>`).join('')}</select></div>
@@ -1025,11 +1024,6 @@ function settingsContent() {
 <section class="card"><h2>기록장 설정</h2>
     <div class="grid2"><div><label class="lbl">이름</label><input data-profile="name" value="${esc(p.name)}"></div><div><label class="lbl">학년</label><input data-profile="grade" value="${esc(p.grade)}"></div></div>
   </section>
-  <section class="card"><h2>국립중앙도서관 검색</h2>
-    <label class="lbl">Open API 인증키</label>
-    <input type="password" autocomplete="off" data-nlkey value="${esc(nl)}" placeholder="인증키를 붙여넣으세요">
-    <p class="muted">키는 이 브라우저에만 저장되며 HTML 파일에는 들어가지 않습니다. 한글 책 검색에 사용됩니다.</p>
-  </section>
   <section class="card"><h2>엑셀·CSV 가져오기</h2>
     <div class="grid2"><div><label class="lbl">가져올 분류</label><select id="impCat"><option value="auto">파일의 분류 열 사용</option>${CATS.map(c => `<option value="${c.key}">${c.label}</option>`).join('')}</select></div><div style="align-self:end"><button class="btn primary" style="width:100%" data-act="imp">파일 선택</button></div></div>
     <p class="muted">제목(도서명), 저자, 쪽수, AR, 평점, 날짜 열을 인식합니다. 같은 제목·분류·날짜는 중복으로 건너뜁니다. 가져온 책은 날짜별 기록에도 들어가 독서 통계에 바로 반영됩니다.</p>
@@ -1091,7 +1085,7 @@ function updateStudyField(t){
 function studyMinutes(d){return (d.studies||[]).reduce((s,x)=>s+(Number(x.hours)||0)*60+(Number(x.minutes)||0),0);}
 function studyPanel(d){return `<section class="card"><div class="sec-head"><h2>공부 기록</h2><button class="btn primary" data-study-add>＋ 공부 추가</button></div><p class="muted">한 번 추가한 항목은 매일 표시됩니다. 시간·메모는 날짜별로 자동 저장됩니다.</p>${studyRows(d).filter(x=>!x.retired).map(x=>`<div class="study-summary"><label class="lbl">공부할 내용</label><input data-study="title" data-id="${esc(x.id)}" value="${esc(x.title||'')}" placeholder="예: 수학 문제집, 과학 탐구">${groupPick('data-study="group" data-id="'+esc(x.id)+'"',x.group)}<div class="time-row"><input type="number" min="0" data-study="hours" data-id="${esc(x.id)}" value="${Number(x.hours)||0}" aria-label="공부 시간">시간 <input type="number" min="0" max="59" data-study="minutes" data-id="${esc(x.id)}" value="${Number(x.minutes)||0}" aria-label="공부 분">분</div><label class="lbl">메모</label><textarea data-study="memo" data-id="${esc(x.id)}" rows="2">${esc(x.memo||'')}</textarea><button class="btn small danger" data-study-delete="${esc(x.id)}">매일 항목 삭제</button></div>`).join('')||'<p class="muted">공부 추가를 눌러 기록을 만들어 주세요.</p>'}</section>`;}
 function matchesList(b,q){q=String(q||'').trim().toLocaleLowerCase();return !q||(normalizeIsbn(q)&&[b.isbn,b.rawBarcode].some(x=>normalizeIsbn(x)===normalizeIsbn(q)))||[b.rawBarcode,b.isbn,b.title,b.author].some(v=>String(v||'').toLocaleLowerCase().includes(q));}
-function listSearch(kind){return `<div class="list-search"><input id="${kind}ListQuery" value="${esc(state[kind+'Query']||'')}" placeholder="제목 · 저자 · 바코드" aria-label="목록 검색">${toolsFor(kind+'ListQuery')}<div class="row"><button class="btn primary" data-list-search="${kind}">찾기</button><button class="btn" data-scan="${kind}" data-mode="live">📷 바코드</button><button class="btn" data-scan="${kind}" data-mode="photo">🖼 사진</button></div></div>`;}
+function listSearch(kind){return `<div class="list-search"><input id="${kind}ListQuery" value="${esc(state[kind+'Query']||'')}" placeholder="제목 · 저자 · 바코드" aria-label="목록 검색">${toolsFor(kind+'ListQuery')}<div class="row"><button class="btn primary" data-list-search="${kind}">찾기</button><button class="btn" data-scan="${kind}" aria-label="바코드 · 카메라 열기">📷 바코드</button></div></div>`;}
 document.addEventListener('input',e=>updateStudyField(e.target));
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.hasAttribute('data-study-add')){const templates=studyTemplates();templates.push({id:uid(),title:'',start:state.date,active:true});write(STUDY_TEMPLATES,templates);render();}if(t.dataset.studyDelete&&confirm('매일 표시되는 이 공부 항목을 삭제할까요? 이미 입력한 날짜별 기록은 보관합니다.')){write(STUDY_TEMPLATES,studyTemplates().map(x=>x.id===t.dataset.studyDelete?{...x,active:false}:x));render();}if(t.dataset.listSearch){const k=t.dataset.listSearch;state[k+'Query']=$(k+'ListQuery').value;render();}if(t.dataset.listClear){state[t.dataset.listClear+'Query']='';render();}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&/^(shelf|books)ListQuery$/.test(e.target.id)){e.preventDefault();state[e.target.id.replace('ListQuery','')+'Query']=e.target.value;render();}});
@@ -1151,110 +1145,121 @@ function applyPick() {
   $('picker').classList.remove('show'); render();
 }
 
-/* ---------- 검색 ---------- */
+/* ---------- 검색 (Google Books + Open Library 통합) ---------- */
 const hasHangul = s => /[가-힣]/.test(s);
-function nlUrl(q, isbn, key) {
-  const p = new URLSearchParams({ key, apiType:'xml', pageNum:'1', pageSize:'20' });
-  if (isbn) { p.set('detailSearch','true'); p.set('isbnOp','isbn'); p.set('isbnCode', isbn); } else { p.set('srchTarget','title'); p.set('kwd', q); }
-  return 'https://www.nl.go.kr/NL/search/openApi/search.do?' + p;
-}
-function parseNl(text) {
-  const doc = new DOMParser().parseFromString(text, 'application/xml');
-  if (doc.querySelector('parsererror')) throw Error('format');
-  const err = doc.querySelector('error'); if (err) throw Error('nl:' + err.textContent.trim());
-  const strip = s => new DOMParser().parseFromString(String(s || ''), 'text/html').body.textContent.trim();
-  return [...doc.querySelectorAll('title_info')].map(t => {
-    const row = t.parentElement, g = n => strip(row.querySelector(n)?.textContent);
-    return { title: strip(t.textContent), author: g('author_info'), pages: parseInt(g('page_info').replace(/\D/g, ''), 10) || 0, cover: safeCover(g('image_url') || g('thumbnail')), isbn: extractIsbn(g('isbn') || g('isbn_info') || g('set_isbn')), pub: g('pub_info') };
-  }).filter(b => b.title);
-}
-/* 국립중앙도서관 결과에는 표지·쪽수가 없어서 Google Books / Open Library에서 보충 */
 const normTitle = s => String(s || '').replace(/[\s\-:·()\[\]'"]/g, '').toLowerCase();
-async function enrichItems(items) {
-  // ISBN이 있으면 검색 요청을 추가하지 않고 동일 판본의 표지 경로를 사용합니다.
-  let cursor = 0, limited = false;
-  async function worker() {
-    while (cursor < items.length) {
-      const b = items[cursor++]; b.isbn = normalizeIsbn(b.isbn);
-      if ((!b.isbn || !b.pages) && !limited) {
-        try {
-          const d = await fetchBookData('https://www.googleapis.com/books/v1/volumes?' + new URLSearchParams({q:'intitle:' + b.title, maxResults:'5'}));
-          const matches = (d.items || []).map(x => x.volumeInfo).filter(v => v?.title && normTitle(v.title) === normTitle(b.title));
-          const v = matches.length === 1 ? matches[0] : matches.find(v => b.author && (v.authors || []).some(a => normTitle(a) === normTitle(b.author)));
-          if (v) { b.isbn = b.isbn || googleIsbn(v); b.cover = b.cover || googleCover(v); if (!b.pages) b.pages = Number(v.pageCount) || 0; }
-        } catch (e) { if (String(e).includes('429')) limited = true; }
-      }
-      b.coverCandidates = coverUrls(b);
-    }
-  }
-  await Promise.all([worker(), worker()]);
-  // 정보나루 결과는 쪽수가 없으므로, 쪽수가 0인 항목만 ISBN으로 구글 북스에서 쪽수를 채웁니다.
+
+function googleIsbn(v) {
+  const ids = v.industryIdentifiers || [];
+  const isbn13 = ids.find(x => x.type === 'ISBN_13')?.identifier;
+  const isbn10 = ids.find(x => x.type === 'ISBN_10')?.identifier;
+  return normalizeIsbn(isbn13 || isbn10 || ids[0]?.identifier || '');
+}
+function googleCover(v) {
+  const raw = v.imageLinks?.thumbnail || v.imageLinks?.smallThumbnail || v.imageLinks?.medium || '';
+  return safeCover(raw.replace(/^http:\/\//i, 'https://'));
+}
+
+async function enrichMissingPages(items) {
   for (const b of items) {
     if (b.pages || !b.isbn) continue;
     try {
-      const d = await fetchBookData('https://www.googleapis.com/books/v1/volumes?' + new URLSearchParams({ q: 'isbn:' + b.isbn, maxResults: '1' }));
-      const v = d.items?.[0]?.volumeInfo;
-      if (v?.pageCount) b.pages = Number(v.pageCount);
+      const ol = await fetchBookData('https://openlibrary.org/api/books?' + new URLSearchParams({
+        bibkeys: 'ISBN:' + b.isbn,
+        format: 'json',
+        jscmd: 'data'
+      }));
+      const k = ol['ISBN:' + b.isbn];
+      if (k) {
+        if (k.number_of_pages) b.pages = Number(k.number_of_pages) || 0;
+        if (!b.cover && (k.cover?.medium || k.cover?.small)) {
+          b.cover = safeCover(k.cover.medium || k.cover.small);
+        }
+        if (!b.pub && k.publishers?.[0]?.name) b.pub = k.publishers[0].name;
+      }
     } catch {}
-    // 구글 북스에도 쪽수가 없으면 Open Library(무료, 키 없음)에서 number_of_pages를 가져옵니다.
-    if (!b.pages) {
-      try {
-        const ol = await fetchBookData('https://openlibrary.org/api/books?' + new URLSearchParams({ bibkeys: 'ISBN:' + b.isbn, format: 'json', jscmd: 'data' }));
-        const k = ol['ISBN:' + b.isbn];
-        if (k?.number_of_pages) b.pages = Number(k.number_of_pages);
-      } catch {}
-    }
   }
   return items;
 }
-function googleIsbn(v) {
-  return (v.industryIdentifiers || []).map(x => normalizeIsbn(x.identifier)).find(Boolean) || '';
-}
-function googleCover(v) {
-  return safeCover(v.imageLinks?.thumbnail || v.imageLinks?.smallThumbnail || v.imageLinks?.medium || '');
-}
+
 async function searchBooks(q) {
   const clean = normalizeIsbn(q), isISBN = Boolean(clean);
   const ko = hasHangul(q) || state.searchCat === '한글책읽기';
   state.nlNote = '';
-  const nlKey = read(KEY_NL, '');
-  if (ko && nlKey) {
-    try {
-      const out = parseNl(await (await fetch(nlUrl(q, isISBN ? clean : '', nlKey))).text());
-      if (out.length) return await enrichItems(out);
-      state.nlNote = '국립중앙도서관 검색 결과가 없어 Google 검색 결과를 보여줍니다.';
-    } catch { state.nlNote = '국립중앙도서관에 연결하지 못했습니다(인증키 또는 브라우저 제한). 아래 XML 붙여넣기를 이용할 수 있습니다.'; }
-  }
   let out = [];
+  const seenIsbn = new Set();
+
+  // 1) Google Books API 1차 조회
   try {
-    const p = new URLSearchParams({ q: isISBN ? 'isbn:' + clean : q, maxResults: '20', printType: 'books' });
-    if (ko) p.set('langRestrict', 'ko');
+    const p = new URLSearchParams({
+      q: isISBN ? 'isbn:' + clean : q,
+      maxResults: '20',
+      printType: 'books'
+    });
+    if (ko && !isISBN) p.set('langRestrict', 'ko');
     const d = await fetchBookData('https://www.googleapis.com/books/v1/volumes?' + p);
-    out = (d.items || []).map(i => i.volumeInfo).filter(v => v?.title).map(v => ({
-      title: v.title, author: (v.authors || []).join(', '), cover: googleCover(v),
-      pages: Number(v.pageCount) || 0, isbn: googleIsbn(v) || (isISBN ? clean : ''),
-      pub: v.publisher || '', year: String(v.publishedDate || '').slice(0, 4), desc: v.description || ''
-    }));
+    for (const i of (d.items || [])) {
+      const v = i.volumeInfo;
+      if (!v?.title) continue;
+      const isbn = googleIsbn(v) || (isISBN ? clean : '');
+      if (isbn) seenIsbn.add(isbn);
+      out.push({
+        title: v.subtitle ? `${v.title} : ${v.subtitle}` : v.title,
+        author: (v.authors || []).join(', '),
+        cover: googleCover(v),
+        pages: Number(v.pageCount) || 0,
+        isbn,
+        pub: v.publisher || '',
+        year: String(v.publishedDate || '').slice(0, 4),
+        desc: v.description || ''
+      });
+    }
   } catch {}
-  if (!out.length) {
+
+  // 2) 결과가 없거나 5권 미만이면 Open Library API로 추가 조회 (영문 원서·절판 도서 보완)
+  if (out.length < 5) {
     try {
-      const d = await fetchBookData('https://openlibrary.org/search.json?' + new URLSearchParams(isISBN ? { isbn: clean, limit: '20' } : { title: q, limit: '20' }));
-      out = (d.docs || []).slice(0, 20).map(v => ({
-        title: v.title, author: (v.author_name || []).join(', '), cover: v.cover_i ? `https://covers.openlibrary.org/b/id/${v.cover_i}-M.jpg?default=false` : '',
-        pages: Number(v.number_of_pages_median) || 0, isbn: isISBN ? clean : '', coverEdition: v.cover_edition_key || '',
-        pub: (v.publisher || [])[0] || '', year: v.first_publish_year ? String(v.first_publish_year) : '', desc: ''
-      }));
+      const olParams = isISBN ? { isbn: clean, limit: '10' } : { q: q, limit: '15' };
+      const d = await fetchBookData('https://openlibrary.org/search.json?' + new URLSearchParams(olParams));
+      for (const v of (d.docs || []).slice(0, 15)) {
+        const isbnList = v.isbn || [];
+        const docIsbn = normalizeIsbn(isbnList.find(x => String(x).replace(/\D/g, '').length === 13) || isbnList[0] || '') || (isISBN ? clean : '');
+        if (docIsbn && seenIsbn.has(docIsbn)) continue;
+        if (docIsbn) seenIsbn.add(docIsbn);
+        out.push({
+          title: v.title || '',
+          author: (v.author_name || []).join(', '),
+          cover: v.cover_i ? `https://covers.openlibrary.org/b/id/${v.cover_i}-M.jpg?default=false` : '',
+          pages: Number(v.number_of_pages_median) || 0,
+          isbn: docIsbn,
+          coverEdition: v.cover_edition_key || '',
+          pub: (v.publisher || [])[0] || '',
+          year: v.first_publish_year ? String(v.first_publish_year) : '',
+          desc: ''
+        });
+      }
     } catch {}
   }
-  return out.map(b => ({...b, coverCandidates: coverUrls(b)}));
+
+  // 3) ISBN 검색이거나 상위 결과 중 쪽수가 비어 있는 항목은 Open Library ISBN API로 쪽수·표지 정밀 보완
+  await enrichMissingPages(out.slice(0, 8));
+  return out.map(b => ({ ...b, coverCandidates: coverUrls(b) }));
 }
-let lookupSeq=0;async function runSearch() {
-  const raw=$('sQ').value.trim(),q=normalizeIsbn(raw)||raw;if(q!==raw){$('sQ').value=q;syncDraft()}
+
+let lookupSeq = 0;
+async function runSearch() {
+  const raw = $('sQ').value.trim(), q = normalizeIsbn(raw) || raw;
+  if (q !== raw) { $('sQ').value = q; syncDraft(); }
   if (!q) { toast('제목 또는 ISBN을 입력하세요'); return; }
-  const seq=++lookupSeq; $('sStatus').textContent = '검색 중…';
-  const data=await searchBooks(q);if(seq!==lookupSeq||state.q!==q)return;state.lastResults=data;
-  const msg = state.lastResults.length ? `검색 결과 ${state.lastResults.length}건 · 책을 선택하세요` : '검색 결과가 없습니다. 제목을 줄이거나 직접 등록해 주세요.';
-  state.nlNote = state.nlNote ? state.nlNote + ' ' + msg : msg;
+  const seq = ++lookupSeq;
+  $('sStatus').textContent = 'Google Books · Open Library에서 검색 중…';
+  const data = await searchBooks(q);
+  if (seq !== lookupSeq || state.q !== q) return;
+  state.lastResults = data;
+  const msg = state.lastResults.length
+    ? `검색 결과 ${state.lastResults.length}건 · 책을 선택하세요`
+    : '검색 결과가 없습니다. 제목을 줄이거나 직접 등록해 주세요.';
+  state.nlNote = msg;
   render();
 }
 
@@ -1289,7 +1294,7 @@ function toolsFor(id){
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.scan)return startScan(b.dataset.scan,b.dataset.mode);
- if(b.dataset.scankey)return startScan(b.dataset.scankey,'live');
+ if(b.dataset.scankey)return startScan(b.dataset.scankey);
  const id=b.dataset.copyq||b.dataset.clearq;if(!id)return;
  const el=$(id);if(b.dataset.copyq){
  if(!el.value)return toast('검색어를 입력하세요');
@@ -1321,7 +1326,10 @@ function startScan(key,mode){
     toast('바코드 인식 기능을 불러오지 못했습니다. 앱을 다시 열어 주세요.');
     return;
   }
-  window.BookScanner.open({key,mode:mode==='photo'?'photo':'live',onDone:applyScannedIsbn});
+  // 📷 바코드를 누르면 '촬영' 버튼을 또 누르지 않아도 카메라가 바로 열립니다.
+  //  앱·HTTPS 에서는 화면 속 후면 카메라, 파일로 연 경우(file:// · content://)에는
+  //  폰의 기본 카메라가 같은 클릭 안에서 열립니다(scanner.js 의 mode:'auto').
+  window.BookScanner.open({key,mode:mode==='photo'?'photo':'auto',onDone:applyScannedIsbn});
 }
 async function searchAfterScan(isbn,note){
   state.q=isbn;
@@ -1748,7 +1756,7 @@ function openEdit(id) {
     <h2>책 정보 수정</h2>
     <div id="editCoverPreview">${coverImage(b, true)}</div>
     <label class="lbl">ISBN (표지 검색용)</label><input id="eIsbn" value="${esc(b.isbn || '')}" placeholder="978 또는 979로 시작하는 번호">
-    <div class="row" style="margin-top:5.4px;gap:5.4px"><button class="btn small" data-scan="eisbn" data-mode="live">📷 ISBN 바코드</button><label class="btn small">📷 표지 찍기<input type="file" id="eCover" accept="image/*" capture="environment" hidden></label><label class="btn small">🖼 표지 사진<input type="file" id="eCover2" accept="image/*" hidden></label><button class="btn small" data-act="editCover">표지 다시 확인</button></div>
+    <div class="row" style="margin-top:5.4px;gap:5.4px"><button class="btn small" data-scan="eisbn" aria-label="ISBN 바코드 · 카메라 열기">📷 ISBN 바코드</button><label class="btn small">📷 표지 찍기<input type="file" id="eCover" accept="image/*" capture="environment" hidden></label><label class="btn small">🖼 표지 사진<input type="file" id="eCover2" accept="image/*" hidden></label><button class="btn small" data-act="editCover">표지 다시 확인</button></div>
     <div class="grid2">
       <div class="full"><label class="lbl">제목</label><input id="eTitle" value="${esc(b.title)}"></div>
       <div><label class="lbl">저자</label><input id="eAuthor" value="${esc(b.author)}"></div>
@@ -2017,7 +2025,7 @@ function shelfEditInput(t){
 }
 document.addEventListener('input',e=>shelfEditInput(e.target));
 
-function viewShelf(){state.shelfAdding=true;state.searchCat=state.shelfCat||'영어책읽기';const cat=state.searchCat,list=sortShelfList(loadShelf().filter(b=>b.cat===cat).filter(b=>matchesList(b,state.shelfQuery)));return `<section class="card"><div style="display:flex;align-items:center;justify-content:space-between;gap:7.2px"><h2>${menuIcon(navCfg().shelf)} ${esc(navCfg().shelf.label||'앞으로 읽을 책장')}</h2><div class="row" style="flex:0 0 auto;gap:5.4px"><button class="btn primary" data-scan="shelf" data-mode="live" aria-label="책장 바코드 촬영">📷 바코드</button><button class="btn" data-scan="shelf" data-mode="photo" aria-label="책장 바코드 사진">🖼 사진</button></div></div><button class="btn small" data-act="shelfSettings">책장 이름·아이콘 수정</button><p class="muted">책장을 채워 두고, 읽음 체크를 누르면 읽은 책과 매일 기록에 저장되고 책장에서는 삭제됩니다. 책장에만 있는 책은 독서 통계에 포함되지 않습니다.</p><div class="seg">${['영어책읽기','한글책읽기'].map(k=>`<button data-act="shelfCat" data-arg="${k}" class="${k===cat?'on':''}">${k==='영어책읽기'?'영어 책장':'한글 책장'}</button>`).join('')}</div></section>${viewSearchInput()}<section class="card"><h3>엑셀로 책장 업데이트</h3><select id="impCat"><option value="auto">분류 열·시트 이름으로 영어/한글 구분</option><option value="영어책읽기">영어 책장</option><option value="한글책읽기">한글 책장</option></select><label class="btn">엑셀·CSV 파일 선택<input type="file" id="shelfFile" accept=".xlsx,.xls,.csv" hidden></label><p class="muted">제목, 저자, 쪽수, ISBN, 표지 URL, 분류 열을 읽습니다. 같은 바코드·분류의 책은 갱신하며, 바코드가 없으면 제목·저자를 함께 비교합니다. 표지는 이미지 주소를 넣어 주세요. 엑셀에 붙인 사진은 직접 가져오지 않으며 ISBN으로 표지를 찾거나 등록 화면에서 사진을 추가할 수 있습니다.</p><p id="impStatus">${esc(state.importReport||'')}</p><label class="lbl">읽은 날짜</label><input type="date" id="shelfDate" value="${state.date}"><label class="row" style="margin-top:6px;font-size:0.86rem;cursor:pointer"><input type="checkbox" id="shelfKeepOnRead" ${state.shelfKeepOnRead?'checked':''} style="width:18px;min-width:18px;height:18px"><span>읽음 체크 시 책장에도 유지 (읽은 책과 동시 보관)</span></label><h3>책장 목록 · ${list.length}권</h3><div class="row"><button class="btn primary" data-act="shelfUpload">📂 엑셀 가져오기 · 책 추가</button><button class="btn" data-act="shelfTemplate">엑셀 양식 다운로드</button></div><p class="muted">위의 가져올 분류를 선택한 뒤 파일을 넣어 주세요. 기존 책장은 유지하고 같은 제목·분류는 업데이트합니다.</p><div class="row"><button class="btn primary" data-repair-covers ${state.coverRepairBusy?'disabled':''}>🖼 전체 표지 이미지 자동 찾기</button><button class="btn" data-stop-covers>중지</button></div><p class="muted" id="shelfCoverStatus">${esc(state.coverRepairReport||'영어·한글 책장 전체의 주소를 확인합니다. 검색 페이지 주소는 ISBN 또는 제목·저자로 표지를 찾습니다. 인터넷 연결이 필요합니다.')}</p>${listSearch("shelf")}${shelfSortBox()}${shelfTable(list)}</section>`;}
+function viewShelf(){state.shelfAdding=true;state.searchCat=state.shelfCat||'영어책읽기';const cat=state.searchCat,list=sortShelfList(loadShelf().filter(b=>b.cat===cat).filter(b=>matchesList(b,state.shelfQuery)));return `<section class="card"><div style="display:flex;align-items:center;justify-content:space-between;gap:7.2px"><h2>${menuIcon(navCfg().shelf)} ${esc(navCfg().shelf.label||'앞으로 읽을 책장')}</h2><div class="row" style="flex:0 0 auto;gap:5.4px"><button class="btn primary" data-scan="shelf" aria-label="책장 바코드 · 카메라 열기">📷 바코드</button></div></div><button class="btn small" data-act="shelfSettings">책장 이름·아이콘 수정</button><p class="muted">책장을 채워 두고, 읽음 체크를 누르면 읽은 책과 매일 기록에 저장되고 책장에서는 삭제됩니다. 책장에만 있는 책은 독서 통계에 포함되지 않습니다.</p><div class="seg">${['영어책읽기','한글책읽기'].map(k=>`<button data-act="shelfCat" data-arg="${k}" class="${k===cat?'on':''}">${k==='영어책읽기'?'영어 책장':'한글 책장'}</button>`).join('')}</div></section>${viewSearchInput()}<section class="card"><h3>엑셀로 책장 업데이트</h3><select id="impCat"><option value="auto">분류 열·시트 이름으로 영어/한글 구분</option><option value="영어책읽기">영어 책장</option><option value="한글책읽기">한글 책장</option></select><label class="btn">엑셀·CSV 파일 선택<input type="file" id="shelfFile" accept=".xlsx,.xls,.csv" hidden></label><p class="muted">제목, 저자, 쪽수, ISBN, 표지 URL, 분류 열을 읽습니다. 같은 바코드·분류의 책은 갱신하며, 바코드가 없으면 제목·저자를 함께 비교합니다. 표지는 이미지 주소를 넣어 주세요. 엑셀에 붙인 사진은 직접 가져오지 않으며 ISBN으로 표지를 찾거나 등록 화면에서 사진을 추가할 수 있습니다.</p><p id="impStatus">${esc(state.importReport||'')}</p><label class="lbl">읽은 날짜</label><input type="date" id="shelfDate" value="${state.date}"><label class="row" style="margin-top:6px;font-size:0.86rem;cursor:pointer"><input type="checkbox" id="shelfKeepOnRead" ${state.shelfKeepOnRead?'checked':''} style="width:18px;min-width:18px;height:18px"><span>읽음 체크 시 책장에도 유지 (읽은 책과 동시 보관)</span></label><h3>책장 목록 · ${list.length}권</h3><div class="row"><button class="btn primary" data-act="shelfUpload">📂 엑셀 가져오기 · 책 추가</button><button class="btn" data-act="shelfTemplate">엑셀 양식 다운로드</button></div><p class="muted">위의 가져올 분류를 선택한 뒤 파일을 넣어 주세요. 기존 책장은 유지하고 같은 제목·분류는 업데이트합니다.</p><div class="row"><button class="btn primary" data-repair-covers ${state.coverRepairBusy?'disabled':''}>🖼 전체 표지 이미지 자동 찾기</button><button class="btn" data-stop-covers>중지</button></div><p class="muted" id="shelfCoverStatus">${esc(state.coverRepairReport||'영어·한글 책장 전체의 주소를 확인합니다. 검색 페이지 주소는 ISBN 또는 제목·저자로 표지를 찾습니다. 인터넷 연결이 필요합니다.')}</p>${listSearch("shelf")}${shelfSortBox()}${shelfTable(list)}</section>`;}
 function shelfToRead(id){
  const b=loadShelf().find(b=>b.id===id);if(!b)return;
  const date=state.date;if(!importDate(date)){toast('읽은 날짜를 선택하세요');return;}
@@ -2121,10 +2129,6 @@ camera:()=>{syncDraft();startScan(state.page==='shelf'?'shelf':state.page==='boo
     const rec = recommendStage({ cat: state.searchCat, title: extracted.title, pages: 0, ar: '' });
     state.draft = { title: extracted.title, author: '', cover: '', pages: 0, cat: state.searchCat, level: extracted.level || rec?.stage || '', score: 0, date: state.date, memo: '', ar: '' };
     render(); syncDraft();
-  },
-  nlPaste: async () => {
-    try { state.lastResults = await enrichItems(parseNl($('nlPaste').value)); state.nlNote = `XML에서 ${state.lastResults.length}건을 가져왔습니다.`; render(); }
-    catch { toast('XML 형식을 확인해 주세요'); }
   },
   draftCover: () => { syncDraft(); if (state.draft) { coverCache.delete(coverKey(state.draft)); renderForm(); mountCovers($('formCard')); } },
   editCover: () => {
