@@ -958,8 +958,8 @@ async function loanFetchPage(){
   await new Promise(r=>setTimeout(r,120));
  }
  state.loanRunning=false;
- const stopBtn=document.querySelector('[data-act="libStop"]');if(stopBtn)stopBtn.hidden=true;
- const runBtn=document.querySelector('[data-act="libFetchPage"]');if(runBtn)runBtn.hidden=false;
+ const stopBtn=document.querySelector('[data-act="libStop"]');if(stopBtn){stopBtn.style.display='none';stopBtn.textContent='멈추기';}
+ const runBtn=document.querySelector('[data-act="libFetchPage"]');if(runBtn)runBtn.style.display='';
  const failed=!!(state.loanErr&&Object.keys(state.loanErr).length);
  const msg=state.loanStop?`${done}권에서 멈췄습니다`:`${items.length}권 조회 완료`;
  const pg=$('loanProgress');
@@ -972,7 +972,7 @@ function loanBar(){
  return `<section class="card loan-card">
    <div class="loan-head"><h2>🏛 자주 가는 도서관</h2><button type="button" class="btn tiny ghost" data-act="libSet">도서관 설정</button></div>
    <div class="loan-chips">${entries.map(e=>`<button type="button" class="chip-pill on" data-act="libToggle" data-arg="${esc(e.id)}">${esc(e.short)}</button>`).join('')||'<span class="muted">고른 도서관이 없습니다.</span>'}${entries.length?'<button type="button" class="chip-pill loan-add" data-act="libSet">＋ 도서관</button>':''}</div>
-   <div class="loan-tools"><button type="button" class="btn small primary" data-act="libFetchPage" ${state.loanRunning?'hidden':''}>이 페이지 대출현황 조회</button><button type="button" class="btn small ghost" data-act="libStop" ${state.loanRunning?'':'hidden'}>멈추기</button><span class="muted" id="loanProgress">${esc(progress)}</span></div>
+   <div class="loan-tools"><button type="button" class="btn small primary" data-act="libFetchPage" ${state.loanRunning?'style="display:none"':''}>이 페이지 대출현황 조회</button><button type="button" class="btn small ghost" data-act="libStop" ${state.loanRunning?'':'style="display:none"'}>멈추기</button><span class="muted" id="loanProgress">${esc(progress)}</span></div>
    <p class="muted loan-note">책을 펼치면 그 책의 소장·대출가능·대출중을 수원·군포 도서관 서버에서 바로 가져옵니다. 조회 시각과 함께 표시하고, 10분이 지나면 새로 조회합니다.</p>
  </section>`;
 }
