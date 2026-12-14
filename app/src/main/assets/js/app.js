@@ -1036,6 +1036,132 @@ function openLoanSheet(){
  $('infoModal').classList.add('show');
 }
 
+/* ---------- 책장에서 골라 인쇄 · 엑셀 ----------
+ * 책장의 책을 체크해 고르면 번호·레벨·표지·도서명·도서관명·청구기호·체크 칸으로
+ * 종이 목록을 인쇄하거나 엑셀(.xlsx)로 받습니다. 도서관명·청구기호는
+ * '자주 가는 도서관' 대출현황에서 이미 받아 둔 값(대출가능 지점 우선)을 씁니다.
+ */
+function shelfPickIds(){return Array.isArray(state.shelfPick)?state.shelfPick.slice():[];}
+function shelfPickSet(id,on){
+ const set=new Set(shelfPickIds());
+ if(on)set.add(id);else set.delete(id);
+ state.shelfPick=[...set];
+ shelfPickSync();
+}
+function shelfFilteredList(){
+ const cat=state.shelfCat||state.searchCat||'영어책읽기';
+ return sortShelfList(loadShelf().filter(b=>b.cat===cat).filter(b=>matchesList(b,state.shelfQuery)));
+}
+function shelfPickBooks(){const set=new Set(shelfPickIds());return loadShelf().filter(b=>set.has(b.id));}
+function shelfPickTargets(){
+ const picked=shelfPickBooks();
+ return picked.length?{list:picked,all:false}:{list:shelfFilteredList(),all:true};
+}
+function shelfPickSync(){
+ const ids=shelfPickIds();
+ const count=$('shelfPickCount');if(count)count.textContent='선택 '+ids.length+'권';
+ const list=shelfFilteredList();
+ const all=$('shelfPickAll');if(all)all.checked=list.length>0&&list.every(b=>ids.includes(b.id));
+ document.querySelectorAll('[data-shelf-card]').forEach(card=>{
+  const cb=card.querySelector('[data-shelf-pick]');
+  if(cb)card.classList.toggle('picked',!!cb.checked);
+ });
+}
+function loanPickInfo(b){
+ const q=loanQueryOf(b),entries=loanEntries(),none={libs:'-',call:'-'};
+ if(!q||!entries.length)return none;
+ let fetched=false;const avail=[],other=[];
+ for(const e of entries){
+  const d=loanCached(e.sys,q);if(!d)continue;
+  fetched=true;
+  for(const g of loanHoldGroups(e,q,d))(g.kind===0?avail:other).push({lib:g.name,call:g.call||''});
+ }
+ if(!fetched)return none;
+ const use=avail.length?avail:other;
+ if(!use.length)return {libs:'소장 없음',call:'-'};
+ const libs=[...new Set(use.map(x=>x.lib).filter(Boolean))];
+ const calls=[...new Set(use.map(x=>x.call).filter(Boolean))];
+ const libTxt=libs.slice(0,3).join(' · ')+(libs.length>3?' 외 '+(libs.length-3)+'곳':'');
+ const callTxt=calls.length?calls.slice(0,3).join(' · ')+(calls.length>3?' 외':''):'-';
+ return {libs:libTxt,call:callTxt,avail:!!avail.length};
+}
+function shelfPickLevel(b){return String(shelfValue(b,'arStage')||b.level||'').trim()||'미분류';}
+function shelfPickCover(b){return coverUrls(b).find(u=>/^https?:/.test(u))||'';}
+async function shelfPreparePicked(list){
+ const entries=loanEntries();
+ if(!entries.length)return 0;
+ const need=list.filter(b=>{
+  const q=loanQueryOf(b);if(!q)return false;
+  return entries.some(e=>!loanCached(e.sys,q)&&!(state.loanErr&&state.loanErr[e.sys]));
+ });
+ const todo=need.slice(0,12);
+ if(need.length>todo.length)toast('대출현황은 '+todo.length+'권까지만 미리 조회합니다');
+ for(let i=0;i<todo.length;i++){
+  const pg=$('loanProgress');if(pg)pg.textContent='선택한 책 대출현황 조회 중 '+(i+1)+'/'+todo.length;
+  await loanFetchBook(todo[i].id,false);
+ }
+ const pg=$('loanProgress');if(pg)pg.textContent='';
+ return todo.length;
+}
+function shelfPickRows(list){
+ return list.map((b,i)=>{
+  const info=loanPickInfo(b);
+  return {no:i+1,level:shelfPickLevel(b),cover:shelfPickCover(b),title:b.title||'',author:b.author||'',libs:info.libs,call:info.call};
+ });
+}
+function buildPrintSheet(list,all){
+ const rows=shelfPickRows(list);
+ const cat=state.shelfCat==='한글책읽기'?'한글 책장':'영어 책장';
+ const head='<tr><th>번호</th><th>레벨</th><th>표지</th><th>도서명</th><th>도서관명</th><th>청구기호</th><th>체크</th></tr>';
+ const body=rows.map(r=>`<tr><td class="c">${r.no}</td><td class="c">${esc(r.level)}</td><td class="c cv">${r.cover?`<img src="${esc(r.cover)}" alt="" referrerpolicy="no-referrer">`:'<span>-</span>'}</td><td class="tt"><b>${esc(r.title)}</b>${r.author?`<small>${esc(r.author)}</small>`:''}</td><td class="lb">${esc(r.libs)}</td><td class="cl">${esc(r.call)}</td><td class="c ck">☐</td></tr>`).join('');
+ return `<div id="printArea"><h1>${esc(profile().name)} · 읽을 책 ${rows.length}권</h1><p class="sub">${cat} · ${todayStr()}${all?' · 선택한 책이 없어 목록 전체':''} · 도서관에서 빌릴 책에 체크하세요</p><table class="print-table"><colgroup><col style="width:6%"><col style="width:9%"><col style="width:8%"><col style="width:25%"><col style="width:18%"><col style="width:26%"><col style="width:8%"></colgroup><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
+}
+async function shelfPrint(){
+ const {list,all}=shelfPickTargets();
+ if(!list.length){toast('인쇄할 책이 없습니다');return;}
+ if(all)toast('선택한 책이 없어 목록 전체 '+list.length+'권을 인쇄합니다');
+ await shelfPreparePicked(list);
+ const old=document.getElementById('printArea');if(old)old.remove();
+ const holder=document.createElement('div');holder.innerHTML=buildPrintSheet(list,all);
+ document.body.appendChild(holder.firstElementChild);
+ document.body.classList.add('printing');
+ setTimeout(()=>{window.print();},250);
+ setTimeout(()=>{document.body.classList.remove('printing');const el=document.getElementById('printArea');if(el)el.remove();},5000);
+}
+async function shelfPickExcel(){
+ const {list,all}=shelfPickTargets();
+ if(!list.length){toast('내려받을 책이 없습니다');return;}
+ if(all)toast('선택한 책이 없어 목록 전체 '+list.length+'권을 내려받습니다');
+ await shelfPreparePicked(list);
+ const rows=[['번호','레벨','표지','도서명','도서관명','청구기호','체크']];
+ for(const r of shelfPickRows(list))rows.push([r.no,r.level,r.cover||'-',r.title,r.libs,r.call,'☐']);
+ const ws=XLSX.utils.aoa_to_sheet(rows);
+ ws['!cols']=[{wch:6},{wch:10},{wch:40},{wch:32},{wch:22},{wch:20},{wch:6}];
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'읽을 책');
+ saveWorkbook(wb,'읽을책_도서관목록_'+todayStr()+'.xlsx');
+}
+function shelfPickBar(){
+ const list=shelfFilteredList(),ids=shelfPickIds();
+ const allOn=list.length>0&&list.every(b=>ids.includes(b.id));
+ return `<div class="pick-bar">
+  <label class="pick-all"><input type="checkbox" id="shelfPickAll" ${allOn?'checked':''}><span>전체 선택</span></label>
+  <span class="pick-count" id="shelfPickCount">선택 ${ids.length}권</span>
+  <button type="button" class="btn primary pick-btn" data-act="shelfPrint">🖨 선택 인쇄</button>
+  <button type="button" class="btn pick-btn" data-act="shelfPickExcel">📊 엑셀 다운로드</button>
+ </div><p class="muted pick-note">책을 골라 <b>도서관명 · 청구기호</b>가 담긴 목록을 인쇄하거나 엑셀로 받습니다. 고른 책이 없으면 지금 목록 전체로 만듭니다.</p>`;
+}
+document.addEventListener('change',e=>{
+ const t=e.target;
+ if(t&&t.dataset&&t.dataset.shelfPick){shelfPickSet(t.dataset.shelfPick,t.checked);return;}
+ if(t&&t.id==='shelfPickAll'){
+  const ids=shelfFilteredList().map(b=>b.id),on=!!t.checked,set=new Set(shelfPickIds());
+  ids.forEach(id=>{on?set.add(id):set.delete(id);});
+  state.shelfPick=[...set];
+  document.querySelectorAll('[data-shelf-pick]').forEach(cb=>{if(ids.includes(cb.dataset.shelfPick))cb.checked=on;});
+  shelfPickSync();
+ }
+});
+
 /* ---------- 화면: 책장 ---------- */
 const LIST_SORTS=[['original','기존 순서'],['title-asc','제목 · 오름차순'],['title-desc','제목 · 내림차순'],['author-asc','저자 · 오름차순'],['author-desc','저자 · 내림차순'],['ar-asc','AR 지수 · 오름차순'],['ar-desc','AR 지수 · 내림차순'],['j-asc','J 단계 · 오름차순'],['j-desc','J 단계 · 내림차순'],['date-desc','날짜 · 최신순'],['date-asc','날짜 · 오래된순'],['score-desc','평점 · 높은순'],['score-asc','평점 · 낮은순']];
 function listSize(kind){return [30,50,100].includes(Number(state[kind+'Size']))?Number(state[kind+'Size']):50;}
@@ -2557,7 +2683,7 @@ function sortShelfList(list){return sortBookList(list,listSortValue('shelf'));}
 function shelfSortBox(){return listControls('shelf');}
 function shelfTable(list){
  const {items,pager}=pageBookList(list,'shelf');
- return items.map(b=>{const editing=state.shelfEdit===b.id;return `<article class="shelf-card compact-shelf" data-shelf-card="${esc(b.id)}"><details data-shelf-details="${esc(b.id)}" ${editing?'open':''}><summary class="compact-shelf-title">${coverImage(b)}<span class="compact-level">${esc(shelfValue(b,'arStage')||'미분류')}</span><span data-loan-sum="${esc(b.id)}">${loanSumHtml(b)}</span><span>${esc(b.title)}</span></summary><div class="compact-shelf-body"><div class="home-book">${coverImage(b)}<div><b>${esc(b.title)}</b><small>${esc(b.author||'저자 미입력')}</small><small>${esc(b.publisher||'')}</small><small>${esc(shelfValue(b,'arStage')||'')} ${b.pages?' · '+b.pages+'쪽':''}</small></div></div><div class="loan-block" data-loan-body="${esc(b.id)}">${loanBlockHtml(b)}</div><div class="shelf-actions"><button class="btn small" data-copy-shelf="${esc(b.id)}" data-copy-field="title">제목 복사</button><button class="btn small" data-act="shelfEdit" data-arg="${esc(b.id)}">${editing?'수정 완료':'수정'}</button><button class="btn small danger" data-act="shelfRemove" data-arg="${esc(b.id)}">삭제</button><label><input type="checkbox" data-shelf-read="${esc(b.id)}" > 읽음</label></div><p class="muted">도서 상세 정보${editing?' · 입력 즉시 저장':''}</p><div class="shelf-fields">${SHELF_COLUMNS.map(([k,label])=>`<div><label class="lbl">${label}</label>${editing?`<input data-shelf-id="${esc(b.id)}" data-shelf-field="${k}" aria-label="${label}" value="${esc(shelfValue(b,k))}">`:`<span>${k==='cover'?'표지 표시 중':esc(shelfValue(b,k)||'—')}</span>`}${k!=='cover'?`<button class="btn small" data-copy-shelf="${esc(b.id)}" data-copy-field="${k}">복사</button>`:''}</div>`).join('')}</div></div></details></article>`;}).join('')+pager+(!list.length?'<p class="muted">목록에 해당하는 책이 없습니다.</p>':'');
+ return items.map(b=>{const editing=state.shelfEdit===b.id;const picked=shelfPickIds().includes(b.id);return `<article class="shelf-card compact-shelf${picked?' picked':''}" data-shelf-card="${esc(b.id)}"><div class="shelf-row-head"><label class="shelf-pick"><input type="checkbox" data-shelf-pick="${esc(b.id)}" aria-label="${esc(b.title)} 선택·인쇄" ${picked?'checked':''}></label><details data-shelf-details="${esc(b.id)}" ${editing?'open':''}><summary class="compact-shelf-title">${coverImage(b)}<span class="compact-level">${esc(shelfValue(b,'arStage')||'미분류')}</span><span data-loan-sum="${esc(b.id)}">${loanSumHtml(b)}</span><span>${esc(b.title)}</span></summary><div class="compact-shelf-body"><div class="home-book">${coverImage(b)}<div><b>${esc(b.title)}</b><small>${esc(b.author||'저자 미입력')}</small><small>${esc(b.publisher||'')}</small><small>${esc(shelfValue(b,'arStage')||'')} ${b.pages?' · '+b.pages+'쪽':''}</small></div></div><div class="loan-block" data-loan-body="${esc(b.id)}">${loanBlockHtml(b)}</div><div class="shelf-actions"><button class="btn small" data-copy-shelf="${esc(b.id)}" data-copy-field="title">제목 복사</button><button class="btn small" data-act="shelfEdit" data-arg="${esc(b.id)}">${editing?'수정 완료':'수정'}</button><button class="btn small danger" data-act="shelfRemove" data-arg="${esc(b.id)}">삭제</button><label><input type="checkbox" data-shelf-read="${esc(b.id)}" > 읽음</label></div><p class="muted">도서 상세 정보${editing?' · 입력 즉시 저장':''}</p><div class="shelf-fields">${SHELF_COLUMNS.map(([k,label])=>`<div><label class="lbl">${label}</label>${editing?`<input data-shelf-id="${esc(b.id)}" data-shelf-field="${k}" aria-label="${label}" value="${esc(shelfValue(b,k))}">`:`<span>${k==='cover'?'표지 표시 중':esc(shelfValue(b,k)||'—')}</span>`}${k!=='cover'?`<button class="btn small" data-copy-shelf="${esc(b.id)}" data-copy-field="${k}">복사</button>`:''}</div>`).join('')}</div></div></details></div></article>`;}).join('')+pager+(!list.length?'<p class="muted">목록에 해당하는 책이 없습니다.</p>':'');
 }
 function shelfWorkbook(){
  const wb=XLSX.utils.book_new();
@@ -2605,6 +2731,7 @@ function viewShelf() {
   return `${libraryNav()}
   <div class="chips">${[['영어책읽기', '영어 책장'], ['한글책읽기', '한글 책장']].map(([k, l]) => `<button type="button" class="chip ${k === cat ? 'on' : ''}" data-act="shelfCat" data-arg="${k}">${l}</button>`).join('')}</div>
   ${loanBar()}
+  ${shelfPickBar()}
   <section class="card">
     <div class="entry-head">
       <h2>${esc(navCfg().shelf.label || '책장')} · ${list.length}권</h2>
@@ -2822,6 +2949,8 @@ camera:()=>{syncDraft();startScan(state.page==='shelf'?'shelf':state.page==='boo
   menuGo: id => menuGo(id),
   sort: v => { state.sortBy = v; render(); },
   printList: () => window.print(),
+  shelfPrint: () => { shelfPrint(); },
+  shelfPickExcel: () => { shelfPickExcel(); },
   goDay: v => { state.homeDay = v; render(); },
   toggleHomeFold: v => { state.homeFolded = state.homeFolded || {}; state.homeFolded[v] = !state.homeFolded[v]; render(); },
   homeShift: v => { state.homeAnchor = shiftAnchor('month', state.homeAnchor || todayStr(), Number(v)); render(); },

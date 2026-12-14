@@ -532,6 +532,38 @@ body.rlscan-open{overflow:hidden}
   .cov{width:40px;height:56px;flex-basis:40px}
 }
 
+/* ---------- 책장 선택 · 인쇄 · 엑셀 ---------- */
+.pick-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 12px 4px;padding:8px 10px;border:1px solid var(--line-strong);border-radius:14px;background:var(--card)}
+.pick-all{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:var(--sub);cursor:pointer;margin-right:auto}
+.pick-all input{width:18px;height:18px}
+.pick-count{font-size:12px;font-weight:800;color:var(--accent)}
+.pick-btn{font-size:12.5px;font-weight:800;padding:7px 11px;min-height:38px}
+.pick-note{margin:0 12px 8px}
+.shelf-row-head{display:flex;align-items:center;gap:2px}
+.shelf-row-head>details{flex:1;min-width:0}
+.shelf-pick{flex:none;display:grid;place-items:center;width:30px;height:44px;cursor:pointer}
+.shelf-pick input{width:20px;height:20px;margin:0}
+.compact-shelf.picked{background:var(--accent-soft)}
+#printArea{display:none}
+body.printing #printArea{display:block;background:#fff;color:#111;padding:10px 12px;font-size:11pt}
+#printArea h1{font-size:15pt;margin:0 0 2px}
+#printArea .sub{margin:0 0 8px;color:#555;font-size:9.5pt}
+.print-table{width:100%;border-collapse:collapse;table-layout:fixed}
+.print-table th,.print-table td{border:1px solid #999;padding:4px 5px;vertical-align:middle;text-align:left;font-size:10pt;word-break:break-word}
+.print-table th{background:#eee;text-align:center;font-size:9pt;white-space:nowrap;letter-spacing:-.2px}
+.print-table .c{text-align:center}
+.print-table td.c.lv{white-space:nowrap}
+.print-table td.cv img{width:34px;height:48px;object-fit:cover;display:block;margin:0 auto}
+.print-table td.tt b{display:block}
+.print-table td.tt small{display:block;color:#555;font-size:8.5pt}
+.print-table td.ck{font-size:15pt;line-height:1}
+@media print{
+  body.printing>*:not(#printArea){display:none!important}
+  body.printing #printArea{display:block!important;padding:0}
+  .print-table th,.print-table td{font-size:9.5pt}
+  .print-table tr{break-inside:avoid}
+}
+
 /* ---------- 자주 가는 도서관 대출현황 ---------- */
 .loan-card{margin:0 12px 10px}
 .loan-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
