@@ -243,6 +243,7 @@
   var lastCode = '';
   var lastAt = 0;
   var torchOn = false;
+  var facing = 'environment';
   var options = null;
 
   function id(name) { return global.document.getElementById(name); }
@@ -256,18 +257,22 @@
     root.innerHTML = [
       '<div class="rlscan-bar">',
       '<button type="button" class="rlscan-icon" data-a="close" aria-label="닫기">✕</button>',
-      '<b>ISBN 바코드</b>',
-      '<button type="button" class="rlscan-icon rlscan-torch is-off" data-a="torch" aria-label="플래시">🔆<span>플래시</span></button>',
+      '<b>바코드 · QR로 책 넣기</b>',
+      '<button type="button" class="rlscan-icon rlscan-torch is-off" data-a="torch" aria-label="플래시">🔆</button>',
       '</div>',
       '<div class="rlscan-stage">',
       '<div id="rlscan-reader" class="rlscan-reader"></div>',
+      '<div class="rlscan-frame" aria-hidden="true"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i></div>',
       '<p class="rlscan-note" id="rlscan-note" hidden></p>',
       '</div>',
       '<p class="rlscan-hint" id="rlscan-hint">책 뒤의 978·979 바코드를 가로로 맞춰 주세요</p>',
       '<div class="rlscan-actions">',
-      '<label class="rlscan-btn" id="rlscan-capture-btn">📷 다시 촬영<input type="file" id="rlscan-capture" accept="image/*" capture="environment" hidden></label>',
-      '<label class="rlscan-btn">🖼 앨범에서 선택<input type="file" id="rlscan-file" accept="image/*" hidden></label>',
-      '<button type="button" class="rlscan-btn" data-a="manual">⌨ 직접 입력</button>',
+      '<label class="rlscan-pill" id="rlscan-capture-btn">📷 사진으로<input type="file" id="rlscan-capture" accept="image/*" capture="environment" hidden></label>',
+      '<button type="button" class="rlscan-round" data-a="flip" aria-label="카메라 전환">⟳</button>',
+      '</div>',
+      '<div class="rlscan-sub">',
+      '<label class="rlscan-link">🖼 앨범에서<input type="file" id="rlscan-file" accept="image/*" hidden></label>',
+      '<button type="button" class="rlscan-link" data-a="manual">⌨ ISBN 직접 입력</button>',
       '</div>',
       '<div class="rlscan-manual" id="rlscan-manual" hidden>',
       '<input id="rlscan-isbn" inputmode="numeric" autocomplete="off" placeholder="ISBN 10자리 또는 13자리 (978… / 979…)">',
@@ -295,6 +300,7 @@
       var action = button.getAttribute('data-a');
       if (action === 'close') close();
       else if (action === 'torch') toggleTorch();
+      else if (action === 'flip') flipCamera();
       else if (action === 'manual') showManual();
       else if (action === 'manual-cancel') hideManual();
       else if (action === 'manual-ok') submitManual();
@@ -331,7 +337,7 @@
   }
 
   function vibrate() {
-    try { if (global.navigator && typeof global.navigator.vibrate === 'function') global.navigator.vibrate(100); }
+    try { if (global.navigator && typeof global.navigator.vibrate === 'function') global.navigator.vibrate(50); }
     catch (e) { /* 진동을 지원하지 않는 기기 */ }
   }
 
@@ -360,7 +366,7 @@
   function openNativeCapture(message) {
     if (!els || !els.capture) return false;
     if (message) showNote(message);
-    setHint('찍은 사진에서 바코드를 바로 읽습니다 · 📷 다시 촬영으로 또 찍을 수 있어요');
+    setHint('찍은 사진에서 바코드를 바로 읽습니다 · 📷 사진으로 또 찍을 수 있어요');
     try { els.capture.click(); return true; } catch (e) { return false; }
   }
 
@@ -393,9 +399,32 @@
   }
 
   function cameraConstraints(attempt) {
-    if (attempt === 0) return { facingMode: 'environment' };
-    if (attempt === 1) return { facingMode: { ideal: 'environment' } };
-    return { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } };
+    if (attempt === 0) return { facingMode: facing };
+    if (attempt === 1) return { facingMode: { ideal: facing } };
+    return { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 } };
+  }
+
+  // 손가락으로 화면을 누르면 그 자리에서 다시 초점을 잡습니다(지원하는 기기만).
+  function focusAtTap() {
+    if (!track) return;
+    var modes = ['single-shot', 'continuous', 'manual'];
+    for (var i = 0; i < modes.length; i += 1) {
+      try {
+        var caps = (typeof track.getCapabilities === 'function' && track.getCapabilities()) || {};
+        if (!caps.focusMode || caps.focusMode.indexOf(modes[i]) === -1) continue;
+        Promise.resolve(track.applyConstraints({ advanced: [{ focusMode: modes[i] }] })).catch(function () {});
+        return;
+      } catch (e) { /* 이 기기에서는 지원하지 않음 */ }
+    }
+  }
+
+  function flipCamera() {
+    facing = facing === 'environment' ? 'user' : 'environment';
+    torchOn = false;
+    if (els && els.torch) { els.torch.classList.add('is-off'); els.torch.classList.remove('on'); }
+    if (!canUseLiveCamera()) { setHint('이 기기에서는 카메라를 바꿀 수 없어요. 사진으로 찍어 주세요.'); return; }
+    setHint(facing === 'environment' ? '뒤 카메라 · 책 뒤 바코드를 맞춰 주세요' : '앞 카메라 · 바코드를 맞춰 주세요');
+    stopCamera().then(function () { if (!done) startCamera(0); });
   }
 
   function applyFocusAndTorch() {
@@ -413,6 +442,14 @@
       try {
         Promise.resolve(track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] })).catch(function () {});
       } catch (e) { /* 지원하지 않는 기기 */ }
+    }
+    if (video) {
+      try {
+        if (!video.dataset.focusBound) {
+          video.dataset.focusBound = '1';
+          video.addEventListener('click', focusAtTap, { passive: true });
+        }
+      } catch (e) { /* noop */ }
     }
     if (caps.torch && els.torch) els.torch.classList.remove('is-off');
   }
@@ -474,8 +511,8 @@
       fps: 10,
       qrbox: function (viewWidth, viewHeight) {
         return {
-          width: Math.max(140, Math.floor(viewWidth * 0.8)),
-          height: Math.max(60, Math.floor(viewHeight * 0.3))
+          width: Math.max(160, Math.floor(viewWidth * 0.84)),
+          height: Math.max(80, Math.floor(viewHeight * 0.4))
         };
       }
     };
