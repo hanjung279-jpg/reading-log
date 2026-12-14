@@ -8,7 +8,10 @@ v1.4.0에서 화면을 **하단 메뉴 하나로 통합**하고 단순하게 다
 v1.5.0에서 **한글책 979 ISBN 검색**을 고치고, 등록하면 **매일 기록에 자동으로** 들어가게 했습니다
 ('오늘 책 불러오기'·'읽은 목록에서' 버튼은 없앴습니다). 등록 폼은 **영역(문학·사회·과학·수학·역사·예술·생활·기타)** 을 고르고
 **영어 AR 지수 입력은 없앴습니다**. 평점을 누르면 **쪽수 칸으로 이어서** 입력됩니다.
-바코드 화면은 **흰 둥근 모서리 브래킷 · 연속 자동초점 · 인식되면 50ms 진동**입니다.
+바코드 화면은 **흰 둥근 인식 상자 하나 · 연속 자동초점 · 인식되면 50ms 진동**입니다.
+v1.5.1에서 **바코드 화면에서 겹쳐 보이던 두 번째 프레임을 없애고**(html5-qrcode 를 걷어내고
+`getUserMedia` + `ZXing-WASM` 으로 직접 읽습니다), 카메라를 **1920×1080** 으로 열어
+책 뒤 바코드를 **130ms 간격**으로 읽습니다(전에는 640×480 으로 열려 바코드가 1~2px 줄무늬였습니다).
 
 **웹 주소(설치 없이 브라우저에서 바로): https://hanjung279-jpg.github.io/reading-log/**
 
@@ -142,7 +145,7 @@ v1.5.0에서 **한글책 979 ISBN 검색**을 고치고, 등록하면 **매일 �
 # 결과: app/build/outputs/apk/debug/app-debug.apk
 ```
 
-### 방법 D. HTML 한 파일로 만들기 (v1.5.0)
+### 방법 D. HTML 한 파일로 만들기 (v1.5.1)
 앱과 똑같은 화면을 **파일 하나(.html)** 로 묶습니다. CSS·JS 는 물론
 **ZXing-WASM(wasm) 까지 base64 로 안에 들어가** 인터넷이나 같은 폴더의 다른 파일 없이 열립니다.
 ```bash
@@ -242,7 +245,7 @@ reading-log-android/
 - AndroidX (appcompat, core-ktx, activity-ktx, webkit) — Apache-2.0
 - 글꼴은 기기 기본 한글 글꼴을 사용합니다.
 
-빌드 정보: Gradle 8.7 · Android Gradle Plugin 8.5.2 · Kotlin 2.0.0 · JDK 17 · compileSdk/targetSdk 34 · minSdk 24 · **앱 버전 1.5.0 (versionCode 8)**
+빌드 정보: Gradle 8.7 · Android Gradle Plugin 8.5.2 · Kotlin 2.0.0 · JDK 17 · compileSdk/targetSdk 34 · minSdk 24 · **앱 버전 1.5.1 (versionCode 9)**
 
 ---
 
