@@ -3,6 +3,7 @@ package com.readinglog.app
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
+import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -458,6 +459,21 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** 화면을 벗어나기 직전에 대기 중인 자동 백업을 마저 씁니다(강제 종료 대비). */
+    override fun onPause() {
+        try {
+            if (::webView.isInitialized) {
+                webView.evaluateJavascript(
+                    "(function(){try{if(window.woodAutoBackupNow)window.woodAutoBackupNow();}catch(e){}})()",
+                    null
+                )
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "onPause auto backup failed", e)
+        }
+        super.onPause()
+    }
+
     override fun onDestroy() {
         httpExecutor.shutdownNow()
         importExecutor.shutdownNow()
@@ -783,6 +799,28 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        /**
+         * 데이터가 바뀔 때마다 다운로드/WoodLibrary/wood_library_autobackup.json 한 파일에
+         * 조용히 덮어씁니다. 팝업·토스트 없이 같은 파일만 갱신하므로 파일이 쌓이지 않습니다.
+         * 반환값: "OK:경로" 또는 "ERR:사유"
+         */
+        @JavascriptInterface
+        fun writeAutoBackup(content: String): String {
+            val bytes = content.toByteArray(Charsets.UTF_8)
+            if (bytes.isEmpty()) return "ERR:empty"
+            if (bytes.size > MAX_STORE_BYTES) return "ERR:too-large"
+            return try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    writeAutoBackupToDownloads(bytes)
+                } else {
+                    writeAutoBackupLegacy(bytes)
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "writeAutoBackup failed", e)
+                "ERR:" + (e.message ?: "unknown")
+            }
+        }
+
         /** 공유/열기로 받은 백업 본문을 한 번만 돌려줍니다(가져가면 지웁니다). */
         @JavascriptInterface
         fun consumePendingImportJson(): String? {
@@ -843,6 +881,89 @@ class MainActivity : AppCompatActivity() {
         return "OK:" + file.absolutePath
     }
 
+    /**
+     * 다운로드/WoodLibrary/wood_library_autobackup.json 을 덮어씁니다(Android 10+).
+     * 같은 이름이 있으면 그 항목을 그대로 열어 내용만 바꿔 파일이 하나만 남습니다.
+     */
+    @RequiresApi(Build.VERSION_CODES.Q)
+    private fun writeAutoBackupToDownloads(bytes: ByteArray): String {
+        val relativePath = Environment.DIRECTORY_DOWNLOADS + "/" + AUTO_BACKUP_FOLDER
+        val resolver = contentResolver
+        val uri: Uri
+        val existingId = try {
+            resolver.query(
+                MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                arrayOf(MediaStore.Downloads._ID),
+                MediaStore.Downloads.DISPLAY_NAME + "=? AND " + MediaStore.Downloads.RELATIVE_PATH + "=?",
+                arrayOf(AUTO_BACKUP_NAME, relativePath + "/"),
+                null
+            )?.use { c -> if (c.moveToFirst()) c.getLong(0) else null }
+        } catch (e: Exception) {
+            Log.w(TAG, "auto backup query failed", e)
+            null
+        }
+        if (existingId != null) {
+            uri = ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, existingId)
+        } else {
+            val values = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, AUTO_BACKUP_NAME)
+                put(MediaStore.Downloads.MIME_TYPE, "application/json")
+                put(MediaStore.Downloads.RELATIVE_PATH, relativePath)
+                put(MediaStore.Downloads.IS_PENDING, 1)
+            }
+            uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                ?: return "ERR:insert"
+        }
+        // "wt" = 기존 내용을 지우고 새로 씀 (같은 파일 하나만 유지)
+        resolver.openOutputStream(uri, "wt")?.use { out ->
+            out.write(bytes)
+            out.flush()
+        } ?: return "ERR:stream"
+        resolver.update(
+            uri,
+            ContentValues().apply {
+                put(MediaStore.Downloads.IS_PENDING, 0)
+                put(MediaStore.Downloads.DATE_MODIFIED, System.currentTimeMillis() / 1000)
+            },
+            null,
+            null
+        )
+        return "OK:" + relativePath + "/" + AUTO_BACKUP_NAME
+    }
+
+    /**
+     * Android 9 이하: 공용 다운로드 폴더에 직접 씁니다.
+     * 저장 권한이 없으면 앱 전용 다운로드 폴더로 조용히 대체합니다(자동 저장은 계속됨).
+     */
+    private fun writeAutoBackupLegacy(bytes: ByteArray): String {
+        try {
+            val dir = File(
+                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                AUTO_BACKUP_FOLDER
+            )
+            if (!dir.exists()) dir.mkdirs()
+            val file = File(dir, AUTO_BACKUP_NAME)
+            val temp = File(dir, AUTO_BACKUP_NAME + ".tmp")
+            FileOutputStream(temp).use { out ->
+                out.write(bytes)
+                out.flush()
+                out.fd.sync()
+            }
+            if (!temp.renameTo(file)) {
+                file.writeBytes(bytes)
+                temp.delete()
+            }
+            return "OK:" + file.absolutePath
+        } catch (e: Exception) {
+            Log.w(TAG, "public auto backup failed, using app folder", e)
+            val dir = File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), AUTO_BACKUP_FOLDER)
+            if (!dir.exists()) dir.mkdirs()
+            val file = File(dir, AUTO_BACKUP_NAME)
+            file.writeBytes(bytes)
+            return "OK:" + file.absolutePath
+        }
+    }
+
     private fun deliverHttpResult(id: String, code: Int, body: String) {
         val script = "window.__nativeHttpResult(" +
             JSONObject.quote(id) + "," + code + "," + JSONObject.quote(body) + ");"
@@ -858,7 +979,9 @@ class MainActivity : AppCompatActivity() {
         private const val ASSETS_HOST = "appassets.androidplatform.net"
         private const val START_URL = "https://appassets.androidplatform.net/assets/index.html"
         private const val DOWNLOAD_FOLDER = "ReadingLog"
-        private const val VERSION_NAME = "3.1.0"
+        private const val AUTO_BACKUP_FOLDER = "WoodLibrary"
+        private const val AUTO_BACKUP_NAME = "wood_library_autobackup.json"
+        private const val VERSION_NAME = "3.2.0"
         private const val MAX_IMPORT_BYTES = 64L * 1024 * 1024
         private const val MAX_STORE_BYTES = 64 * 1024 * 1024
         private val CREAM_COLOR = 0xFFFBFAF1.toInt()
