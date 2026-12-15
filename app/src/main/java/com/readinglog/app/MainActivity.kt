@@ -7,6 +7,8 @@ import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.print.PrintAttributes
+import android.print.PrintManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -192,6 +194,19 @@ class MainActivity : AppCompatActivity() {
                 val url = request.url
                 if (url.host == ASSETS_HOST) return false
                 return openExternally(url.toString())
+            }
+
+            /**
+             * 인쇄 브리지.
+             *
+             * 책장의 [인쇄]는 웹에서 window.print() 를 부릅니다. 안드로이드 웹뷰에는
+             * 인쇄 기능이 없어 그대로 두면 아무 일도 일어나지 않으므로, 페이지가 다 뜨면
+             * window.print 를 안드로이드 인쇄(PrintManager)로 바꿔 끼웁니다.
+             * 인쇄물은 HTML 의 @media print + #printArea 규칙을 그대로 따라 인쇄/PDF 저장됩니다.
+             */
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                view?.evaluateJavascript(PRINT_OVERRIDE_SCRIPT, null)
             }
         }
 
@@ -563,6 +578,25 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun startPrint() {
+        if (isFinishing || isDestroyed) return
+        try {
+            val printManager = getSystemService(PRINT_SERVICE) as? PrintManager
+            if (printManager == null) {
+                Toast.makeText(this, "이 기기에서 인쇄를 열 수 없습니다.", Toast.LENGTH_SHORT).show()
+                return
+            }
+            val attributes = PrintAttributes.Builder()
+                .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                .build()
+            val adapter = webView.createPrintDocumentAdapter("우드 라이브러리 인쇄", attributes)
+            printManager.print("우드 라이브러리", adapter, attributes)
+        } catch (e: Exception) {
+            Log.e(TAG, "print failed", e)
+            Toast.makeText(this, "인쇄 화면을 열지 못했습니다.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private fun openExternally(url: String): Boolean {
         return try {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
@@ -624,6 +658,16 @@ class MainActivity : AppCompatActivity() {
                 Log.e(TAG, "saveBase64File failed", e)
                 "ERR:" + (e.message ?: "unknown")
             }
+        }
+
+        /**
+         * 화면 인쇄(안드로이드 인쇄 창 → 프린터 또는 PDF 저장).
+         * app.js 의 인쇄·shelfPrint 가 window.print() 를 부르면 PRINT_OVERRIDE_SCRIPT 가
+         * 이 함수로 넘겨 줍니다.
+         */
+        @JavascriptInterface
+        fun printPage() {
+            runOnUiThread { startPrint() }
         }
 
         /** 외부 링크(도서 검색 등)를 기본 브라우저로 엽니다. */
@@ -813,7 +857,7 @@ class MainActivity : AppCompatActivity() {
         private const val ASSETS_HOST = "appassets.androidplatform.net"
         private const val START_URL = "https://appassets.androidplatform.net/assets/index.html"
         private const val DOWNLOAD_FOLDER = "ReadingLog"
-        private const val VERSION_NAME = "1.3.1"
+        private const val VERSION_NAME = "3.1.0"
         private const val MAX_IMPORT_BYTES = 64L * 1024 * 1024
         private const val MAX_STORE_BYTES = 64 * 1024 * 1024
         private val CREAM_COLOR = 0xFFFBFAF1.toInt()
@@ -821,6 +865,12 @@ class MainActivity : AppCompatActivity() {
         // 앱 내부 화면 이동/모달 닫기를 먼저 시도하고, 처리되지 않았으면 false를 반환합니다.
         private const val BACK_SCRIPT =
             "(function(){try{return (window.__androidBack && window.__androidBack()) ? 'true' : 'false';}catch(e){return 'false';}})()"
+
+        // window.print() 를 안드로이드 인쇄 창으로 넘깁니다(페이지가 뜰 때마다 한 번만 설치).
+        private const val PRINT_OVERRIDE_SCRIPT =
+            "(function(){try{if(window.__androidPrintHooked)return;window.__androidPrintHooked=true;" +
+                "window.print=function(){try{if(window.AndroidBridge&&AndroidBridge.printPage){AndroidBridge.printPage();}}catch(e){}};" +
+                "}catch(e){}})()"
 
         // 공유/열기로 받은 백업을 자바스크립트가 가져가게 합니다(있으면).
         private const val IMPORT_CHECK_SCRIPT =
