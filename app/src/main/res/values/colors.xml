@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="cream">#FFFBFaf1</color>
+    <color name="cream">#FFF8F5EE</color>
     <color name="card">#FFFFFFFF</color>
-    <color name="green">#FF5B9A3D</color>
+    <color name="green">#FFB8860B</color>
     <color name="green_light">#FFE7F0E0</color>
-    <color name="text_main">#FF2F3A2C</color>
+    <color name="text_main">#FF1A233A</color>
     <color name="text_muted">#FF8A9585</color>
     <color name="yellow">#FFFFE58A</color>
     <color name="pink">#FFFCE7F3</color>

@@ -8,11 +8,11 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.readinglog.app"
+        applicationId = "com.hanjung.oldcar"
         minSdk = 24
         targetSdk = 34
-        versionCode = 13
-        versionName = "1.6.2"
+        versionCode = 1
+        versionName = "1.0.0"
 
         vectorDrawables {
             useSupportLibrary = true

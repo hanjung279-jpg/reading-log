@@ -1,259 +1,2727 @@
-<!doctype html>
-<html lang="ko">
+<!DOCTYPE html>
+<html lang="ko" data-wide>
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f7f8fa">
-<title>독서 기록장</title>
-<link rel="stylesheet" href="css/app.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>국산 자동차 올드카 도감</title>
+
+  <!-- SheetJS (xlsx.full.min.js) CDN for multi-sheet Excel export -->
+  <script src="xlsx.full.min.js"></script>
+
+  <style id="tailwind-compiled">
+*,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb;}
+html{line-height:1.5;-webkit-text-size-adjust:100%;}
+body{margin:0;line-height:inherit;}
+button,input,select,textarea{font-family:inherit;font-size:100%;color:inherit;margin:0;padding:0;}
+button{background-color:transparent;background-image:none;cursor:pointer;}
+img,svg{display:block;max-width:100%;}
+@keyframes ping{75%,100%{transform:scale(2);opacity:0;}}
+.-translate-y-1\/2{transform:translateY(-50%);}
+.absolute{position:absolute;}
+.accent-navy-800{accent-color:#1A233A;}
+.animate-ping{animation:ping 1s cubic-bezier(0,0,0.2,1) infinite;}
+.aspect-\[16\/10\]{aspect-ratio:16/10;}
+.aspect-video{aspect-ratio:16/9;}
+.backdrop-blur-sm{backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);}
+.bg-amber-100{background-color:#fef3c7;}
+.bg-amber-200{background-color:#fde68a;}
+.bg-amber-400{background-color:#fbbf24;}
+.bg-amber-50{background-color:#fffbeb;}
+.bg-amber-50\/90{background-color:rgba(255,251,235,0.9);}
+.bg-amber-600\/95{background-color:rgba(217,119,6,0.95);}
+.bg-amber-950\/90{background-color:rgba(69,26,3,0.9);}
+.bg-bronze-500{background-color:#B8860B;}
+.bg-bronze-500\/20{background-color:rgba(184,134,11,0.2);}
+.bg-emerald-400{background-color:#34d399;}
+.bg-emerald-50{background-color:#ecfdf5;}
+.bg-emerald-700{background-color:#047857;}
+.bg-emerald-700\/95{background-color:rgba(4,120,87,0.95);}
+.bg-emerald-950\/80{background-color:rgba(2,44,34,0.8);}
+.bg-gradient-to-b{background-image:linear-gradient(to bottom,var(--tw-gradient-from),var(--tw-gradient-to, transparent));}
+.bg-gradient-to-r{background-image:linear-gradient(to right,var(--tw-gradient-from),var(--tw-gradient-to, transparent));}
+.bg-gray-400{background-color:#9ca3af;}
+.bg-ivory-100{background-color:#F8F5EE;}
+.bg-ivory-100\/60{background-color:rgba(248,245,238,0.6);}
+.bg-ivory-200{background-color:#EFECE3;}
+.bg-ivory-50{background-color:#FDFBF7;}
+.bg-navy-700{background-color:#24304F;}
+.bg-navy-800{background-color:#1A233A;}
+.bg-navy-800\/90{background-color:rgba(26,35,58,0.9);}
+.bg-navy-900{background-color:#111827;}
+.bg-navy-900\/60{background-color:rgba(17,24,39,0.6);}
+.bg-navy-900\/70{background-color:rgba(17,24,39,0.7);}
+.bg-navy-900\/75{background-color:rgba(17,24,39,0.75);}
+.bg-navy-900\/80{background-color:rgba(17,24,39,0.8);}
+.bg-red-400{background-color:#f87171;}
+.bg-red-600{background-color:#dc2626;}
+.bg-red-700{background-color:#b91c1c;}
+.bg-red-950\/90{background-color:rgba(69,10,10,0.9);}
+.bg-rose-50{background-color:#fff1f2;}
+.bg-white{background-color:#ffffff;}
+.bg-white\/90{background-color:rgba(255,255,255,0.9);}
+.bg-white\/95{background-color:rgba(255,255,255,0.95);}
+.block{display:block;}
+.border{border-width:1px;border-style:solid;}
+.border-2{border-width:2px;border-style:solid;}
+.border-amber-200{border-color:#fde68a;}
+.border-amber-300{border-color:#fcd34d;}
+.border-amber-500\/50{border-color:rgba(245,158,11,0.5);}
+.border-b{border-bottom-width:1px;border-bottom-style:solid;}
+.border-b-2{border-bottom-width:2px;border-bottom-style:solid;}
+.border-b-4{border-bottom-width:4px;border-bottom-style:solid;}
+.border-bronze-400{border-color:#D4AF37;}
+.border-bronze-400\/40{border-color:rgba(212,175,55,0.4);}
+.border-bronze-500{border-color:#B8860B;}
+.border-dashed{border-style:dashed;}
+.border-emerald-500\/40{border-color:rgba(16,185,129,0.4);}
+.border-emerald-600\/50{border-color:rgba(5,150,105,0.5);}
+.border-ivory-200{border-color:#EFECE3;}
+.border-ivory-300{border-color:#E2DDD0;}
+.border-l-4{border-left-width:4px;border-left-style:solid;}
+.border-navy-600{border-color:#32426B;}
+.border-navy-700{border-color:#24304F;}
+.border-navy-800{border-color:#1A233A;}
+.border-red-200{border-color:#fecaca;}
+.border-red-500\/60{border-color:rgba(239,68,68,0.6);}
+.border-t{border-top-width:1px;border-top-style:solid;}
+.border-x{border-left-width:1px;border-right-width:1px;border-left-style:solid;border-right-style:solid;}
+.bottom-1{bottom:0.25rem;}
+.bottom-2{bottom:0.5rem;}
+.bottom-2\.5{bottom:0.625rem;}
+.bottom-5{bottom:1.25rem;}
+.cursor-pointer{cursor:pointer;}
+.duration-300{transition-duration:300ms;}
+.duration-500{transition-duration:500ms;}
+.fixed{position:fixed;}
+.flex{display:flex;}
+.flex-1{flex:1 1 0%;}
+.flex-col{flex-direction:column;}
+.flex-wrap{flex-wrap:wrap;}
+.focus\:border-bronze-500:focus{border-color:#B8860B;}
+.focus\:outline-none:focus{None}
+.font-bold{font-weight:700;}
+.font-medium{font-weight:500;}
+.font-semibold{font-weight:600;}
+.font-serif{font-family:'Hahmlet',Georgia,serif;}
+.from-bronze-500{--tw-gradient-from:#B8860B;}
+.from-ivory-200{--tw-gradient-from:#EFECE3;}
+.from-navy-800{--tw-gradient-from:#1A233A;}
+.gap-1{gap:0.25rem;}
+.gap-1\.5{gap:0.375rem;}
+.gap-2{gap:0.5rem;}
+.gap-2\.5{gap:0.625rem;}
+.gap-3{gap:0.75rem;}
+.gap-3\.5{gap:0.875rem;}
+.gap-4{gap:1rem;}
+.gap-6{gap:1.5rem;}
+.grid{display:grid;}
+.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr));}
+.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}
+.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr));}
+.group:hover .group-hover\:text-bronze-600{color:#9A6F08;}
+.h-1\.5{height:0.375rem;}
+.h-11{height:2.75rem;}
+.h-16{height:4rem;}
+.h-2{height:0.5rem;}
+.h-3\.5{height:0.875rem;}
+.h-36{height:9rem;}
+.h-4{height:1rem;}
+.h-5{height:1.25rem;}
+.h-6{height:1.5rem;}
+.h-7{height:1.75rem;}
+.h-full{height:100%;}
+.hidden{display:none;}
+.hover\:bg-amber-50:hover{background-color:#fffbeb;}
+.hover\:bg-bronze-600:hover{background-color:#9A6F08;}
+.hover\:bg-emerald-800:hover{background-color:#065f46;}
+.hover\:bg-ivory-100:hover{background-color:#F8F5EE;}
+.hover\:bg-ivory-200:hover{background-color:#EFECE3;}
+.hover\:bg-ivory-300:hover{background-color:#E2DDD0;}
+.hover\:bg-ivory-50:hover{background-color:#FDFBF7;}
+.hover\:bg-navy-600:hover{background-color:#32426B;}
+.hover\:bg-navy-700:hover{background-color:#24304F;}
+.hover\:bg-navy-900:hover{background-color:#111827;}
+.hover\:bg-red-50:hover{background-color:#fef2f2;}
+.hover\:bg-red-700:hover{background-color:#b91c1c;}
+.hover\:border-bronze-500:hover{border-color:#B8860B;}
+.hover\:from-navy-700:hover{--tw-gradient-from:#24304F;}
+.hover\:scale-110:hover{transform:scale(1.1);}
+.hover\:to-navy-600:hover{--tw-gradient-to:#32426B;}
+.inline-block{display:inline-block;}
+.inline-flex{display:inline-flex;}
+.inset-0{inset:0px;}
+.items-center{align-items:center;}
+.items-start{align-items:flex-start;}
+.justify-between{justify-content:space-between;}
+.justify-center{justify-content:center;}
+.justify-end{justify-content:flex-end;}
+.leading-relaxed{line-height:1.625;}
+.leading-snug{line-height:1.375;}
+.left-1\.5{left:0.375rem;}
+.left-2{left:0.5rem;}
+.left-2\.5{left:0.625rem;}
+.left-3{left:0.75rem;}
+@media (min-width: 1024px){.lg\:col-span-2{grid-column:span 2 / span 2;}}
+@media (min-width: 1024px){.lg\:col-span-3{grid-column:span 3 / span 3;}}
+@media (min-width: 1024px){.lg\:col-span-4{grid-column:span 4 / span 4;}}
+@media (min-width: 1024px){.lg\:flex-row{flex-direction:row;}}
+@media (min-width: 1024px){.lg\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr));}}
+@media (min-width: 1024px){.lg\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media (min-width: 1024px){.lg\:hidden{display:none;}}
+@media (min-width: 1024px){.lg\:inline-flex{display:inline-flex;}}
+@media (min-width: 1024px){.lg\:items-center{align-items:center;}}
+@media (min-width: 1024px){.lg\:justify-between{justify-content:space-between;}}
+@media (min-width: 1024px){.lg\:px-8{padding-left:2rem;padding-right:2rem;}}
+.line-clamp-1{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;}
+.line-clamp-3{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;}
+.max-h-\[82vh\]{max-height:82vh;}
+.max-w-3xl{max-width:48rem;}
+.max-w-4xl{max-width:56rem;}
+.max-w-7xl{max-width:80rem;}
+.max-w-lg{max-width:32rem;}
+.max-w-md{max-width:28rem;}
+.max-w-sm{max-width:24rem;}
+.mb-0\.5{margin-bottom:0.125rem;}
+.mb-1{margin-bottom:0.25rem;}
+.mb-1\.5{margin-bottom:0.375rem;}
+.mb-2{margin-bottom:0.5rem;}
+.mb-3{margin-bottom:0.75rem;}
+.mb-4{margin-bottom:1rem;}
+.mb-5{margin-bottom:1.25rem;}
+@media (min-width: 768px){.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}}
+.min-h-screen{min-height:100vh;}
+.ml-1{margin-left:0.25rem;}
+.ml-3{margin-left:0.75rem;}
+.mr-1{margin-right:0.25rem;}
+.mt-0\.5{margin-top:0.125rem;}
+.mt-3{margin-top:0.75rem;}
+.mx-auto{margin-left:auto;margin-right:auto;}
+.my-4{margin-top:1rem;margin-bottom:1rem;}
+.my-6{margin-top:1.5rem;margin-bottom:1.5rem;}
+.object-cover{object-fit:cover;}
+.overflow-hidden{overflow:hidden;}
+.overflow-x-auto{overflow-x:auto;}
+.overflow-y-auto{overflow-y:auto;}
+.p-0\.5{padding:0.125rem;}
+.p-1{padding:0.25rem;}
+.p-1\.5{padding:0.375rem;}
+.p-2{padding:0.5rem;}
+.p-2\.5{padding:0.625rem;}
+.p-3{padding:0.75rem;}
+.p-4{padding:1rem;}
+.p-5{padding:1.25rem;}
+.p-6{padding:1.5rem;}
+.pb-1{padding-bottom:0.25rem;}
+.peer:checked ~ .peer-checked\:bg-amber-600{background-color:#d97706;}
+.peer:checked ~ .peer-checked\:bg-bronze-500{background-color:#B8860B;}
+.peer:checked ~ .peer-checked\:bg-emerald-700{background-color:#047857;}
+.peer:checked ~ .peer-checked\:bg-navy-800{background-color:#1A233A;}
+.peer:checked ~ .peer-checked\:border-bronze-500{border-color:#B8860B;}
+.peer:checked ~ .peer-checked\:border-navy-800{border-color:#1A233A;}
+.peer:checked ~ .peer-checked\:text-white{color:#ffffff;}
+.pl-9{padding-left:2.25rem;}
+.placeholder-gray-400::placeholder{color:#9ca3af;}
+.pointer-events-auto{pointer-events:auto;}
+.pointer-events-none{pointer-events:none;}
+.pr-3{padding-right:0.75rem;}
+.pt-2{padding-top:0.5rem;}
+.pt-3{padding-top:0.75rem;}
+.px-1{padding-left:0.25rem;padding-right:0.25rem;}
+.px-1\.5{padding-left:0.375rem;padding-right:0.375rem;}
+.px-2{padding-left:0.5rem;padding-right:0.5rem;}
+.px-2\.5{padding-left:0.625rem;padding-right:0.625rem;}
+.px-3{padding-left:0.75rem;padding-right:0.75rem;}
+.px-3\.5{padding-left:0.875rem;padding-right:0.875rem;}
+.px-4{padding-left:1rem;padding-right:1rem;}
+.px-5{padding-left:1.25rem;padding-right:1.25rem;}
+.px-6{padding-left:1.5rem;padding-right:1.5rem;}
+.py-0\.2{padding-top:0.05rem;padding-bottom:0.05rem;}
+.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem;}
+.py-1{padding-top:0.25rem;padding-bottom:0.25rem;}
+.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem;}
+.py-16{padding-top:4rem;padding-bottom:4rem;}
+.py-2{padding-top:0.5rem;padding-bottom:0.5rem;}
+.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem;}
+.py-3{padding-top:0.75rem;padding-bottom:0.75rem;}
+.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem;}
+.py-4{padding-top:1rem;padding-bottom:1rem;}
+.py-5{padding-top:1.25rem;padding-bottom:1.25rem;}
+.py-6{padding-top:1.5rem;padding-bottom:1.5rem;}
+.relative{position:relative;}
+.right-1\.5{right:0.375rem;}
+.right-2{right:0.5rem;}
+.right-2\.5{right:0.625rem;}
+.right-5{right:1.25rem;}
+.rounded{border-radius:0.25rem;}
+.rounded-2xl{border-radius:1rem;}
+.rounded-full{border-radius:9999px;}
+.rounded-lg{border-radius:0.5rem;}
+.rounded-md{border-radius:0.375rem;}
+.rounded-xl{border-radius:0.75rem;}
+.selection\:bg-bronze-500::selection{background-color:#B8860B;}
+.selection\:text-white::selection{color:#ffffff;}
+.shadow{box-shadow:0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);}
+.shadow-2xl{box-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);}
+.shadow-inner{box-shadow:inset 0 2px 4px 0 rgb(0 0 0 / 0.05);}
+.shadow-lg{box-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);}
+.shadow-md{box-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);}
+.shadow-sm{box-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);}
+.shadow-xl{box-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);}
+.shrink-0{flex-shrink:0;}
+@media (min-width: 640px){.sm\:col-span-2{grid-column:span 2 / span 2;}}
+@media (min-width: 640px){.sm\:flex-row{flex-direction:row;}}
+@media (min-width: 640px){.sm\:gap-2{gap:0.5rem;}}
+@media (min-width: 640px){.sm\:gap-4{gap:1rem;}}
+@media (min-width: 640px){.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media (min-width: 640px){.sm\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media (min-width: 640px){.sm\:items-center{align-items:center;}}
+@media (min-width: 640px){.sm\:p-5{padding:1.25rem;}}
+@media (min-width: 640px){.sm\:p-6{padding:1.5rem;}}
+@media (min-width: 640px){.sm\:px-4{padding-left:1rem;padding-right:1rem;}}
+@media (min-width: 640px){.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem;}}
+@media (min-width: 640px){.sm\:text-2xl{font-size:1.5rem;line-height:2rem;}}
+@media (min-width: 640px){.sm\:text-base{font-size:1rem;line-height:1.5rem;}}
+@media (min-width: 640px){.sm\:text-lg{font-size:1.125rem;line-height:1.75rem;}}
+@media (min-width: 640px){.sm\:text-sm{font-size:0.875rem;line-height:1.25rem;}}
+@media (min-width: 640px){.sm\:text-xl{font-size:1.25rem;line-height:1.75rem;}}
+.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){margin-top:0.375rem;}
+.space-y-2 > :not([hidden]) ~ :not([hidden]){margin-top:0.5rem;}
+.space-y-3 > :not([hidden]) ~ :not([hidden]){margin-top:0.75rem;}
+.space-y-3\.5 > :not([hidden]) ~ :not([hidden]){margin-top:0.875rem;}
+.space-y-4 > :not([hidden]) ~ :not([hidden]){margin-top:1rem;}
+.space-y-5 > :not([hidden]) ~ :not([hidden]){margin-top:1.25rem;}
+.sticky{position:sticky;}
+.text-2xl{font-size:1.5rem;line-height:2rem;}
+.text-\[10px\]{font-size:10px;line-height:14px;}
+.text-\[11px\]{font-size:11px;line-height:15px;}
+.text-amber-200{color:#fde68a;}
+.text-amber-300{color:#fcd34d;}
+.text-amber-700{color:#b45309;}
+.text-amber-900{color:#78350f;}
+.text-amber-950{color:#451a03;}
+.text-base{font-size:1rem;line-height:1.5rem;}
+.text-bronze-400{color:#D4AF37;}
+.text-bronze-500{color:#B8860B;}
+.text-bronze-600{color:#9A6F08;}
+.text-center{text-align:center;}
+.text-emerald-300{color:#6ee7b7;}
+.text-emerald-400{color:#34d399;}
+.text-emerald-700{color:#047857;}
+.text-gray-300{color:#d1d5db;}
+.text-gray-400{color:#9ca3af;}
+.text-gray-500{color:#6b7280;}
+.text-gray-600{color:#4b5563;}
+.text-ivory-100{color:#F8F5EE;}
+.text-ivory-200{color:#EFECE3;}
+.text-ivory-300{color:#E2DDD0;}
+.text-ivory-300\/70{color:rgba(226,221,208,0.7);}
+.text-left{text-align:left;}
+.text-lg{font-size:1.125rem;line-height:1.75rem;}
+.text-navy-700{color:#24304F;}
+.text-navy-800{color:#1A233A;}
+.text-red-200{color:#fecaca;}
+.text-red-600{color:#dc2626;}
+.text-red-800{color:#991b1b;}
+.text-rose-700{color:#be123c;}
+.text-sm{font-size:0.875rem;line-height:1.25rem;}
+.text-white{color:#ffffff;}
+.text-xs{font-size:0.75rem;line-height:1rem;}
+.to-amber-300{--tw-gradient-to:#fcd34d;}
+.to-ivory-300{--tw-gradient-to:#E2DDD0;}
+.to-navy-700{--tw-gradient-to:#24304F;}
+.top-0{top:0px;}
+.top-1\.5{top:0.375rem;}
+.top-1\/2{top:50%;}
+.top-2\.5{top:0.625rem;}
+.tracking-tight{letter-spacing:-0.025em;}
+.tracking-tighter{letter-spacing:-0.05em;}
+.tracking-wider{letter-spacing:0.05em;}
+.tracking-widest{letter-spacing:0.1em;}
+.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-timing-function:cubic-bezier(0.4,0,0.2,1);transition-duration:150ms;}
+.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4,0,0.2,1);transition-duration:150ms;}
+.uppercase{text-transform:uppercase;}
+.w-1\.5{width:0.375rem;}
+.w-1\/3{width:33.333333%;}
+.w-11{width:2.75rem;}
+.w-16{width:4rem;}
+.w-2{width:0.5rem;}
+.w-3\.5{width:0.875rem;}
+.w-4{width:1rem;}
+.w-5{width:1.25rem;}
+.w-6{width:1.5rem;}
+.w-7{width:1.75rem;}
+.w-full{width:100%;}
+.whitespace-nowrap{white-space:nowrap;}
+.z-10{z-index:10;}
+.z-30{z-index:30;}
+.z-50{z-index:50;}
+</style>
+<style>
+    body {
+      background-color: #F8F5EE;
+      color: #1A233A;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif; padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    }
+
+    /* Hide scrollbar for horizontal filter strip while keeping scroll behavior */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @keyframes slideUpFade {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-enter { animation: slideUpFade 0.25s ease-out forwards; }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .animate-spin-fast { animation: spin 0.8s linear infinite; }
+
+    /* =====================================================================
+       Print / PDF Layout Rules (@media print)
+       ===================================================================== */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 10mm;
+      }
+
+      body {
+        background-color: #FFFFFF !important;
+        color: #111827 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      /* Hide interactive chrome and modals during print */
+      #app-container,
+      #car-modal,
+      #compare-modal,
+      #print-choice-modal,
+      #settings-modal,
+      #confirm-modal,
+      #toast-container {
+        display: none !important;
+      }
+
+      /* Show dedicated print container */
+      #print-area {
+        display: block !important;
+        width: 100% !important;
+      }
+
+      /* Layout 1: Binder Card Grid (4 vehicles per A4 page, 2x2) */
+      .print-grid-4 {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8mm !important;
+      }
+
+      .print-card-item {
+        border: 1.5px solid #1A233A !important;
+        border-radius: 8px !important;
+        padding: 10px !important;
+        background-color: #FDFBF7 !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        height: 126mm !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+      }
+
+      .print-card-item:nth-child(4n) {
+        page-break-after: always !important;
+        break-after: page !important;
+      }
+
+      /* Layout 2: Compact Engineering Specification Table */
+      .print-table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        font-size: 8.5pt !important;
+      }
+      .print-table th,
+      .print-table td {
+        border: 1px solid #9CA3AF !important;
+        padding: 5px 6px !important;
+        text-align: left !important;
+      }
+      .print-table th {
+        background-color: #1A233A !important;
+        color: #FFFFFF !important;
+        font-weight: 600 !important;
+      }
+      .print-table tr {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+    }
+  </style>
 </head>
-<body>
-<header>
-  <button type="button" class="hdr-brand" data-act="go" data-arg="settings" aria-label="마이 · 설정 열기">
-    <span class="hdr-mark" aria-hidden="true">📖</span>
-    <span class="hdr-text"><b id="brand"></b><small>독서 기록장</small></span>
-  </button>
-</header>
+<body class="min-h-screen flex flex-col selection:bg-bronze-500 selection:text-white">
 
-<main id="app"></main>
+  <!-- Main Application Shell -->
+  <div id="app-container" class="flex-1 flex flex-col">
 
-<nav class="bottom" id="bottomNav" aria-label="주요 메뉴"></nav>
+    <!-- Top Heritage Header, Collection Progress Dashboard & Live Save Indicator -->
+    <header class="bg-navy-800 text-ivory-100 shadow-lg border-b-4 border-bronze-500 sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5">
 
-<div id="picker" class="modal">
-  <div class="sheet">
-    <h2 id="pickTitle"></h2>
-    <div id="pickList" style="max-height:60vh;overflow:auto"></div>
-    <div class="row" style="margin-top:12px">
-      <button class="btn" data-act="pickCancel">취소</button>
-      <button class="btn primary" data-act="pickOk">적용</button>
+          <!-- Brand Title & Real-Time Save Status -->
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-xl bg-bronze-500/20 border border-bronze-400 flex items-center justify-center text-bronze-400 shadow-inner shrink-0">
+                <!-- Classic Steering Wheel Emblem SVG -->
+                <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <circle cx="12" cy="12" r="9" />
+                  <circle cx="12" cy="12" r="2.5" />
+                  <path d="M12 3v6.5M3.5 14l6-1.5M20.5 14l-6-1.5" />
+                </svg>
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-[10px] font-semibold tracking-widest uppercase text-bronze-400">K-Heritage Motor Archive</span>
+                  <span id="save-status-badge" class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold rounded-full bg-emerald-950/80 text-emerald-300 border border-emerald-600/50">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                    <span id="save-status-text">자동 저장됨</span>
+                  </span>
+                </div>
+                <h1 class="text-lg sm:text-2xl font-serif font-bold tracking-tight text-white">국산 자동차 올드카 도감</h1>
+              </div>
+            </div>
+
+            <!-- Mobile Add Vehicle Button -->
+            <button type="button" onclick="openCarModal()" class="lg:hidden px-3 py-2 bg-bronze-500 hover:bg-bronze-600 text-white font-semibold text-xs rounded-xl shadow flex items-center gap-1 transition shrink-0">
+              <span>+ 등록</span>
+              <span id="mobile-draft-dot" class="hidden w-2 h-2 rounded-full bg-amber-200 animate-ping"></span>
+            </button>
+          </div>
+
+          <!-- Collection Achievement Progress Bar -->
+          <div class="bg-navy-900/75 border border-navy-600 rounded-xl px-4 py-2 flex-1 max-w-lg">
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="text-ivory-200 font-medium flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+                도감 수집 달성률 (목격/수집 완료 기준)
+              </span>
+              <div class="font-bold text-bronze-400">
+                <span id="stat-collected">0</span> / <span id="stat-total">0</span>대
+                <span class="ml-1 px-1.5 py-0.5 bg-bronze-500/20 text-bronze-400 rounded-full text-[11px]" id="stat-percent">0%</span>
+              </div>
+            </div>
+            <div class="w-full h-2 bg-navy-700 rounded-full overflow-hidden p-0.5">
+              <div id="stat-progress-bar" class="h-full bg-gradient-to-r from-bronze-500 to-amber-300 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Header Action Buttons -->
+          <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <button type="button" onclick="openCarModal()" class="hidden lg:inline-flex px-4 py-2 bg-bronze-500 hover:bg-bronze-600 text-white font-semibold text-sm rounded-xl shadow-md items-center gap-1.5 transition cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+              <span>새 올드카 등록</span>
+              <span id="desktop-draft-pill" class="hidden ml-1 px-1.5 py-0.5 bg-navy-900/60 text-amber-200 text-[10px] rounded">초안 있음</span>
+            </button>
+
+            <button type="button" onclick="openSettingsModal()" title="Gemini AI API 키 설정" class="px-3 py-2 bg-navy-700 hover:bg-navy-600 text-ivory-100 text-xs font-medium rounded-xl border border-navy-600 flex items-center gap-1.5 transition cursor-pointer">
+              <span>⚙️ AI 설정</span>
+              <span id="api-key-status-dot" class="w-2 h-2 rounded-full bg-gray-400"></span>
+            </button>
+
+            <button type="button" onclick="exportBackupJSON()" title="사진 포함 전체 데이터 JSON 백업" class="px-3 py-2 bg-navy-700 hover:bg-navy-600 text-ivory-100 text-xs font-medium rounded-xl border border-navy-600 flex items-center gap-1.5 transition cursor-pointer">
+              <svg class="w-3.5 h-3.5 text-bronze-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+              <span>백업</span>
+            </button>
+
+            <label title="백업된 JSON 파일 복원" class="px-3 py-2 bg-navy-700 hover:bg-navy-600 text-ivory-100 text-xs font-medium rounded-xl border border-navy-600 flex items-center gap-1.5 transition cursor-pointer">
+              <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+              <span>복원</span>
+              <input type="file" id="json-restore-input" accept=".json" class="hidden" onchange="importBackupJSON(event)" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Storage Warning Banner -->
+    <div id="storage-warning-banner" class="hidden bg-red-700 text-white px-4 py-2.5 text-xs font-medium">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+        <span id="storage-warning-text">⚠️ 브라우저 저장 공간이 부족합니다. 상단 [백업] 버튼을 눌러 JSON 파일로 안전하게 보관해 주세요.</span>
+        <button type="button" onclick="exportBackupJSON()" class="px-3 py-1 bg-white text-red-800 font-bold rounded-lg">지금 JSON 백업하기</button>
+      </div>
+    </div>
+
+    <!-- Unsaved Draft Recovery Banner -->
+    <div id="draft-recovery-banner" class="hidden bg-amber-100 border-b border-amber-300 text-amber-950 px-4 py-2.5 text-xs">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-base">📝</span>
+          <span>이전에 작성 중이던 <strong>임시 저장 초안(<span id="draft-banner-name">미제목 차량</span>)</strong>이 안전하게 보관되어 있습니다.</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="resumeSavedDraft()" class="px-3 py-1 bg-navy-800 text-white font-semibold rounded-lg hover:bg-navy-700 transition">이어서 작성하기</button>
+          <button type="button" onclick="discardDraftWithConfirm()" class="px-2.5 py-1 bg-white border border-amber-300 text-amber-900 font-medium rounded-lg hover:bg-amber-50 transition">초안 폐기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filter, Search, Sort & Export Toolbar -->
+    <section class="bg-ivory-50 border-b border-ivory-300 shadow-sm">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-3.5">
+
+        <!-- Maker Tabs -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="maker-tabs"></div>
+
+        <!-- Status, Rarity, Keyword Search & Multi-Field Sort -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5">
+          <div class="lg:col-span-3 flex bg-ivory-200 p-1 rounded-xl border border-ivory-300">
+            <button type="button" onclick="setStatusFilter('ALL')" data-status="ALL" class="status-filter-btn flex-1 py-1.5 text-xs font-semibold rounded-lg transition bg-navy-800 text-white shadow-sm">전체</button>
+            <button type="button" onclick="setStatusFilter('COLLECTED')" data-status="COLLECTED" class="status-filter-btn flex-1 py-1.5 text-xs font-semibold rounded-lg transition text-navy-700 hover:bg-ivory-100">수집완료</button>
+            <button type="button" onclick="setStatusFilter('TARGET')" data-status="TARGET" class="status-filter-btn flex-1 py-1.5 text-xs font-semibold rounded-lg transition text-navy-700 hover:bg-ivory-100">도감목표</button>
+          </div>
+
+          <div class="lg:col-span-2">
+            <select id="rarity-filter" onchange="applyFiltersAndRender()" class="w-full h-full px-3 py-2 bg-white border border-ivory-300 rounded-xl text-xs sm:text-sm font-medium text-navy-800 focus:outline-none focus:border-bronze-500">
+              <option value="0">희귀도: 전체 등급</option>
+              <option value="5">★★★★★ (5점 - 전설급)</option>
+              <option value="4">★★★★☆ 이상 (4점+)</option>
+              <option value="3">★★★☆☆ 이상 (3점+)</option>
+              <option value="2">★★☆☆☆ 이상 (2점+)</option>
+            </select>
+          </div>
+
+          <div class="lg:col-span-4 relative">
+            <input type="text" id="search-input" oninput="applyFiltersAndRender()" placeholder="차량명, 코드명, 개발 계보(주지아로 등), 노트 검색..." class="w-full pl-9 pr-3 py-2 bg-white border border-ivory-300 rounded-xl text-xs sm:text-sm text-navy-800 placeholder-gray-400 focus:outline-none focus:border-bronze-500" />
+            <svg class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          </div>
+
+          <div class="lg:col-span-3">
+            <select id="sort-select" onchange="applyFiltersAndRender()" class="w-full h-full px-3 py-2 bg-white border border-ivory-300 rounded-xl text-xs sm:text-sm font-medium text-navy-800 focus:outline-none focus:border-bronze-500">
+              <option value="year_asc">정렬: 연식순 (오래된순)</option>
+              <option value="year_desc">정렬: 연식순 (최신순)</option>
+              <option value="market_desc">정렬: 현재 시세순 (높은순)</option>
+              <option value="market_asc">정렬: 현재 시세순 (낮은순)</option>
+              <option value="orig_desc">정렬: 출고가순 (높은순)</option>
+              <option value="orig_asc">정렬: 출고가순 (낮은순)</option>
+              <option value="rarity_desc">정렬: 희귀도순 (높은순)</option>
+              <option value="rarity_asc">정렬: 희귀도순 (낮은순)</option>
+              <option value="mpg_desc">정렬: 연비순 (높은순)</option>
+              <option value="mpg_asc">정렬: 연비순 (낮은순)</option>
+              <option value="maker_asc">정렬: 제조사순 (가나다)</option>
+              <option value="name_asc">정렬: 차량명순 (가나다)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Batch Selection & Export / Comparison Controls -->
+        <div class="pt-2 border-t border-ivory-200 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-1.5 text-xs">
+            <span class="font-semibold text-navy-800 mr-1">선택 (<span id="selected-count" class="text-bronze-600">0</span>대):</span>
+            <button type="button" onclick="selectAllCars()" class="px-2.5 py-1.5 bg-white hover:bg-ivory-200 text-navy-800 border border-ivory-300 rounded-lg font-medium transition">전체 선택</button>
+            <button type="button" onclick="selectFilteredCars()" class="px-2.5 py-1.5 bg-white hover:bg-ivory-200 text-navy-800 border border-ivory-300 rounded-lg font-medium transition">필터 결과만 선택</button>
+            <button type="button" onclick="deselectAllCars()" class="px-2.5 py-1.5 bg-white hover:bg-ivory-200 text-gray-600 border border-ivory-300 rounded-lg font-medium transition">선택 해제</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="openCompareModal()" id="compare-trigger-btn" class="px-3 py-1.5 bg-navy-800 hover:bg-navy-700 text-ivory-100 text-xs font-semibold rounded-lg shadow-sm flex items-center gap-1.5 transition">
+              <span>⚖️ 1:1 스펙 비교</span>
+              <span id="compare-badge" class="px-1.5 py-0.2 bg-bronze-500 text-white rounded-full text-[11px]">0/2</span>
+            </button>
+
+            <button type="button" onclick="openPrintChoiceModal()" class="px-3 py-1.5 bg-white hover:bg-ivory-200 text-navy-800 border border-navy-800 text-xs font-semibold rounded-lg shadow-sm flex items-center gap-1.5 transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+              <span>인쇄 / PDF 저장</span>
+            </button>
+
+            <button type="button" onclick="exportToExcel()" class="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-lg shadow-sm flex items-center gap-1.5 transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              <span>엑셀(.xlsx) 저장</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Vehicle Catalog Grid -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div class="mb-5 px-4 py-2.5 bg-amber-50/90 border border-amber-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-900">
+        <div class="flex items-center gap-2">
+          <span class="text-base">ℹ️</span>
+          <span>기본 탑재된 대표 국산 올드카 4종의 <strong>현재 시세 및 공인 연비는 대략적인 추정치</strong>입니다. 모든 입력 내용은 한 글자마다 실시간 자동 저장됩니다.</span>
+        </div>
+        <span class="text-amber-700 font-medium shrink-0" id="filtered-count-label">총 0대 표시 중</span>
+      </div>
+
+      <div id="car-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+
+      <div id="empty-state" class="hidden py-16 text-center bg-white rounded-2xl border border-ivory-300 shadow-sm">
+        <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-ivory-200 flex items-center justify-center text-navy-700 text-2xl">🚘</div>
+        <h3 class="text-lg font-bold text-navy-800 mb-1">조건에 일치하는 올드카가 없습니다</h3>
+        <p class="text-sm text-gray-500 mb-4">검색어나 필터 조건을 변경하거나 새로운 클래식카를 등록해 보세요.</p>
+        <button type="button" onclick="resetFilters()" class="px-4 py-2 bg-navy-800 text-white text-sm font-medium rounded-xl hover:bg-navy-700 transition">필터 초기화</button>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-navy-900 text-ivory-300 py-5 border-t border-navy-700 text-xs">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2">
+        <p class="font-serif text-ivory-100">국산 자동차 올드카 도감 (Korean Classic Car Archive)</p>
+        <p class="text-ivory-300/70">IndexedDB + localStorage 이중 무손실 저장 · 한 글자 단위 실시간 초안 보호 활성화됨</p>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Dedicated Print / PDF Container -->
+  <div id="print-area" class="hidden"></div>
+
+  <!-- Modal 1: Add / Edit Vehicle Form (12 Fields + AI Vision & Google Lens) -->
+  <div id="car-modal" class="fixed inset-0 z-50 hidden bg-navy-900/75 backdrop-blur-sm overflow-y-auto p-3 sm:p-6">
+    <div class="max-w-3xl mx-auto bg-ivory-50 rounded-2xl shadow-2xl border border-ivory-300 overflow-hidden my-4">
+      <div class="bg-navy-800 text-white px-6 py-4 flex items-center justify-between border-b-2 border-bronze-500">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] uppercase tracking-wider text-bronze-400 font-semibold">Engineering & Spotting Record</span>
+            <span id="modal-draft-indicator" class="px-2 py-0.5 bg-navy-700 text-emerald-300 border border-emerald-500/40 rounded-full text-[10px] font-semibold">● 실시간 초안 자동 저장 중</span>
+          </div>
+          <h2 id="modal-title" class="text-lg sm:text-xl font-serif font-bold mt-0.5">새 국산 올드카 등록</h2>
+        </div>
+        <button type="button" onclick="closeCarModalKeepDraft()" title="창 닫기 (작성 중인 초안은 유지됩니다)" class="p-2 rounded-lg text-ivory-200 hover:bg-navy-700 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="car-form" onsubmit="handleSaveCar(event)" class="p-5 sm:p-6 space-y-5 max-h-[82vh] overflow-y-auto">
+        <input type="hidden" id="car-id" />
+
+        <!-- 1. Photos (Max 3) + AI Analysis + Google Lens -->
+        <div class="bg-white p-4 rounded-xl border border-ivory-300 space-y-3">
+          <div class="flex items-center justify-between">
+            <label class="text-sm font-bold text-navy-800">1. 차량 사진 (최대 3장 / 정면·측면·실내 등)</label>
+            <span class="text-[11px] text-gray-500">자동 1000px 리사이징 & JPEG 0.8 압축</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3" id="photo-preview-grid"></div>
+
+          <div>
+            <label class="block w-full py-2.5 px-4 bg-ivory-100 hover:bg-ivory-200 border border-dashed border-navy-600 rounded-xl text-center text-xs sm:text-sm font-semibold text-navy-800 cursor-pointer transition">
+              📷 기기에서 사진 선택 또는 카메라 촬영 (최대 3장)
+              <input type="file" id="car-photos-input" accept="image/*" multiple class="hidden" onchange="handlePhotoUpload(event)" />
+            </label>
+          </div>
+
+          <div class="pt-2 border-t border-ivory-200 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button type="button" id="ai-analyze-btn" onclick="analyzePhotoWithGemini()" class="py-2.5 px-3.5 bg-gradient-to-r from-navy-800 to-navy-700 hover:from-navy-700 hover:to-navy-600 text-white text-xs font-bold rounded-xl shadow flex items-center justify-center gap-2 transition cursor-pointer">
+              <span id="ai-btn-icon">✨</span>
+              <span id="ai-btn-text">AI 사진 분석 및 제원 자동 입력</span>
+            </button>
+
+            <button type="button" onclick="searchWithGoogleLens()" class="py-2.5 px-3.5 bg-white hover:bg-amber-50 text-navy-800 border border-bronze-500 text-xs font-bold rounded-xl shadow-sm flex items-center justify-center gap-1.5 transition cursor-pointer">
+              <span>🔍 Google 렌즈(AI 시각 검색)로 바로 찾기</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. Collection Status & 3. Maker -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-navy-800 mb-1.5">2. 수집 상태 *</label>
+            <div class="grid grid-cols-2 gap-2 bg-ivory-200 p-1 rounded-xl border border-ivory-300">
+              <label class="cursor-pointer">
+                <input type="radio" name="status" value="COLLECTED" class="peer hidden" checked />
+                <div class="py-2 text-center text-xs font-bold rounded-lg peer-checked:bg-emerald-700 peer-checked:text-white text-navy-700 transition">✅ 목격/수집 완료</div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="status" value="TARGET" class="peer hidden" />
+                <div class="py-2 text-center text-xs font-bold rounded-lg peer-checked:bg-amber-600 peer-checked:text-white text-navy-700 transition">🎯 도감 목표(미수집)</div>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label for="car-maker" class="block text-xs font-bold text-navy-800 mb-1.5">3. 제조사 *</label>
+            <select id="car-maker" required class="w-full px-3.5 py-2.5 bg-white border border-ivory-300 rounded-xl text-sm font-medium text-navy-800 focus:outline-none focus:border-bronze-500">
+              <option value="현대">현대 (Hyundai)</option>
+              <option value="기아">기아 (Kia)</option>
+              <option value="대우">대우 (Daewoo)</option>
+              <option value="쌍용">쌍용 (SsangYong)</option>
+              <option value="르노삼성">르노삼성 (Renault Samsung)</option>
+              <option value="신진">신진 (Shinjin)</option>
+              <option value="아시아">아시아 (Asia Motors)</option>
+              <option value="어울림">어울림 (Oullim / 스피라)</option>
+              <option value="기타">기타 (새나라/시발/하동환 등)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 4. Vehicle Name & Code Name + 5. Model Year -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="sm:col-span-2">
+            <label for="car-name" class="block text-xs font-bold text-navy-800 mb-1.5">4. 차량명 및 프로젝트 코드명 *</label>
+            <input type="text" id="car-name" required placeholder="예: 현대 각그랜저 2.4 (L1), 현대 포니 1200" class="w-full px-3.5 py-2.5 bg-white border border-ivory-300 rounded-xl text-sm text-navy-800 focus:outline-none focus:border-bronze-500" />
+          </div>
+          <div>
+            <label for="car-year" class="block text-xs font-bold text-navy-800 mb-1.5">5. 연식 (출시 연도) *</label>
+            <input type="number" id="car-year" required min="1950" max="2030" placeholder="예: 1986" class="w-full px-3.5 py-2.5 bg-white border border-ivory-300 rounded-xl text-sm text-navy-800 focus:outline-none focus:border-bronze-500" />
+          </div>
+        </div>
+
+        <!-- 6. Dual Price + 8. Fuel Economy -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label for="car-orig-price" class="block text-xs font-bold text-navy-800 mb-1.5">6-1. 당시 신차 출고가 (만 원) *</label>
+            <input type="number" id="car-orig-price" required min="0" step="1" placeholder="예: 1690" class="w-full px-3.5 py-2.5 bg-white border border-ivory-300 rounded-xl text-sm text-navy-800 focus:outline-none focus:border-bronze-500" />
+          </div>
+          <div>
+            <label for="car-market-price" class="block text-xs font-bold text-navy-800 mb-1.5">6-2. 현재 중고/컬렉터 시세 (만 원) *</label>
+            <input type="number" id="car-market-price" required min="0" step="1" placeholder="예: 1850" class="w-full px-3.5 py-2.5 bg-white border border-ivory-300 rounded-xl text-sm text-navy-800 focus:outline-none focus:border-bronze-500" />
+          </div>
+          <div>
+            <label for="car-mpg" class="block text-xs font-bold text-navy-800 mb-1.5">8. 공인 연비 (km/L) *</label>
+            <input type="number" id="car-mpg" required min="0" max="100" step="0.1" placeholder="예: 10.2" class="w-full px-3.5 py-2.5 bg-white border border-ivory-300 rounded-xl text-sm text-navy-800 focus:outline-none focus:border-bronze-500" />
+          </div>
+        </div>
+
+        <!-- 7. Rarity Rating (1-5 Stars) -->
+        <div>
+          <label class="block text-xs font-bold text-navy-800 mb-1.5">7. 희귀도 등급 (1~5단계, 5점이 가장 희귀함) *</label>
+          <div class="flex items-center gap-2 bg-white px-4 py-2 rounded-xl border border-ivory-300" id="rarity-star-selector">
+            <button type="button" onclick="setFormRarity(1)" class="star-btn text-2xl transition hover:scale-110" data-val="1">★</button>
+            <button type="button" onclick="setFormRarity(2)" class="star-btn text-2xl transition hover:scale-110" data-val="2">★</button>
+            <button type="button" onclick="setFormRarity(3)" class="star-btn text-2xl transition hover:scale-110" data-val="3">★</button>
+            <button type="button" onclick="setFormRarity(4)" class="star-btn text-2xl transition hover:scale-110" data-val="4">★</button>
+            <button type="button" onclick="setFormRarity(5)" class="star-btn text-2xl transition hover:scale-110" data-val="5">★</button>
+            <span id="rarity-desc-text" class="ml-3 text-xs font-semibold text-bronze-600">3점 - 개체수 감소 중</span>
+            <input type="hidden" id="car-rarity" value="3" />
+          </div>
+        </div>
+
+        <!-- 9. Powertrain: Fuel & Drivetrain -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-navy-800 mb-1.5">9-1. 연료 방식 *</label>
+            <div class="grid grid-cols-3 gap-2">
+              <label class="cursor-pointer">
+                <input type="radio" name="fuel" value="가솔린" class="peer hidden" checked />
+                <div class="py-2 text-center text-xs font-semibold bg-white border border-ivory-300 rounded-xl peer-checked:bg-navy-800 peer-checked:text-white peer-checked:border-navy-800 transition">가솔린</div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="fuel" value="디젤" class="peer hidden" />
+                <div class="py-2 text-center text-xs font-semibold bg-white border border-ivory-300 rounded-xl peer-checked:bg-navy-800 peer-checked:text-white peer-checked:border-navy-800 transition">디젤</div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="fuel" value="LPG" class="peer hidden" />
+                <div class="py-2 text-center text-xs font-semibold bg-white border border-ivory-300 rounded-xl peer-checked:bg-navy-800 peer-checked:text-white peer-checked:border-navy-800 transition">LPG</div>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-navy-800 mb-1.5">9-2. 구동 방식 *</label>
+            <div class="grid grid-cols-3 gap-2">
+              <label class="cursor-pointer">
+                <input type="radio" name="drivetrain" value="FR 후륜" class="peer hidden" checked />
+                <div class="py-2 text-center text-xs font-semibold bg-white border border-ivory-300 rounded-xl peer-checked:bg-bronze-500 peer-checked:text-white peer-checked:border-bronze-500 transition">FR 후륜</div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="drivetrain" value="FF 전륜" class="peer hidden" />
+                <div class="py-2 text-center text-xs font-semibold bg-white border border-ivory-300 rounded-xl peer-checked:bg-bronze-500 peer-checked:text-white peer-checked:border-bronze-500 transition">FF 전륜</div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="drivetrain" value="4WD 사륜" class="peer hidden" />
+                <div class="py-2 text-center text-xs font-semibold bg-white border border-ivory-300 rounded-xl peer-checked:bg-bronze-500 peer-checked:text-white peer-checked:border-bronze-500 transition">4WD 사륜</div>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 10. Transmission & Engineering Lineage Tag -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="car-transmission" class="block text-xs font-bold text-navy-800 mb-1.5">10-1. 변속기 사양 *</label>
+            <select id="car-transmission" class="w-full px-3.5 py-2.5 bg-white border border-ivory-300 rounded-xl text-sm font-medium text-navy-800 focus:outline-none focus:border-bronze-500">
+              <option value="수동 4단">수동 4단 (4MT)</option>
+              <option value="수동 5단">수동 5단 (5MT)</option>
+              <option value="자동 3단">자동 3단 (3AT)</option>
+              <option value="자동 4단">자동 4단 (4AT)</option>
+              <option value="기타 변속기">기타 변속기</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="car-lineage" class="block text-xs font-bold text-navy-800 mb-1.5">10-2. 개발 계보 / 플랫폼 태그 (선택 또는 직접 입력) *</label>
+            <input type="text" id="car-lineage" list="lineage-presets" required placeholder="선택하거나 직접 입력하세요" class="w-full px-3.5 py-2.5 bg-white border border-ivory-300 rounded-xl text-sm text-navy-800 focus:outline-none focus:border-bronze-500" />
+            <datalist id="lineage-presets">
+              <option value="이탈디자인 주지아로">
+              <option value="미쓰비시 베이스">
+              <option value="오펠/GM 베이스">
+              <option value="마쓰다/포드 공동개발">
+              <option value="스즈키 경차 베이스">
+              <option value="독자 플랫폼 (국산 고유)">
+              <option value="메르세데스-벤츠 기술제휴">
+              <option value="로터스 섀시 베이스">
+            </datalist>
+          </div>
+        </div>
+
+        <!-- 11. Spotting Date & Location -->
+        <div>
+          <label for="car-spotting" class="block text-xs font-bold text-navy-800 mb-1.5">11. 목격 일자 및 장소 (카 스포팅 기록)</label>
+          <input type="text" id="car-spotting" placeholder="예: 2026-12-15, 수원 화성행궁 인근 공영주차장" class="w-full px-3.5 py-2.5 bg-white border border-ivory-300 rounded-xl text-sm text-navy-800 focus:outline-none focus:border-bronze-500" />
+        </div>
+
+        <!-- 12. Developer Notes -->
+        <div>
+          <label for="car-notes" class="block text-xs font-bold text-navy-800 mb-1.5">12. 개발자 노트 (엔진 형식, 설계 특징, 비하인드 스토리)</label>
+          <textarea id="car-notes" rows="3" placeholder="예: 미쓰비시 4G32 새턴 엔진 탑재. 국내 최초 고유 모델로 조르제토 주지아로가 디자인한 패스트백 스타일..." class="w-full px-3.5 py-2.5 bg-white border border-ivory-300 rounded-xl text-sm text-navy-800 focus:outline-none focus:border-bronze-500"></textarea>
+        </div>
+
+        <!-- Form Footer Actions -->
+        <div class="pt-3 border-t border-ivory-300 flex flex-wrap items-center justify-between gap-2">
+          <button type="button" onclick="discardDraftWithConfirm()" class="px-3.5 py-2 bg-white hover:bg-red-50 text-red-600 border border-red-200 font-semibold text-xs rounded-xl transition">작성 초기화(초안 삭제)</button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeCarModalKeepDraft()" class="px-4 py-2.5 bg-ivory-200 hover:bg-ivory-300 text-navy-800 font-semibold text-xs sm:text-sm rounded-xl transition">임시보관 후 닫기</button>
+            <button type="submit" class="px-6 py-2.5 bg-navy-800 hover:bg-navy-700 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-md transition">도감에 확정 저장</button>
+          </div>
+        </div>
+      </form>
     </div>
   </div>
-</div>
-<div id="editModal" class="modal"><div class="sheet" id="editSheet"></div></div>
-<div id="infoModal" class="modal" style="align-items:flex-start"><div class="sheet" id="infoSheet" style="margin:8px auto;width:100%"></div></div>
-<div id="toast"></div>
-<input type="file" id="restoreFile" accept=".json" hidden>
-<input type="file" id="impFile" accept=".xlsx,.xls,.csv" hidden>
 
-<!-- Third-party license: SheetJS CE 0.20.3
-                                 Apache License
-                           Version 2.0, January 2004
-                        http://www.apache.org/licenses/
+  <!-- Modal 2: 1:1 Spec Comparison Modal -->
+  <div id="compare-modal" class="fixed inset-0 z-50 hidden bg-navy-900/75 backdrop-blur-sm overflow-y-auto p-3 sm:p-6">
+    <div class="max-w-4xl mx-auto bg-ivory-50 rounded-2xl shadow-2xl border border-ivory-300 overflow-hidden my-6">
+      <div class="bg-navy-800 text-white px-6 py-4 flex items-center justify-between border-b-2 border-bronze-500">
+        <div>
+          <span class="text-[11px] uppercase tracking-wider text-bronze-400 font-semibold">Head-to-Head Spec Comparison</span>
+          <h2 class="text-lg sm:text-xl font-serif font-bold">1:1 올드카 엔지니어링 스펙 비교</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="clearCompareList()" class="px-3 py-1.5 bg-navy-700 hover:bg-navy-600 text-xs rounded-lg text-ivory-200 transition">비교 초기화</button>
+          <button type="button" onclick="closeCompareModal()" class="p-2 rounded-lg text-ivory-200 hover:bg-navy-700 transition">✕</button>
+        </div>
+      </div>
+      <div id="compare-content" class="p-5 sm:p-6"></div>
+    </div>
+  </div>
 
-   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+  <!-- Modal 3: Print / PDF Layout Choice Modal -->
+  <div id="print-choice-modal" class="fixed inset-0 z-50 hidden bg-navy-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="max-w-lg w-full bg-ivory-50 rounded-2xl shadow-2xl border border-ivory-300 overflow-hidden">
+      <div class="bg-navy-800 text-white px-6 py-4 flex items-center justify-between border-b-2 border-bronze-500">
+        <h3 class="text-lg font-serif font-bold">인쇄 / PDF 저장 레이아웃 선택</h3>
+        <button type="button" onclick="closePrintChoiceModal()" class="p-1.5 rounded-lg text-ivory-200 hover:bg-navy-700">✕</button>
+      </div>
+      <div class="p-6 space-y-4">
+        <p class="text-sm text-navy-800">
+          선택된 <strong id="print-target-count" class="text-bronze-600">0</strong>대의 차량을 어떤 인쇄 양식으로 출력하시겠습니까?
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <button type="button" onclick="executePrint('CARD')" class="p-4 bg-white hover:bg-amber-50 border-2 border-ivory-300 hover:border-bronze-500 rounded-xl text-left transition group">
+            <div class="text-2xl mb-2">🗂️</div>
+            <div class="font-bold text-navy-800 group-hover:text-bronze-600 mb-1">1. 도감 카드형 (4대/쪽)</div>
+            <p class="text-xs text-gray-600 leading-relaxed">A4 한 페이지에 4대씩 사진, 별점, 핵심 스펙 배지, 개발자 노트가 바인더 소장용 카드로 배치됩니다.</p>
+          </button>
+          <button type="button" onclick="executePrint('TABLE')" class="p-4 bg-white hover:bg-amber-50 border-2 border-ivory-300 hover:border-bronze-500 rounded-xl text-left transition group">
+            <div class="text-2xl mb-2">📊</div>
+            <div class="font-bold text-navy-800 group-hover:text-bronze-600 mb-1">2. 제원 일람표형 (표 중심)</div>
+            <p class="text-xs text-gray-600 leading-relaxed">수십 대의 차량 제원(연식, 출고가, 시세, 연비, 파워트레인, 계보)을 한눈에 비교하는 압축 표 형식입니다.</p>
+          </button>
+        </div>
+        <div class="pt-2 flex justify-end">
+          <button type="button" onclick="closePrintChoiceModal()" class="px-4 py-2 bg-ivory-200 hover:bg-ivory-300 text-navy-800 text-xs font-semibold rounded-lg">닫기</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
-   1. Definitions.
+  <!-- Modal 4: AI Settings (Gemini API Key) -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden bg-navy-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="max-w-md w-full bg-ivory-50 rounded-2xl shadow-2xl border border-ivory-300 overflow-hidden">
+      <div class="bg-navy-800 text-white px-6 py-4 flex items-center justify-between border-b-2 border-bronze-500">
+        <h3 class="text-lg font-serif font-bold">⚙️ AI 사진 식별 설정 (Gemini API)</h3>
+        <button type="button" onclick="closeSettingsModal()" class="p-1.5 rounded-lg text-ivory-200 hover:bg-navy-700">✕</button>
+      </div>
+      <div class="p-6 space-y-4">
+        <p class="text-xs text-gray-600 leading-relaxed">
+          Google AI Studio에서 발급받은 <strong>Gemini API 키</strong>를 입력하시면, 차량 사진 업로드 시 <strong>차명·코드명·연식·제원·개발자 노트</strong>를 AI(<code>gemini-3.5-flash-lite</code>)가 자동으로 추출해 폼에 입력합니다. (키는 브라우저 <code>localStorage</code>에만 저장됩니다.)
+        </p>
+        <div>
+          <label for="gemini-api-key-input" class="block text-xs font-bold text-navy-800 mb-1.5">Google Gemini API Key</label>
+          <input type="password" id="gemini-api-key-input" placeholder="AIzaSy..." class="w-full px-3.5 py-2.5 bg-white border border-ivory-300 rounded-xl text-sm text-navy-800 focus:outline-none focus:border-bronze-500" />
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" onclick="clearGeminiApiKey()" class="px-3 py-2 text-xs text-red-600 hover:bg-red-50 rounded-lg font-semibold">키 삭제</button>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeSettingsModal()" class="px-4 py-2 bg-ivory-200 text-navy-800 text-xs font-semibold rounded-xl">닫기</button>
+            <button type="button" onclick="saveGeminiApiKey()" class="px-5 py-2 bg-navy-800 hover:bg-navy-700 text-white text-xs font-semibold rounded-xl">API 키 저장</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
-      "License" shall mean the terms and conditions for use, reproduction,
-      and distribution as defined by Sections 1 through 9 of this document.
+  <!-- Modal 5: Custom Confirmation Dialog -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-navy-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="max-w-sm w-full bg-white rounded-2xl shadow-2xl border border-ivory-300 p-6">
+      <h3 id="confirm-title" class="text-base font-bold text-navy-800 mb-2">확인</h3>
+      <p id="confirm-message" class="text-sm text-gray-600 mb-5 leading-relaxed"></p>
+      <div class="flex justify-end gap-2">
+        <button type="button" id="confirm-cancel-btn" class="px-4 py-2 bg-ivory-200 hover:bg-ivory-300 text-navy-800 text-xs font-semibold rounded-xl">취소</button>
+        <button type="button" id="confirm-ok-btn" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-xl">확인</button>
+      </div>
+    </div>
+  </div>
 
-      "Licensor" shall mean the copyright owner or entity authorized by
-      the copyright owner that is granting the License.
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-      "Legal Entity" shall mean the union of the acting entity and all
-      other entities that control, are controlled by, or are under common
-      control with that entity. For the purposes of this definition,
-      "control" means (i) the power, direct or indirect, to cause the
-      direction or management of such entity, whether by contract or
-      otherwise, or (ii) ownership of fifty percent (50%) or more of the
-      outstanding shares, or (iii) beneficial ownership of such entity.
+  <script>
+    /**
+     * 1. Constants & Application State
+     */
+    const DB_NAME = 'KoreanClassicCarArchiveDB';
+    const DB_VERSION = 2;
+    const STORE_CARS = 'cars';
+    const STORE_DRAFTS = 'drafts';
+    const LS_DRAFT_KEY = 'k_classic_car_active_draft_v2';
+    const LS_API_KEY = 'k_classic_gemini_api_key';
+    const LS_INIT_FLAG = 'k_classic_initialized_v2';
+    const GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
-      "You" (or "Your") shall mean an individual or Legal Entity
-      exercising permissions granted by this License.
+    let db = null;
+    let allCars = [];
+    let filteredCars = [];
+    let selectedIds = new Set();
+    let compareIds = [];
+    let activeMakerFilter = '전체';
+    let activeStatusFilter = 'ALL';
+    let cardSlideIndices = {};
+    let formPhotos = [];
+    let draftSaveTimer = null;
 
-      "Source" form shall mean the preferred form for making modifications,
-      including but not limited to software source code, documentation
-      source, and configuration files.
+    const MAKERS = ['전체', '현대', '기아', '대우', '쌍용', '르노삼성', '신진', '아시아', '어울림', '기타'];
 
-      "Object" form shall mean any form resulting from mechanical
-      transformation or translation of a Source form, including but
-      not limited to compiled object code, generated documentation,
-      and conversions to other media types.
+    const RARITY_LABELS = {
+      1: '1점 - 비교적 흔함',
+      2: '2점 - 간혹 목격됨',
+      3: '3점 - 개체수 감소 중',
+      4: '4점 - 희소 컬렉터카',
+      5: '5점 - 전설급 극희소 모델'
+    };
 
-      "Work" shall mean the work of authorship, whether in Source or
-      Object form, made available under the License, as indicated by a
-      copyright notice that is included in or attached to the work
-      (an example is provided in the Appendix below).
+    /**
+     * Inline SVG placeholder when no photo is attached
+     */
+    function getDefaultClassicCarSVG(maker = '') {
+      const safeMaker = String(maker || '').replace(/[<>&"']/g, '');
+      return `
+        <svg viewBox="0 0 400 220" class="w-full h-full bg-gradient-to-b from-ivory-200 to-ivory-300" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="200" cy="105" r="78" fill="#1A233A" opacity="0.06"/>
+          <circle cx="200" cy="105" r="64" fill="none" stroke="#B8860B" stroke-width="1" stroke-dasharray="4 4" opacity="0.4"/>
+          <ellipse cx="200" cy="166" rx="145" ry="9" fill="#1A233A" opacity="0.18"/>
+          <g transform="translate(45, 58)">
+            <path d="M18,78 L22,56 Q26,48 45,46 L95,20 Q110,14 140,14 L210,14 Q232,14 252,38 L286,46 Q296,49 296,62 L294,78 Q292,84 282,84 L28,84 Q18,84 18,78 Z" fill="#1A233A"/>
+            <path d="M98,22 L140,18 L206,18 L242,42 L88,42 Z" fill="#F8F5EE" opacity="0.92"/>
+            <rect x="164" y="18" width="6" height="25" fill="#1A233A"/>
+            <line x1="22" y1="62" x2="292" y2="62" stroke="#D4AF37" stroke-width="2.5"/>
+            <rect x="10" y="72" width="18" height="9" rx="3" fill="#B8860B"/>
+            <rect x="286" y="72" width="18" height="9" rx="3" fill="#B8860B"/>
+            <rect x="288" y="50" width="7" height="10" rx="2" fill="#FDE68A"/>
+            <rect x="18" y="50" width="6" height="10" rx="2" fill="#EF4444"/>
+            <circle cx="238" cy="84" r="23" fill="#111827"/>
+            <circle cx="238" cy="84" r="14" fill="#E5E7EB"/>
+            <circle cx="238" cy="84" r="6" fill="#B8860B"/>
+            <circle cx="72" cy="84" r="23" fill="#111827"/>
+            <circle cx="72" cy="84" r="14" fill="#E5E7EB"/>
+            <circle cx="72" cy="84" r="6" fill="#B8860B"/>
+          </g>
+          <text x="200" y="196" text-anchor="middle" fill="#1A233A" opacity="0.55" font-size="11" font-weight="600" font-family="sans-serif" letter-spacing="1.5">
+            ${safeMaker ? safeMaker + ' · ' : ''}NO PHOTO ARCHIVED
+          </text>
+        </svg>
+      `;
+    }
 
-      "Derivative Works" shall mean any work, whether in Source or Object
-      form, that is based on (or derived from) the Work and for which the
-      editorial revisions, annotations, elaborations, or other modifications
-      represent, as a whole, an original work of authorship. For the purposes
-      of this License, Derivative Works shall not include works that remain
-      separable from, or merely link (or bind by name) to the interfaces of,
-      the Work and Derivative Works thereof.
+    /**
+     * 2. Initial Sample Vehicles (4 Iconic Korean Classics)
+     * Note: Market prices and fuel economy values are approximate estimates for demonstration.
+     */
+    const INITIAL_SAMPLE_CARS = [
+      {
+        id: 'sample-pony-1975',
+        photos: [],
+        status: 'COLLECTED',
+        maker: '현대',
+        name: '현대 포니 1200 (Pony 1)',
+        year: 1975,
+        origPrice: 229,
+        marketPrice: 2500,
+        rarity: 5,
+        mpg: 12.5,
+        fuel: '가솔린',
+        drivetrain: 'FR 후륜',
+        transmission: '수동 4단',
+        lineage: '이탈디자인 주지아로',
+        spotting: '2026-10-12, 현대 모터스튜디오 헤리티지 특별전',
+        notes: '대한민국 최초의 고유 모델 승용차. 이탈디자인 조르제토 주지아로의 패스트백 스타일링에 미쓰비시 1.2L 4G32 새턴 엔진과 후륜구동 섀시를 결합한 기념비적 모델. (시세 및 연비는 대략적인 추정치)'
+      },
+      {
+        id: 'sample-grandeur-1986',
+        photos: [],
+        status: 'COLLECTED',
+        maker: '현대',
+        name: '현대 각그랜저 2.4 (L1)',
+        year: 1986,
+        origPrice: 1690,
+        marketPrice: 1850,
+        rarity: 4,
+        mpg: 9.2,
+        fuel: '가솔린',
+        drivetrain: 'FF 전륜',
+        transmission: '자동 4단',
+        lineage: '미쓰비시 베이스',
+        spotting: '2026-11-28, 서울 성수동 클래식카 개러지 앞',
+        notes: '88 서울올림픽을 앞두고 미쓰비시와 공동 개발한 플래그십 세단. 직선 위주의 볼드한 차체 비율로 인해 "각그랜저"라는 애칭으로 불리며 전자제어 서스펜션(ECS) 등 당대 최고급 사양 탑재. (시세 및 연비는 대략적인 추정치)'
+      },
+      {
+        id: 'sample-tico-1991',
+        photos: [],
+        status: 'COLLECTED',
+        maker: '대우',
+        name: '대우 티코 SX (Tico)',
+        year: 1991,
+        origPrice: 319,
+        marketPrice: 650,
+        rarity: 3,
+        mpg: 18.0,
+        fuel: '가솔린',
+        drivetrain: 'FF 전륜',
+        transmission: '수동 5단',
+        lineage: '스즈키 경차 베이스',
+        spotting: '2026-12-05, 수원 팔달구 구도심 주택가 골목',
+        notes: '대한민국 최초의 경차. 스즈키 알토 3세대를 베이스로 창원공장에서 생산. 약 640kg의 초경량 차체와 796cc 3기통 F8C 엔진 조합으로 경쾌한 도심 주행성과 뛰어난 연비 자랑. (시세 및 연비는 대략적인 추정치)'
+      },
+      {
+        id: 'sample-pride-1987',
+        photos: [],
+        status: 'TARGET',
+        maker: '기아',
+        name: '기아 프라이드 1.3 베타 (WA)',
+        year: 1987,
+        origPrice: 420,
+        marketPrice: 780,
+        rarity: 3,
+        mpg: 15.4,
+        fuel: '가솔린',
+        drivetrain: 'FF 전륜',
+        transmission: '수동 5단',
+        lineage: '마쓰다/포드 공동개발',
+        spotting: '미수집 (캔디 블루 컬러 3도어 해치백 수배 중)',
+        notes: '기아산업, 마쓰다, 포드 3사 합작 글로벌 소형차. 군더더기 없는 2박스 해치백 패키징과 1.3L B3 엔진의 내구성으로 국내외에서 폭발적 인기를 누린 명차. (시세 및 연비는 대략적인 추정치)'
+      }
+    ];
 
-      "Contribution" shall mean any work of authorship, including
-      the original version of the Work and any modifications or additions
-      to that Work or Derivative Works thereof, that is intentionally
-      submitted to Licensor for inclusion in the Work by the copyright owner
-      or by an individual or Legal Entity authorized to submit on behalf of
-      the copyright owner. For the purposes of this definition, "submitted"
-      means any form of electronic, verbal, or written communication sent
-      to the Licensor or its representatives, including but not limited to
-      communication on electronic mailing lists, source code control systems,
-      and issue tracking systems that are managed by, or on behalf of, the
-      Licensor for the purpose of discussing and improving the Work, but
-      excluding communication that is conspicuously marked or otherwise
-      designated in writing by the copyright owner as "Not a Contribution."
+    /**
+     * 3. Save Status Indicator & Storage Warning Helpers
+     */
+    function setSaveStatus(state, customText = '') {
+      const badge = document.getElementById('save-status-badge');
+      const textEl = document.getElementById('save-status-text');
+      if (!badge || !textEl) return;
 
-      "Contributor" shall mean Licensor and any individual or Legal Entity
-      on behalf of whom a Contribution has been received by Licensor and
-      subsequently incorporated within the Work.
+      if (state === 'SAVING') {
+        badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold rounded-full bg-amber-950/90 text-amber-300 border border-amber-500/50';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span><span id="save-status-text">${customText || '저장 중...'}</span>`;
+      } else if (state === 'ERROR') {
+        badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold rounded-full bg-red-950/90 text-red-200 border border-red-500/60';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-red-400"></span><span id="save-status-text">${customText || '⚠️ 저장 주의'}</span>`;
+      } else {
+        const now = new Date();
+        const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+        badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold rounded-full bg-emerald-950/80 text-emerald-300 border border-emerald-600/50';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span id="save-status-text">${customText || `자동 저장됨 (${timeStr})`}</span>`;
+      }
+    }
 
-   2. Grant of Copyright License. Subject to the terms and conditions of
-      this License, each Contributor hereby grants to You a perpetual,
-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      copyright license to reproduce, prepare Derivative Works of,
-      publicly display, publicly perform, sublicense, and distribute the
-      Work and such Derivative Works in Source or Object form.
+    function showStorageWarning(msg) {
+      const banner = document.getElementById('storage-warning-banner');
+      const text = document.getElementById('storage-warning-text');
+      if (banner && text) {
+        text.textContent = msg;
+        banner.classList.remove('hidden');
+      }
+      setSaveStatus('ERROR', '⚠️ 저장 공간 점검 필요');
+    }
 
-   3. Grant of Patent License. Subject to the terms and conditions of
-      this License, each Contributor hereby grants to You a perpetual,
-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      (except as stated in this section) patent license to make, have made,
-      use, offer to sell, sell, import, and otherwise transfer the Work,
-      where such license applies only to those patent claims licensable
-      by such Contributor that are necessarily infringed by their
-      Contribution(s) alone or by combination of their Contribution(s)
-      with the Work to which such Contribution(s) was submitted. If You
-      institute patent litigation against any entity (including a
-      cross-claim or counterclaim in a lawsuit) alleging that the Work
-      or a Contribution incorporated within the Work constitutes direct
-      or contributory patent infringement, then any patent licenses
-      granted to You under this License for that Work shall terminate
-      as of the date such litigation is filed.
+    /**
+     * 4. IndexedDB Initialization & CRUD Operations with Error Handling
+     */
+    function initIndexedDB() {
+      return new Promise((resolve, reject) => {
+        try {
+          if (!window.indexedDB) {
+            reject(new Error('이 브라우저는 IndexedDB를 지원하지 않습니다.'));
+            return;
+          }
+          const request = indexedDB.open(DB_NAME, DB_VERSION);
 
-   4. Redistribution. You may reproduce and distribute copies of the
-      Work or Derivative Works thereof in any medium, with or without
-      modifications, and in Source or Object form, provided that You
-      meet the following conditions:
+          request.onupgradeneeded = (event) => {
+            const database = event.target.result;
+            if (!database.objectStoreNames.contains(STORE_CARS)) {
+              database.createObjectStore(STORE_CARS, { keyPath: 'id' });
+            }
+            if (!database.objectStoreNames.contains(STORE_DRAFTS)) {
+              database.createObjectStore(STORE_DRAFTS, { keyPath: 'key' });
+            }
+          };
 
-      (a) You must give any other recipients of the Work or
-          Derivative Works a copy of this License; and
+          request.onsuccess = (event) => {
+            db = event.target.result;
+            db.onversionchange = () => {
+              db.close();
+              showToast('다른 탭에서 데이터베이스가 업데이트되었습니다. 새로고침해 주세요.', 'error');
+            };
+            resolve(db);
+          };
 
-      (b) You must cause any modified files to carry prominent notices
-          stating that You changed the files; and
+          request.onerror = (event) => {
+            reject(event.target.error || new Error('IndexedDB 열기 실패'));
+          };
 
-      (c) You must retain, in the Source form of any Derivative Works
-          that You distribute, all copyright, patent, trademark, and
-          attribution notices from the Source form of the Work,
-          excluding those notices that do not pertain to any part of
-          the Derivative Works; and
+          request.onblocked = () => {
+            showToast('데이터베이스 연결이 차단되었습니다. 다른 탭을 닫고 다시 시도해 주세요.', 'error');
+          };
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
 
-      (d) If the Work includes a "NOTICE" text file as part of its
-          distribution, then any Derivative Works that You distribute must
-          include a readable copy of the attribution notices contained
-          within such NOTICE file, excluding those notices that do not
-          pertain to any part of the Derivative Works, in at least one
-          of the following places: within a NOTICE text file distributed
-          as part of the Derivative Works; within the Source form or
-          documentation, if provided along with the Derivative Works; or,
-          within a display generated by the Derivative Works, if and
-          wherever such third-party notices normally appear. The contents
-          of the NOTICE file are for informational purposes only and
-          do not modify the License. You may add Your own attribution
-          notices within Derivative Works that You distribute, alongside
-          or as an addendum to the NOTICE text from the Work, provided
-          that such additional attribution notices cannot be construed
-          as modifying the License.
+    function getAllCarsFromDB() {
+      return new Promise((resolve, reject) => {
+        try {
+          if (!db) return resolve([]);
+          const tx = db.transaction(STORE_CARS, 'readonly');
+          const store = tx.objectStore(STORE_CARS);
+          const req = store.getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => reject(req.error);
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
 
-      You may add Your own copyright statement to Your modifications and
-      may provide additional or different license terms and conditions
-      for use, reproduction, or distribution of Your modifications, or
-      for any such Derivative Works as a whole, provided Your use,
-      reproduction, and distribution of the Work otherwise complies with
-      the conditions stated in this License.
+    function saveCarToDB(carObj) {
+      return new Promise((resolve, reject) => {
+        try {
+          setSaveStatus('SAVING');
+          const tx = db.transaction(STORE_CARS, 'readwrite');
+          const store = tx.objectStore(STORE_CARS);
+          const req = store.put(carObj);
+          req.onsuccess = () => {
+            setSaveStatus('SAVED');
+            resolve();
+          };
+          req.onerror = () => {
+            setSaveStatus('ERROR');
+            reject(req.error);
+          };
+        } catch (err) {
+          setSaveStatus('ERROR');
+          reject(err);
+        }
+      });
+    }
 
-   5. Submission of Contributions. Unless You explicitly state otherwise,
-      any Contribution intentionally submitted for inclusion in the Work
-      by You to the Licensor shall be under the terms and conditions of
-      this License, without any additional terms or conditions.
-      Notwithstanding the above, nothing herein shall supersede or modify
-      the terms of any separate license agreement you may have executed
-      with Licensor regarding such Contributions.
+    function deleteCarFromDB(id) {
+      return new Promise((resolve, reject) => {
+        try {
+          setSaveStatus('SAVING');
+          const tx = db.transaction(STORE_CARS, 'readwrite');
+          const store = tx.objectStore(STORE_CARS);
+          const req = store.delete(id);
+          req.onsuccess = () => {
+            setSaveStatus('SAVED');
+            resolve();
+          };
+          req.onerror = () => {
+            setSaveStatus('ERROR');
+            reject(req.error);
+          };
+        } catch (err) {
+          setSaveStatus('ERROR');
+          reject(err);
+        }
+      });
+    }
 
-   6. Trademarks. This License does not grant permission to use the trade
-      names, trademarks, service marks, or product names of the Licensor,
-      except as required for reasonable and customary use in describing the
-      origin of the Work and reproducing the content of the NOTICE file.
+    function clearAndBulkInsertDB(carsArray) {
+      return new Promise((resolve, reject) => {
+        try {
+          setSaveStatus('SAVING');
+          const tx = db.transaction(STORE_CARS, 'readwrite');
+          const store = tx.objectStore(STORE_CARS);
+          const clearReq = store.clear();
+          clearReq.onsuccess = () => {
+            carsArray.forEach(car => store.put(car));
+          };
+          tx.oncomplete = () => {
+            setSaveStatus('SAVED');
+            resolve();
+          };
+          tx.onerror = () => {
+            setSaveStatus('ERROR');
+            reject(tx.error);
+          };
+        } catch (err) {
+          setSaveStatus('ERROR');
+          reject(err);
+        }
+      });
+    }
 
-   7. Disclaimer of Warranty. Unless required by applicable law or
-      agreed to in writing, Licensor provides the Work (and each
-      Contributor provides its Contributions) on an "AS IS" BASIS,
-      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
-      implied, including, without limitation, any warranties or conditions
-      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
-      PARTICULAR PURPOSE. You are solely responsible for determining the
-      appropriateness of using or redistributing the Work and assume any
-      risks associated with Your exercise of permissions under this License.
+    /**
+     * 5. 150ms Debounced Real-Time Draft Auto-Save (localStorage + IndexedDB)
+     */
+    function collectCurrentFormSnapshot() {
+      const statusEl = document.querySelector('input[name="status"]:checked');
+      const fuelEl = document.querySelector('input[name="fuel"]:checked');
+      const driveEl = document.querySelector('input[name="drivetrain"]:checked');
 
-   8. Limitation of Liability. In no event and under no legal theory,
-      whether in tort (including negligence), contract, or otherwise,
-      unless required by applicable law (such as deliberate and grossly
-      negligent acts) or agreed to in writing, shall any Contributor be
-      liable to You for damages, including any direct, indirect, special,
-      incidental, or consequential damages of any character arising as a
-      result of this License or out of the use or inability to use the
-      Work (including but not limited to damages for loss of goodwill,
-      work stoppage, computer failure or malfunction, or any and all
-      other commercial damages or losses), even if such Contributor
-      has been advised of the possibility of such damages.
+      return {
+        key: 'active_draft',
+        updatedAt: Date.now(),
+        id: document.getElementById('car-id').value || '',
+        photos: [...formPhotos],
+        status: statusEl ? statusEl.value : 'COLLECTED',
+        maker: document.getElementById('car-maker').value || '현대',
+        name: document.getElementById('car-name').value || '',
+        year: document.getElementById('car-year').value || '',
+        origPrice: document.getElementById('car-orig-price').value || '',
+        marketPrice: document.getElementById('car-market-price').value || '',
+        rarity: parseInt(document.getElementById('car-rarity').value, 10) || 3,
+        mpg: document.getElementById('car-mpg').value || '',
+        fuel: fuelEl ? fuelEl.value : '가솔린',
+        drivetrain: driveEl ? driveEl.value : 'FR 후륜',
+        transmission: document.getElementById('car-transmission').value || '수동 4단',
+        lineage: document.getElementById('car-lineage').value || '',
+        spotting: document.getElementById('car-spotting').value || '',
+        notes: document.getElementById('car-notes').value || ''
+      };
+    }
 
-   9. Accepting Warranty or Additional Liability. While redistributing
-      the Work or Derivative Works thereof, You may choose to offer,
-      and charge a fee for, acceptance of support, warranty, indemnity,
-      or other liability obligations and/or rights consistent with this
-      License. However, in accepting such obligations, You may act only
-      on Your own behalf and on Your sole responsibility, not on behalf
-      of any other Contributor, and only if You agree to indemnify,
-      defend, and hold each Contributor harmless for any liability
-      incurred by, or claims asserted against, such Contributor by reason
-      of your accepting any such warranty or additional liability.
+    function scheduleAutoSaveDraft() {
+      setSaveStatus('SAVING', '초안 저장 중...');
+      const indicator = document.getElementById('modal-draft-indicator');
+      if (indicator) indicator.textContent = '⏳ 초안 자동 저장 중...';
 
-   END OF TERMS AND CONDITIONS
+      if (draftSaveTimer) clearTimeout(draftSaveTimer);
+      draftSaveTimer = setTimeout(() => {
+        persistDraftNow();
+      }, 150);
+    }
 
-   APPENDIX: How to apply the Apache License to your work.
+    async function persistDraftNow() {
+      const snapshot = collectCurrentFormSnapshot();
 
-      To apply the Apache License to your work, attach the following
-      boilerplate notice, with the fields enclosed by brackets "{}"
-      replaced with your own identifying information. (Don't include
-      the brackets!)  The text should be enclosed in the appropriate
-      comment syntax for the file format. We also recommend that a
-      file or class name and description of purpose be included on the
-      same "printed page" as the copyright notice for easier
-      identification within third-party archives.
+      try {
+        if (db) {
+          const tx = db.transaction(STORE_DRAFTS, 'readwrite');
+          tx.objectStore(STORE_DRAFTS).put(snapshot);
+        }
+      } catch (idbErr) {
+        console.warn('IndexedDB 초안 저장 경고:', idbErr);
+      }
 
-   Copyright (C) 2012-present   SheetJS LLC
+      try {
+        localStorage.setItem(LS_DRAFT_KEY, JSON.stringify(snapshot));
+        setSaveStatus('SAVED');
+        const indicator = document.getElementById('modal-draft-indicator');
+        if (indicator) indicator.textContent = '● 실시간 초안 자동 저장됨';
+        updateDraftBadges(snapshot);
+      } catch (lsErr) {
+        if (lsErr && (lsErr.name === 'QuotaExceededError' || lsErr.code === 22)) {
+          try {
+            const slimSnapshot = { ...snapshot, photos: [] };
+            localStorage.setItem(LS_DRAFT_KEY, JSON.stringify(slimSnapshot));
+            setSaveStatus('SAVED', 'IndexedDB에 사진 초안 저장됨');
+          } catch (innerErr) {
+            showStorageWarning('⚠️ 브라우저 로컬 저장소 용량이 가득 찼습니다. JSON 백업을 권장합니다.');
+          }
+        } else {
+          console.warn('localStorage 접근 제한:', lsErr);
+        }
+      }
+    }
 
-   Licensed under the Apache License, Version 2.0 (the "License");
-   you may not use this file except in compliance with the License.
-   You may obtain a copy of the License at
+    async function loadSavedDraft() {
+      let idbDraft = null;
+      let lsDraft = null;
 
-       http://www.apache.org/licenses/LICENSE-2.0
+      try {
+        if (db) {
+          idbDraft = await new Promise((resolve) => {
+            const tx = db.transaction(STORE_DRAFTS, 'readonly');
+            const req = tx.objectStore(STORE_DRAFTS).get('active_draft');
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => resolve(null);
+          });
+        }
+      } catch (e) {
+        console.warn('IDB 초안 로드 실패:', e);
+      }
 
-   Unless required by applicable law or agreed to in writing, software
-   distributed under the License is distributed on an "AS IS" BASIS,
-   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   See the License for the specific language governing permissions and
-   limitations under the License.
+      try {
+        const raw = localStorage.getItem(LS_DRAFT_KEY);
+        if (raw) lsDraft = JSON.parse(raw);
+      } catch (e) {
+        console.warn('LS 초안 로드 실패:', e);
+      }
 
--->
+      if (idbDraft && lsDraft) {
+        const newer = (idbDraft.updatedAt >= lsDraft.updatedAt) ? idbDraft : lsDraft;
+        if ((!newer.photos || newer.photos.length === 0) && idbDraft.photos && idbDraft.photos.length > 0) {
+          newer.photos = idbDraft.photos;
+        }
+        return newer;
+      }
+      return idbDraft || lsDraft || null;
+    }
 
-<!-- SheetJS CE 0.20.3: bundled for offline Excel/CSV import; original copyright preserved. -->
+    async function clearSavedDraft() {
+      if (draftSaveTimer) clearTimeout(draftSaveTimer);
+      try {
+        localStorage.removeItem(LS_DRAFT_KEY);
+      } catch (e) {}
+      try {
+        if (db) {
+          const tx = db.transaction(STORE_DRAFTS, 'readwrite');
+          tx.objectStore(STORE_DRAFTS).delete('active_draft');
+        }
+      } catch (e) {}
+      updateDraftBadges(null);
+    }
 
-<script src="js/compat.js"></script>
-<!-- localStorage 할당량(5~10MB)을 넘는 기록을 앱 내부 파일에 저장 (app.js 보다 먼저) -->
-<script src="js/native-store.js"></script>
-<!-- ISBN 바코드: 화면 속 카메라는 직접 getUserMedia + ZXing-WASM 으로 읽습니다(html5-qrcode 없음).
-     모두 앱 안에 들어 있어 인터넷 없이 동작합니다. -->
-<script src="vendor/zxing-reader.iife.js"></script>
-<!-- 엑셀·CSV 가져오기 (SheetJS CE) -->
-<script src="vendor/xlsx.full.min.js"></script>
-<script src="js/migrate.js"></script>
-<script src="js/app.js"></script>
-<script src="js/scanner.js"></script>
-<script src="js/android.js"></script>
+    function isDraftMeaningful(draft) {
+      if (!draft) return false;
+      return Boolean(
+        (draft.name && draft.name.trim()) ||
+        (draft.year && String(draft.year).trim()) ||
+        (draft.origPrice && String(draft.origPrice).trim()) ||
+        (draft.marketPrice && String(draft.marketPrice).trim()) ||
+        (draft.lineage && draft.lineage.trim()) ||
+        (draft.spotting && draft.spotting.trim()) ||
+        (draft.notes && draft.notes.trim()) ||
+        (Array.isArray(draft.photos) && draft.photos.length > 0)
+      );
+    }
+
+    function updateDraftBadges(draft) {
+      const hasDraft = isDraftMeaningful(draft);
+      const banner = document.getElementById('draft-recovery-banner');
+      const desktopPill = document.getElementById('desktop-draft-pill');
+      const mobileDot = document.getElementById('mobile-draft-dot');
+
+      if (hasDraft) {
+        document.getElementById('draft-banner-name').textContent = draft.name ? draft.name : `${draft.maker || '현대'} 미완성 초안`;
+        banner.classList.remove('hidden');
+        desktopPill.classList.remove('hidden');
+        mobileDot.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+        desktopPill.classList.add('hidden');
+        mobileDot.classList.add('hidden');
+      }
+    }
+
+    function applyDraftToForm(draft) {
+      document.getElementById('car-id').value = draft.id || '';
+      formPhotos = Array.isArray(draft.photos) ? [...draft.photos] : [];
+
+      const statusRadio = document.querySelector(`input[name="status"][value="${draft.status || 'COLLECTED'}"]`);
+      if (statusRadio) statusRadio.checked = true;
+
+      document.getElementById('car-maker').value = draft.maker || '현대';
+      document.getElementById('car-name').value = draft.name || '';
+      document.getElementById('car-year').value = draft.year || '';
+      document.getElementById('car-orig-price').value = draft.origPrice || '';
+      document.getElementById('car-market-price').value = draft.marketPrice || '';
+      document.getElementById('car-mpg').value = draft.mpg || '';
+      setFormRarity(draft.rarity || 3);
+
+      const fuelRadio = document.querySelector(`input[name="fuel"][value="${draft.fuel || '가솔린'}"]`);
+      if (fuelRadio) fuelRadio.checked = true;
+
+      const driveRadio = document.querySelector(`input[name="drivetrain"][value="${draft.drivetrain || 'FR 후륜'}"]`);
+      if (driveRadio) driveRadio.checked = true;
+
+      document.getElementById('car-transmission').value = draft.transmission || '수동 4단';
+      document.getElementById('car-lineage').value = draft.lineage || '';
+      document.getElementById('car-spotting').value = draft.spotting || '';
+      document.getElementById('car-notes').value = draft.notes || '';
+
+      renderPhotoPreviewSlots();
+    }
+
+    /**
+     * 6. Startup Sequence
+     */
+    window.onload = async function () {
+      try {
+        await initIndexedDB();
+        let storedCars = await getAllCarsFromDB();
+
+        if (storedCars.length === 0 && !localStorage.getItem(LS_INIT_FLAG)) {
+          for (const sample of INITIAL_SAMPLE_CARS) {
+            await saveCarToDB(sample);
+          }
+          try {
+            localStorage.setItem(LS_INIT_FLAG, 'true');
+          } catch (e) {}
+          storedCars = await getAllCarsFromDB();
+          showToast('대표 국산 올드카 4종의 기본 제원 데이터가 탑재되었습니다.');
+        }
+
+        allCars = storedCars;
+
+        const formEl = document.getElementById('car-form');
+        formEl.addEventListener('input', scheduleAutoSaveDraft);
+        formEl.addEventListener('change', scheduleAutoSaveDraft);
+
+        updateApiKeyIndicator();
+
+        const existingDraft = await loadSavedDraft();
+        updateDraftBadges(existingDraft);
+        if (isDraftMeaningful(existingDraft)) {
+          showToast('작성 중이던 임시 저장 데이터가 자동 복구되었습니다.');
+        }
+
+        renderMakerTabs();
+        updateDashboardStats();
+        applyFiltersAndRender();
+        setSaveStatus('SAVED', '데이터 동기화 완료');
+      } catch (err) {
+        console.error('초기화 오류:', err);
+        setSaveStatus('ERROR', '로컬 DB 오류');
+        showStorageWarning('⚠️ 브라우저 로컬 데이터베이스 접근에 제한이 있습니다. 사생활 보호 모드 해제 후 이용하거나 JSON 백업을 활용해 주세요.');
+      }
+    };
+
+    /**
+     * 7. HTML5 Canvas Photo Resizer & JPEG Compressor (Max 1000px width, quality 0.8)
+     */
+    function resizeImageFile(file, maxWidth = 1000, quality = 0.8) {
+      return new Promise((resolve, reject) => {
+        try {
+          if (!file || !file.type.startsWith('image/')) {
+            reject(new Error('이미지 파일만 업로드할 수 있습니다.'));
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => {
+              try {
+                let width = img.width;
+                let height = img.height;
+
+                if (width > maxWidth) {
+                  height = Math.round((height * maxWidth) / width);
+                  width = maxWidth;
+                }
+
+                const canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, width, height);
+                ctx.drawImage(img, 0, 0, width, height);
+
+                const compressedDataUrl = canvas.toDataURL('image/jpeg', quality);
+                resolve(compressedDataUrl);
+              } catch (canvasErr) {
+                reject(canvasErr);
+              }
+            };
+            img.onerror = () => reject(new Error('이미지를 디코딩할 수 없습니다.'));
+            img.src = e.target.result;
+          };
+          reader.onerror = () => reject(new Error('파일을 읽는 중 오류가 발생했습니다.'));
+          reader.readAsDataURL(file);
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
+
+    async function handlePhotoUpload(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+
+      const remainingSlots = 3 - formPhotos.length;
+      if (remainingSlots <= 0) {
+        showToast('사진은 최대 3장까지만 등록할 수 있습니다.', 'error');
+        event.target.value = '';
+        return;
+      }
+
+      const filesToProcess = files.slice(0, remainingSlots);
+      showToast(`${filesToProcess.length}장의 사진을 1000px 이하로 최적화 중...`);
+
+      try {
+        for (const file of filesToProcess) {
+          const resizedBase64 = await resizeImageFile(file, 1000, 0.8);
+          formPhotos.push(resizedBase64);
+        }
+        renderPhotoPreviewSlots();
+        scheduleAutoSaveDraft();
+        showToast('사진 압축 및 임시 자동 저장이 완료되었습니다.');
+      } catch (err) {
+        console.error(err);
+        showToast(err.message || '이미지 처리 중 오류가 발생했습니다.', 'error');
+      }
+      event.target.value = '';
+    }
+
+    function removeFormPhoto(index) {
+      formPhotos.splice(index, 1);
+      renderPhotoPreviewSlots();
+      scheduleAutoSaveDraft();
+    }
+
+    function renderPhotoPreviewSlots() {
+      const grid = document.getElementById('photo-preview-grid');
+      const labels = ['1번 (정면/대표)', '2번 (측면/후면)', '3번 (실내/엔진룸)'];
+      let html = '';
+
+      for (let i = 0; i < 3; i++) {
+        if (formPhotos[i]) {
+          html += `
+            <div class="relative aspect-video rounded-xl overflow-hidden border border-bronze-500 bg-navy-900">
+              <img src="${formPhotos[i]}" alt="미리보기 ${i + 1}" class="w-full h-full object-cover" />
+              <span class="absolute bottom-1 left-1.5 px-1.5 py-0.5 bg-navy-900/80 text-white text-[10px] rounded">${labels[i]}</span>
+              <button type="button" onclick="removeFormPhoto(${i})" class="absolute top-1.5 right-1.5 w-6 h-6 bg-red-600 hover:bg-red-700 text-white rounded-full text-xs font-bold shadow flex items-center justify-center">✕</button>
+            </div>
+          `;
+        } else {
+          html += `
+            <div class="aspect-video rounded-xl border border-dashed border-ivory-300 bg-ivory-100 flex flex-col items-center justify-center text-gray-400 p-2 text-center">
+              <span class="text-lg mb-0.5">🖼️</span>
+              <span class="text-[10px] font-medium">${labels[i]}</span>
+            </div>
+          `;
+        }
+      }
+      grid.innerHTML = html;
+    }
+
+    /**
+     * 8. Gemini 3.5 Flash Lite Vision Analysis & Google Lens Clipboard Search
+     */
+    function openSettingsModal() {
+      try {
+        const savedKey = localStorage.getItem(LS_API_KEY) || '';
+        document.getElementById('gemini-api-key-input').value = savedKey;
+      } catch (e) {}
+      document.getElementById('settings-modal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settings-modal').classList.add('hidden');
+    }
+
+    function saveGeminiApiKey() {
+      const val = document.getElementById('gemini-api-key-input').value.trim();
+      try {
+        localStorage.setItem(LS_API_KEY, val);
+        updateApiKeyIndicator();
+        closeSettingsModal();
+        showToast(val ? 'Gemini API 키가 안전하게 저장되었습니다.' : 'API 키가 비워졌습니다.');
+      } catch (e) {
+        showToast('API 키 저장 중 브라우저 오류가 발생했습니다.', 'error');
+      }
+    }
+
+    function clearGeminiApiKey() {
+      try {
+        localStorage.removeItem(LS_API_KEY);
+        document.getElementById('gemini-api-key-input').value = '';
+        updateApiKeyIndicator();
+        showToast('저장된 Gemini API 키가 삭제되었습니다.');
+      } catch (e) {}
+    }
+
+    function updateApiKeyIndicator() {
+      const dot = document.getElementById('api-key-status-dot');
+      if (!dot) return;
+      let hasKey = false;
+      try {
+        hasKey = Boolean(localStorage.getItem(LS_API_KEY));
+      } catch (e) {}
+      dot.className = hasKey ? 'w-2 h-2 rounded-full bg-emerald-400' : 'w-2 h-2 rounded-full bg-gray-400';
+    }
+
+    async function analyzePhotoWithGemini() {
+      if (!formPhotos || formPhotos.length === 0) {
+        showToast('AI로 분석할 차량 사진을 먼저 1장 이상 업로드해 주세요.', 'error');
+        return;
+      }
+
+      let apiKey = '';
+      try {
+        apiKey = localStorage.getItem(LS_API_KEY) || '';
+      } catch (e) {}
+
+      if (!apiKey) {
+        showToast('상단 [⚙️ AI 설정]에서 Gemini API 키를 먼저 등록해 주세요.', 'error');
+        openSettingsModal();
+        return;
+      }
+
+      const btn = document.getElementById('ai-analyze-btn');
+      const iconEl = document.getElementById('ai-btn-icon');
+      const textEl = document.getElementById('ai-btn-text');
+
+      btn.disabled = true;
+      iconEl.innerHTML = '<svg class="w-4 h-4 animate-spin-fast" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10" stroke-opacity="0.25"/><path d="M12 2a10 10 0 0 1 10 10"/></svg>';
+      textEl.textContent = 'AI가 사진 속 올드카 제원 분석 중...';
+
+      try {
+        const base64Data = formPhotos[0].split(',')[1];
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+        const promptText = `당신은 20년 경력의 대한민국 자동차 개발 박사입니다. 첨부된 사진 속 자동차(특히 국산 올드카/클래식카)를 정밀 식별하여 아래 JSON 스키마로만 응답하세요. 다른 설명 텍스트나 마크다운은 절대 포함하지 마세요.
+{
+  "maker": "현대 | 기아 | 대우 | 쌍용 | 르노삼성 | 신진 | 아시아 | 어울림 | 기타 중 정확히 하나",
+  "name": "차량명 및 프로젝트 코드명 (예: 현대 각그랜저 2.4 (L1))",
+  "year": 출시연도_정수(예: 1986),
+  "origPrice": 당시_신차_출고가_만원단위_정수(예: 1690),
+  "marketPrice": 현재_중고_컬렉터시세_만원단위_정수(예: 1850),
+  "rarity": 희귀도_1에서_5사이_정수,
+  "mpg": 공인연비_소수점숫자(예: 9.5),
+  "fuel": "가솔린 | 디젤 | LPG 중 하나",
+  "drivetrain": "FR 후륜 | FF 전륜 | 4WD 사륜 중 하나",
+  "transmission": "수동 4단 | 수동 5단 | 자동 3단 | 자동 4단 | 기타 변속기 중 하나",
+  "lineage": "개발 계보 또는 플랫폼 태그 (예: 이탈디자인 주지아로, 미쓰비시 베이스, 오펠/GM 베이스, 독자 플랫폼 등)",
+  "notes": "자동차 공학 관점의 엔진 형식, 설계 특징, 한국 자동차사 비하인드 스토리 요약 (2~3문장)"
+}`;
+
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: promptText },
+                { inline_data: { mime_type: 'image/jpeg', data: base64Data } }
+              ]
+            }],
+            generationConfig: {
+              temperature: 0.2,
+              responseMimeType: 'application/json'
+            }
+          })
+        });
+
+        if (!response.ok) {
+          const errBody = await response.json().catch(() => ({}));
+          throw new Error(errBody?.error?.message || `API 요청 실패 (HTTP ${response.status})`);
+        }
+
+        const result = await response.json();
+        const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) throw new Error('AI 응답에서 제원 데이터를 추출하지 못했습니다.');
+
+        const cleanedJson = rawText.replace(/```json/gi, '').replace(/```/g, '').trim();
+        const parsed = JSON.parse(cleanedJson);
+
+        if (parsed.maker && MAKERS.includes(parsed.maker)) {
+          document.getElementById('car-maker').value = parsed.maker;
+        }
+        if (parsed.name) document.getElementById('car-name').value = parsed.name;
+        if (parsed.year) document.getElementById('car-year').value = parsed.year;
+        if (parsed.origPrice !== undefined) document.getElementById('car-orig-price').value = parsed.origPrice;
+        if (parsed.marketPrice !== undefined) document.getElementById('car-market-price').value = parsed.marketPrice;
+        if (parsed.rarity) setFormRarity(Math.min(5, Math.max(1, Number(parsed.rarity))));
+        if (parsed.mpg !== undefined) document.getElementById('car-mpg').value = parsed.mpg;
+
+        if (parsed.fuel) {
+          const fRadio = document.querySelector(`input[name="fuel"][value="${parsed.fuel}"]`);
+          if (fRadio) fRadio.checked = true;
+        }
+        if (parsed.drivetrain) {
+          const dRadio = document.querySelector(`input[name="drivetrain"][value="${parsed.drivetrain}"]`);
+          if (dRadio) dRadio.checked = true;
+        }
+        if (parsed.transmission) {
+          const tSelect = document.getElementById('car-transmission');
+          if ([...tSelect.options].some(o => o.value === parsed.transmission)) {
+            tSelect.value = parsed.transmission;
+          }
+        }
+        if (parsed.lineage) document.getElementById('car-lineage').value = parsed.lineage;
+        if (parsed.notes) document.getElementById('car-notes').value = parsed.notes;
+
+        scheduleAutoSaveDraft();
+        showToast(`✨ AI가 [${parsed.name || '차량'}]의 제원과 개발자 노트를 자동 입력했습니다!`);
+      } catch (err) {
+        console.error('Gemini API 분석 오류:', err);
+        showToast(`AI 분석 실패: ${err.message}`, 'error');
+      } finally {
+        btn.disabled = false;
+        iconEl.textContent = '✨';
+        textEl.textContent = 'AI 사진 분석 및 제원 자동 입력';
+      }
+    }
+
+    async function searchWithGoogleLens() {
+      if (!formPhotos || formPhotos.length === 0) {
+        showToast('Google 렌즈로 검색할 차량 사진을 먼저 업로드해 주세요.', 'error');
+        return;
+      }
+
+      try {
+        const img = new Image();
+        img.src = formPhotos[0];
+        await new Promise((res, rej) => {
+          img.onload = res;
+          img.onerror = rej;
+        });
+
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width;
+        canvas.height = img.height;
+        canvas.getContext('2d').drawImage(img, 0, 0);
+
+        const pngBlob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+
+        if (navigator.clipboard && window.ClipboardItem && pngBlob) {
+          await navigator.clipboard.write([
+            new ClipboardItem({ 'image/png': pngBlob })
+          ]);
+          showToast('사진이 클립보드에 복사되었습니다! 열린 Google 화면에서 Ctrl+V(붙여넣기)를 누르면 즉시 AI 분석이 시작됩니다.');
+        } else {
+          showToast('Google 렌즈 창을 엽니다. 업로드한 사진을 선택해 시각 검색을 진행하세요.');
+        }
+      } catch (err) {
+        console.warn('클립보드 복사 제한:', err);
+        showToast('Google 렌즈 창을 엽니다. 사진을 드래그하거나 업로드하여 검색하세요.');
+      }
+
+      window.open('https://lens.google.com/', '_blank', 'noopener,noreferrer');
+    }
+
+    /**
+     * 9. Progress Dashboard & Maker Tabs
+     */
+    function updateDashboardStats() {
+      const total = allCars.length;
+      const collected = allCars.filter(c => c.status === 'COLLECTED').length;
+      const percent = total === 0 ? 0 : Math.round((collected / total) * 100);
+
+      document.getElementById('stat-total').textContent = total;
+      document.getElementById('stat-collected').textContent = collected;
+      document.getElementById('stat-percent').textContent = `${percent}%`;
+      document.getElementById('stat-progress-bar').style.width = `${percent}%`;
+    }
+
+    function renderMakerTabs() {
+      const container = document.getElementById('maker-tabs');
+      container.innerHTML = MAKERS.map(maker => {
+        const count = maker === '전체'
+          ? allCars.length
+          : allCars.filter(c => c.maker === maker).length;
+        const isActive = activeMakerFilter === maker;
+
+        return `
+          <button type="button" onclick="setMakerFilter('${maker}')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition flex items-center gap-1.5 border ${
+            isActive
+              ? 'bg-navy-800 text-white border-navy-800 shadow-sm'
+              : 'bg-white text-navy-700 border-ivory-300 hover:bg-ivory-200'
+          }">
+            <span>${maker}</span>
+            <span class="px-1.5 py-0.2 rounded-full text-[10px] ${isActive ? 'bg-bronze-500 text-white' : 'bg-ivory-200 text-navy-700'}">${count}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    /**
+     * 10. Filtering & Multi-Field Sorting
+     */
+    function setMakerFilter(maker) {
+      activeMakerFilter = maker;
+      renderMakerTabs();
+      applyFiltersAndRender();
+    }
+
+    function setStatusFilter(status) {
+      activeStatusFilter = status;
+      document.querySelectorAll('.status-filter-btn').forEach(btn => {
+        btn.className = (btn.dataset.status === status)
+          ? 'status-filter-btn flex-1 py-1.5 text-xs font-semibold rounded-lg transition bg-navy-800 text-white shadow-sm'
+          : 'status-filter-btn flex-1 py-1.5 text-xs font-semibold rounded-lg transition text-navy-700 hover:bg-ivory-100';
+      });
+      applyFiltersAndRender();
+    }
+
+    function resetFilters() {
+      activeMakerFilter = '전체';
+      activeStatusFilter = 'ALL';
+      document.getElementById('rarity-filter').value = '0';
+      document.getElementById('search-input').value = '';
+      document.getElementById('sort-select').value = 'year_asc';
+      setStatusFilter('ALL');
+      renderMakerTabs();
+      applyFiltersAndRender();
+    }
+
+    function applyFiltersAndRender() {
+      const minRarity = parseInt(document.getElementById('rarity-filter').value, 10) || 0;
+      const keyword = document.getElementById('search-input').value.trim().toLowerCase();
+      const sortBy = document.getElementById('sort-select').value;
+
+      filteredCars = allCars.filter(car => {
+        if (activeMakerFilter !== '전체' && car.maker !== activeMakerFilter) return false;
+        if (activeStatusFilter !== 'ALL' && car.status !== activeStatusFilter) return false;
+        if (minRarity > 0 && car.rarity < minRarity) return false;
+
+        if (keyword) {
+          const searchTarget = `${car.maker} ${car.name} ${car.lineage} ${car.spotting} ${car.notes} ${car.fuel} ${car.drivetrain}`.toLowerCase();
+          if (!searchTarget.includes(keyword)) return false;
+        }
+        return true;
+      });
+
+      filteredCars.sort((a, b) => {
+        switch (sortBy) {
+          case 'year_asc': return a.year - b.year;
+          case 'year_desc': return b.year - a.year;
+          case 'market_desc': return b.marketPrice - a.marketPrice;
+          case 'market_asc': return a.marketPrice - b.marketPrice;
+          case 'orig_desc': return b.origPrice - a.origPrice;
+          case 'orig_asc': return a.origPrice - b.origPrice;
+          case 'rarity_desc': return b.rarity - a.rarity;
+          case 'rarity_asc': return a.rarity - b.rarity;
+          case 'mpg_desc': return b.mpg - a.mpg;
+          case 'mpg_asc': return a.mpg - b.mpg;
+          case 'maker_asc': return a.maker.localeCompare(b.maker, 'ko');
+          case 'name_asc': return a.name.localeCompare(b.name, 'ko');
+          default: return a.year - b.year;
+        }
+      });
+
+      document.getElementById('filtered-count-label').textContent = `총 ${filteredCars.length}대 표시 중`;
+      renderCarCards();
+      updateSelectedUI();
+    }
+
+    /**
+     * 11. Vehicle Card Rendering with Photo Carousel & Badges
+     */
+    function renderStarsHTML(rarity) {
+      let stars = '';
+      for (let i = 1; i <= 5; i++) {
+        stars += i <= rarity
+          ? '<span class="text-bronze-500">★</span>'
+          : '<span class="text-gray-300">☆</span>';
+      }
+      return stars;
+    }
+
+    function formatPrice(manWon) {
+      if (manWon === null || manWon === undefined || isNaN(manWon)) return '-';
+      return Number(manWon).toLocaleString('ko-KR') + '만 원';
+    }
+
+    function renderCarCards() {
+      const grid = document.getElementById('car-grid');
+      const emptyState = document.getElementById('empty-state');
+
+      if (filteredCars.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      grid.innerHTML = filteredCars.map(car => {
+        const isChecked = selectedIds.has(car.id);
+        const isCompared = compareIds.includes(car.id);
+        const photos = Array.isArray(car.photos) ? car.photos : [];
+        const slideIdx = cardSlideIndices[car.id] || 0;
+        const hasMultiplePhotos = photos.length > 1;
+
+        const diff = car.marketPrice - car.origPrice;
+        const diffBadge = diff >= 0
+          ? `<span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">+${diff.toLocaleString()}만</span>`
+          : `<span class="text-[11px] font-semibold text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded">${diff.toLocaleString()}만</span>`;
+
+        let mediaHTML = '';
+        if (photos.length > 0) {
+          const safeIdx = slideIdx % photos.length;
+          mediaHTML = `
+            <img src="${photos[safeIdx]}" alt="${car.name}" class="w-full h-full object-cover transition duration-300" />
+            ${hasMultiplePhotos ? `
+              <button type="button" onclick="prevCardSlide('${car.id}')" class="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-navy-900/70 hover:bg-navy-900 text-white text-xs flex items-center justify-center shadow">‹</button>
+              <button type="button" onclick="nextCardSlide('${car.id}')" class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-navy-900/70 hover:bg-navy-900 text-white text-xs flex items-center justify-center shadow">›</button>
+              <div class="absolute bottom-2 right-2.5 px-2 py-0.5 bg-navy-900/75 text-white text-[10px] font-semibold rounded-full">
+                ${safeIdx + 1} / ${photos.length}
+              </div>
+            ` : ''}
+          `;
+        } else {
+          mediaHTML = getDefaultClassicCarSVG(car.maker);
+        }
+
+        return `
+          <article class="bg-white rounded-2xl border ${isChecked ? 'border-bronze-500 ring-2 ring-bronze-500/30' : 'border-ivory-300'} shadow-sm hover:shadow-md transition flex flex-col overflow-hidden">
+            <div class="relative aspect-[16/10] bg-ivory-200 overflow-hidden border-b border-ivory-200">
+              ${mediaHTML}
+
+              <label class="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5 bg-white/95 backdrop-blur-sm px-2.5 py-1.5 rounded-lg shadow cursor-pointer border border-ivory-300 hover:bg-ivory-50">
+                <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleSelectCar('${car.id}')" class="w-4 h-4 accent-navy-800 rounded cursor-pointer" />
+                <span class="text-[11px] font-bold text-navy-800">선택</span>
+              </label>
+
+              <div class="absolute top-2.5 right-2.5 z-10">
+                ${car.status === 'COLLECTED'
+                  ? '<span class="px-2.5 py-1 bg-emerald-700/95 text-white text-[11px] font-bold rounded-lg shadow">✅ 수집 완료</span>'
+                  : '<span class="px-2.5 py-1 bg-amber-600/95 text-white text-[11px] font-bold rounded-lg shadow">🎯 도감 목표</span>'
+                }
+              </div>
+
+              <div class="absolute bottom-2.5 left-2.5 z-10 flex items-center gap-1.5">
+                <span class="px-2.5 py-0.5 bg-navy-800/90 text-bronze-400 text-xs font-serif font-bold rounded-md shadow">${car.year}년식</span>
+                <span class="px-2.5 py-0.5 bg-white/90 text-navy-800 text-xs font-bold rounded-md shadow">${car.maker}</span>
+              </div>
+            </div>
+
+            <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3.5">
+              <div>
+                <div class="flex items-start justify-between gap-2 mb-1.5">
+                  <h3 class="text-base sm:text-lg font-bold text-navy-800 leading-snug">${car.name}</h3>
+                  <div class="text-sm tracking-tighter shrink-0" title="희귀도 ${car.rarity}점">
+                    ${renderStarsHTML(car.rarity)}
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap gap-1.5 mb-3">
+                  <span class="px-2 py-0.5 bg-ivory-200 text-navy-800 text-[11px] font-semibold rounded-md">${car.fuel}</span>
+                  <span class="px-2 py-0.5 bg-navy-800 text-ivory-100 text-[11px] font-semibold rounded-md">${car.drivetrain}</span>
+                  <span class="px-2 py-0.5 bg-ivory-200 text-navy-800 text-[11px] font-semibold rounded-md">${car.transmission}</span>
+                  <span class="px-2 py-0.5 bg-amber-50 text-bronze-600 border border-bronze-400/40 text-[11px] font-semibold rounded-md">🧬 ${car.lineage}</span>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 bg-ivory-100 p-2.5 rounded-xl border border-ivory-200 text-center">
+                  <div>
+                    <div class="text-[10px] text-gray-500 font-medium">당시 출고가</div>
+                    <div class="text-xs font-bold text-navy-800 mt-0.5">${formatPrice(car.origPrice)}</div>
+                  </div>
+                  <div class="border-x border-ivory-300 px-1">
+                    <div class="text-[10px] text-gray-500 font-medium">현재 시세</div>
+                    <div class="text-xs font-bold text-bronze-600 mt-0.5">${formatPrice(car.marketPrice)}</div>
+                    <div class="mt-0.5">${diffBadge}</div>
+                  </div>
+                  <div>
+                    <div class="text-[10px] text-gray-500 font-medium">공인 연비</div>
+                    <div class="text-xs font-bold text-navy-800 mt-0.5">${car.mpg} km/L</div>
+                  </div>
+                </div>
+
+                <div class="mt-3 space-y-1.5 text-xs">
+                  ${car.spotting ? `
+                    <div class="flex items-start gap-1.5 text-navy-700">
+                      <span class="shrink-0">📍</span>
+                      <span class="font-medium line-clamp-1">${car.spotting}</span>
+                    </div>
+                  ` : ''}
+                  ${car.notes ? `
+                    <p class="text-gray-600 bg-ivory-50 p-2.5 rounded-lg border border-ivory-200 leading-relaxed line-clamp-3">
+                      ${car.notes}
+                    </p>
+                  ` : ''}
+                </div>
+              </div>
+
+              <div class="pt-3 border-t border-ivory-200 flex items-center justify-between gap-2">
+                <button type="button" onclick="toggleCompareCar('${car.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1 ${
+                  isCompared
+                    ? 'bg-bronze-500 text-white shadow-sm'
+                    : 'bg-ivory-200 hover:bg-ivory-300 text-navy-800'
+                }">
+                  <span>${isCompared ? '✓ 비교 담김' : '⚖️ 비교 담기'}</span>
+                </button>
+
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="openCarModal('${car.id}')" class="px-3 py-1.5 bg-navy-800 hover:bg-navy-700 text-white text-xs font-semibold rounded-lg transition">수정</button>
+                  <button type="button" onclick="confirmDeleteCar('${car.id}')" class="px-2.5 py-1.5 bg-white hover:bg-red-50 text-red-600 border border-red-200 text-xs font-semibold rounded-lg transition">삭제</button>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function prevCardSlide(carId) {
+      const car = allCars.find(c => c.id === carId);
+      if (!car || !car.photos || car.photos.length <= 1) return;
+      const cur = cardSlideIndices[carId] || 0;
+      cardSlideIndices[carId] = (cur - 1 + car.photos.length) % car.photos.length;
+      renderCarCards();
+    }
+
+    function nextCardSlide(carId) {
+      const car = allCars.find(c => c.id === carId);
+      if (!car || !car.photos || car.photos.length <= 1) return;
+      const cur = cardSlideIndices[carId] || 0;
+      cardSlideIndices[carId] = (cur + 1) % car.photos.length;
+      renderCarCards();
+    }
+
+    /**
+     * 12. Registration / Edit Modal & Draft Recovery
+     */
+    function setFormRarity(val) {
+      document.getElementById('car-rarity').value = val;
+      document.getElementById('rarity-desc-text').textContent = RARITY_LABELS[val] || '';
+      document.querySelectorAll('#rarity-star-selector .star-btn').forEach(btn => {
+        const starVal = parseInt(btn.dataset.val, 10);
+        if (starVal <= val) {
+          btn.classList.add('text-bronze-500');
+          btn.classList.remove('text-gray-300');
+        } else {
+          btn.classList.remove('text-bronze-500');
+          btn.classList.add('text-gray-300');
+        }
+      });
+    }
+
+    async function openCarModal(carId = null) {
+      const modal = document.getElementById('car-modal');
+      const form = document.getElementById('car-form');
+      form.reset();
+
+      const savedDraft = await loadSavedDraft();
+
+      if (carId) {
+        const car = allCars.find(c => c.id === carId);
+        if (!car) return;
+
+        if (savedDraft && savedDraft.id === carId && isDraftMeaningful(savedDraft)) {
+          document.getElementById('modal-title').textContent = '올드카 제원 수정 (임시 초안 복구됨)';
+          applyDraftToForm(savedDraft);
+          showToast('이 차량의 작성 중이던 임시 초안이 자동 복구되었습니다.');
+        } else {
+          document.getElementById('modal-title').textContent = `올드카 제원 수정 — ${car.name}`;
+          applyDraftToForm(car);
+        }
+      } else {
+        if (savedDraft && !savedDraft.id && isDraftMeaningful(savedDraft)) {
+          document.getElementById('modal-title').textContent = '새 국산 올드카 등록 (임시 초안 복구됨)';
+          applyDraftToForm(savedDraft);
+          showToast('이전에 작성 중이던 신규 등록 초안이 자동 복구되었습니다.');
+        } else {
+          document.getElementById('modal-title').textContent = '새 국산 올드카 등록';
+          document.getElementById('car-id').value = '';
+          formPhotos = [];
+          setFormRarity(3);
+          renderPhotoPreviewSlots();
+        }
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    async function resumeSavedDraft() {
+      const savedDraft = await loadSavedDraft();
+      if (!savedDraft) {
+        showToast('복구할 초안 데이터가 없습니다.', 'error');
+        return;
+      }
+      await openCarModal(savedDraft.id || null);
+    }
+
+    function closeCarModalKeepDraft() {
+      persistDraftNow();
+      document.getElementById('car-modal').classList.add('hidden');
+    }
+
+    function discardDraftWithConfirm() {
+      showConfirmDialog(
+        '임시 초안 폐기 확인',
+        '작성 중이던 임시 저장 데이터를 삭제하고 입력 폼을 초기화하시겠습니까?',
+        async () => {
+          await clearSavedDraft();
+          document.getElementById('car-form').reset();
+          document.getElementById('car-id').value = '';
+          formPhotos = [];
+          setFormRarity(3);
+          renderPhotoPreviewSlots();
+          document.getElementById('car-modal').classList.add('hidden');
+          showToast('작성 중이던 초안이 초기화되었습니다.');
+        }
+      );
+    }
+
+    async function handleSaveCar(event) {
+      event.preventDefault();
+
+      const existingId = document.getElementById('car-id').value;
+      const carObj = {
+        id: existingId || 'car-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6),
+        photos: [...formPhotos],
+        status: document.querySelector('input[name="status"]:checked').value,
+        maker: document.getElementById('car-maker').value,
+        name: document.getElementById('car-name').value.trim(),
+        year: parseInt(document.getElementById('car-year').value, 10),
+        origPrice: parseFloat(document.getElementById('car-orig-price').value) || 0,
+        marketPrice: parseFloat(document.getElementById('car-market-price').value) || 0,
+        rarity: parseInt(document.getElementById('car-rarity').value, 10) || 3,
+        mpg: parseFloat(document.getElementById('car-mpg').value) || 0,
+        fuel: document.querySelector('input[name="fuel"]:checked').value,
+        drivetrain: document.querySelector('input[name="drivetrain"]:checked').value,
+        transmission: document.getElementById('car-transmission').value,
+        lineage: document.getElementById('car-lineage').value.trim(),
+        spotting: document.getElementById('car-spotting').value.trim(),
+        notes: document.getElementById('car-notes').value.trim()
+      };
+
+      try {
+        await saveCarToDB(carObj);
+        await clearSavedDraft();
+        allCars = await getAllCarsFromDB();
+        document.getElementById('car-modal').classList.add('hidden');
+        renderMakerTabs();
+        updateDashboardStats();
+        applyFiltersAndRender();
+        showToast(existingId ? '차량 정보가 확정 저장되었습니다.' : '새로운 올드카가 도감에 확정 등록되었습니다.');
+      } catch (err) {
+        console.error(err);
+        showToast('저장 중 오류가 발생했습니다. JSON 백업을 이용해 주세요.', 'error');
+      }
+    }
+
+    function confirmDeleteCar(carId) {
+      const car = allCars.find(c => c.id === carId);
+      if (!car) return;
+
+      showConfirmDialog(
+        '차량 영구 삭제 확인',
+        `[${car.maker} ${car.name}] 데이터를 도감에서 영구 삭제하시겠습니까? (이 작업은 되돌릴 수 없습니다)`,
+        async () => {
+          try {
+            await deleteCarFromDB(carId);
+            selectedIds.delete(carId);
+            compareIds = compareIds.filter(id => id !== carId);
+            updateCompareBadge();
+            allCars = await getAllCarsFromDB();
+            renderMakerTabs();
+            updateDashboardStats();
+            applyFiltersAndRender();
+            showToast('차량이 도감에서 삭제되었습니다.');
+          } catch (err) {
+            showToast('삭제 처리 중 오류가 발생했습니다.', 'error');
+          }
+        }
+      );
+    }
+
+    /**
+     * 13. Selection Helpers
+     */
+    function toggleSelectCar(carId) {
+      if (selectedIds.has(carId)) selectedIds.delete(carId);
+      else selectedIds.add(carId);
+      updateSelectedUI();
+      renderCarCards();
+    }
+
+    function selectAllCars() {
+      allCars.forEach(c => selectedIds.add(c.id));
+      updateSelectedUI();
+      renderCarCards();
+      showToast(`전체 ${allCars.length}대가 선택되었습니다.`);
+    }
+
+    function selectFilteredCars() {
+      selectedIds.clear();
+      filteredCars.forEach(c => selectedIds.add(c.id));
+      updateSelectedUI();
+      renderCarCards();
+      showToast(`현재 필터된 ${filteredCars.length}대가 선택되었습니다.`);
+    }
+
+    function deselectAllCars() {
+      selectedIds.clear();
+      updateSelectedUI();
+      renderCarCards();
+    }
+
+    function updateSelectedUI() {
+      document.getElementById('selected-count').textContent = selectedIds.size;
+    }
+
+    /**
+     * 14. 1:1 Spec Comparison Modal
+     */
+    function toggleCompareCar(carId) {
+      const idx = compareIds.indexOf(carId);
+      if (idx > -1) {
+        compareIds.splice(idx, 1);
+        updateCompareBadge();
+        renderCarCards();
+        return;
+      }
+
+      if (compareIds.length >= 2) compareIds.shift();
+      compareIds.push(carId);
+      updateCompareBadge();
+      renderCarCards();
+
+      if (compareIds.length === 2) {
+        openCompareModal();
+      } else {
+        showToast('비교함에 1대가 담겼습니다. 비교할 다른 차량 1대를 더 선택하세요.');
+      }
+    }
+
+    function updateCompareBadge() {
+      document.getElementById('compare-badge').textContent = `${compareIds.length}/2`;
+    }
+
+    function clearCompareList() {
+      compareIds = [];
+      updateCompareBadge();
+      renderCarCards();
+      closeCompareModal();
+    }
+
+    function openCompareModal() {
+      const modal = document.getElementById('compare-modal');
+      const container = document.getElementById('compare-content');
+
+      if (compareIds.length < 2) {
+        showToast('1:1 비교를 위해 카드에서 "비교 담기"로 2대를 먼저 선택해 주세요.', 'error');
+        return;
+      }
+
+      const carA = allCars.find(c => c.id === compareIds[0]);
+      const carB = allCars.find(c => c.id === compareIds[1]);
+      if (!carA || !carB) return;
+
+      const getThumb = (car) => (car.photos && car.photos.length > 0)
+        ? `<img src="${car.photos[0]}" class="w-full h-36 object-cover rounded-xl border border-ivory-300" />`
+        : `<div class="w-full h-36 rounded-xl overflow-hidden border border-ivory-300">${getDefaultClassicCarSVG(car.maker)}</div>`;
+
+      const rows = [
+        { label: '제조사', valA: carA.maker, valB: carB.maker },
+        { label: '출시 연식', valA: `${carA.year}년식`, valB: `${carB.year}년식`, highlight: carA.year !== carB.year },
+        { label: '당시 신차 출고가', valA: formatPrice(carA.origPrice), valB: formatPrice(carB.origPrice) },
+        { label: '현재 컬렉터 시세', valA: formatPrice(carA.marketPrice), valB: formatPrice(carB.marketPrice), highlight: true },
+        { label: '시세 증감액', valA: `${(carA.marketPrice - carA.origPrice).toLocaleString()}만 원`, valB: `${(carB.marketPrice - carB.origPrice).toLocaleString()}만 원` },
+        { label: '공인 연비', valA: `${carA.mpg} km/L`, valB: `${carB.mpg} km/L`, highlight: true },
+        { label: '희귀도 등급', valA: `${renderStarsHTML(carA.rarity)} (${carA.rarity}점)`, valB: `${renderStarsHTML(carB.rarity)} (${carB.rarity}점)` },
+        { label: '연료 / 구동 방식', valA: `${carA.fuel} · ${carA.drivetrain}`, valB: `${carB.fuel} · ${carB.drivetrain}` },
+        { label: '변속기 사양', valA: carA.transmission, valB: carB.transmission },
+        { label: '개발 계보 / 플랫폼', valA: carA.lineage, valB: carB.lineage },
+        { label: '수집 상태', valA: carA.status === 'COLLECTED' ? '✅ 수집 완료' : '🎯 도감 목표', valB: carB.status === 'COLLECTED' ? '✅ 수집 완료' : '🎯 도감 목표' },
+      ];
+
+      container.innerHTML = `
+        <div class="grid grid-cols-3 gap-3 sm:gap-4 items-center mb-5">
+          <div class="text-xs font-bold text-gray-400 uppercase tracking-wider">비교 제원 항목</div>
+          <div class="space-y-2">
+            ${getThumb(carA)}
+            <div class="font-bold text-sm sm:text-base text-navy-800 text-center">${carA.name}</div>
+          </div>
+          <div class="space-y-2">
+            ${getThumb(carB)}
+            <div class="font-bold text-sm sm:text-base text-navy-800 text-center">${carB.name}</div>
+          </div>
+        </div>
+
+        <div class="border border-ivory-300 rounded-xl overflow-hidden bg-white">
+          <table class="w-full text-xs sm:text-sm">
+            <tbody>
+              ${rows.map((r, idx) => `
+                <tr class="${idx % 2 === 0 ? 'bg-ivory-50/70' : 'bg-white'} border-b border-ivory-200 last:border-none">
+                  <td class="py-2.5 px-3 sm:px-4 font-bold text-navy-800 w-1/3 bg-ivory-100/60">${r.label}</td>
+                  <td class="py-2.5 px-3 sm:px-4 text-center font-medium ${r.highlight ? 'text-bronze-600 font-bold' : 'text-navy-800'} w-1/3 border-l border-ivory-200">${r.valA}</td>
+                  <td class="py-2.5 px-3 sm:px-4 text-center font-medium ${r.highlight ? 'text-bronze-600 font-bold' : 'text-navy-800'} w-1/3 border-l border-ivory-200">${r.valB}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeCompareModal() {
+      document.getElementById('compare-modal').classList.add('hidden');
+    }
+
+    /**
+     * 15. Print / PDF Export (2 Layouts: Card Grid vs Spec Table)
+     */
+    function getTargetCarsForExport() {
+      if (selectedIds.size === 0) return [];
+      const ordered = [];
+      const seen = new Set();
+      filteredCars.forEach(c => {
+        if (selectedIds.has(c.id)) {
+          ordered.push(c);
+          seen.add(c.id);
+        }
+      });
+      allCars.forEach(c => {
+        if (selectedIds.has(c.id) && !seen.has(c.id)) {
+          ordered.push(c);
+        }
+      });
+      return ordered;
+    }
+
+    function openPrintChoiceModal() {
+      const targets = getTargetCarsForExport();
+      if (targets.length === 0) {
+        showToast('인쇄할 차량을 먼저 체크박스로 선택해 주세요.', 'error');
+        return;
+      }
+      document.getElementById('print-target-count').textContent = targets.length;
+      document.getElementById('print-choice-modal').classList.remove('hidden');
+    }
+
+    function closePrintChoiceModal() {
+      document.getElementById('print-choice-modal').classList.add('hidden');
+    }
+
+    function executePrint(layoutType) {
+      const targets = getTargetCarsForExport();
+      if (targets.length === 0) return;
+
+      closePrintChoiceModal();
+      const printArea = document.getElementById('print-area');
+      const todayStr = new Date().toISOString().slice(0, 10);
+
+      if (layoutType === 'CARD') {
+        const cardsHTML = targets.map(car => {
+          const imgHTML = (car.photos && car.photos.length > 0)
+            ? `<img src="${car.photos[0]}" style="width:100%; height:135px; object-fit:cover; border-radius:6px; border:1px solid #D1D5DB;" />`
+            : `<div style="width:100%; height:135px; border-radius:6px; overflow:hidden; border:1px solid #D1D5DB;">${getDefaultClassicCarSVG(car.maker)}</div>`;
+
+          return `
+            <div class="print-card-item">
+              <div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; border-bottom:1px solid #E5E7EB; padding-bottom:4px;">
+                  <span style="font-size:10pt; font-weight:700; color:#1A233A;">[${car.maker}] ${car.year}년식</span>
+                  <span style="font-size:9pt; color:#B8860B; font-weight:700;">${'★'.repeat(car.rarity)}${'☆'.repeat(5 - car.rarity)}</span>
+                </div>
+                ${imgHTML}
+                <h3 style="font-size:12pt; font-weight:700; color:#111827; margin:7px 0 4px 0;">${car.name}</h3>
+                <div style="font-size:8.5pt; color:#374151; margin-bottom:6px;">
+                  <strong>${car.fuel}</strong> · <strong>${car.drivetrain}</strong> · <strong>${car.transmission}</strong> · [${car.lineage}]
+                </div>
+                <table style="width:100%; font-size:8.5pt; border-collapse:collapse; margin-bottom:6px; background:#F3F4F6;">
+                  <tr>
+                    <td style="padding:3px 5px; border:1px solid #D1D5DB;">출고가: <strong>${car.origPrice.toLocaleString()}만</strong></td>
+                    <td style="padding:3px 5px; border:1px solid #D1D5DB;">현재시세: <strong>${car.marketPrice.toLocaleString()}만</strong></td>
+                    <td style="padding:3px 5px; border:1px solid #D1D5DB;">연비: <strong>${car.mpg}km/L</strong></td>
+                  </tr>
+                </table>
+                <p style="font-size:8pt; color:#4B5563; line-height:1.35; margin:0; max-height:54px; overflow:hidden;">
+                  ${car.notes || '등록된 개발자 노트가 없습니다.'}
+                </p>
+              </div>
+              <div style="font-size:7.5pt; color:#6B7280; border-top:1px dashed #D1D5DB; padding-top:4px; display:flex; justify-content:space-between;">
+                <span>상태: ${car.status === 'COLLECTED' ? '수집완료' : '도감목표'}</span>
+                <span>${car.spotting ? car.spotting.slice(0, 28) : ''}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        printArea.innerHTML = `
+          <div style="margin-bottom:8px; display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2px solid #1A233A; padding-bottom:4px;">
+            <span style="font-size:13pt; font-weight:700; color:#1A233A;">국산 자동차 올드카 도감 — 바인더 소장 카드</span>
+            <span style="font-size:8.5pt; color:#4B5563;">출력일: ${todayStr} | 총 ${targets.length}대</span>
+          </div>
+          <div class="print-grid-4">
+            ${cardsHTML}
+          </div>
+        `;
+      } else {
+        const rowsHTML = targets.map((car, i) => `
+          <tr>
+            <td style="text-align:center;">${i + 1}</td>
+            <td>${car.maker}</td>
+            <td><strong>${car.name}</strong></td>
+            <td>${car.year}</td>
+            <td style="text-align:right;">${car.origPrice.toLocaleString()}만</td>
+            <td style="text-align:right;">${car.marketPrice.toLocaleString()}만</td>
+            <td>${'★'.repeat(car.rarity)}</td>
+            <td style="text-align:right;">${car.mpg}</td>
+            <td>${car.fuel}/${car.drivetrain}</td>
+            <td>${car.transmission}</td>
+            <td>${car.lineage}</td>
+            <td>${car.status === 'COLLECTED' ? '완료' : '목표'}</td>
+          </tr>
+        `).join('');
+
+        printArea.innerHTML = `
+          <div style="margin-bottom:10px; display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2px solid #1A233A; padding-bottom:6px;">
+            <div>
+              <h2 style="font-size:15pt; font-weight:700; color:#1A233A; margin:0;">국산 자동차 올드카 제원 일람표</h2>
+              <p style="font-size:8.5pt; color:#4B5563; margin:2px 0 0 0;">Korean Classic Car Engineering Specification Sheet</p>
+            </div>
+            <div style="font-size:9pt; color:#1A233A; font-weight:600;">출력일: ${todayStr} | 총 ${targets.length}대</div>
+          </div>
+          <table class="print-table">
+            <thead>
+              <tr>
+                <th style="width:28px;">No</th>
+                <th>제조사</th>
+                <th>차량명(코드명)</th>
+                <th>연식</th>
+                <th>출고가</th>
+                <th>현재시세</th>
+                <th>희귀도</th>
+                <th>연비</th>
+                <th>연료/구동</th>
+                <th>변속기</th>
+                <th>개발 계보</th>
+                <th>상태</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHTML}
+            </tbody>
+          </table>
+        `;
+      }
+
+      setTimeout(() => {
+        window.print();
+      }, 250);
+    }
+
+    /**
+     * 16. Excel (.xlsx) Export via SheetJS (2 Sheets: Listing + Maker Summary Stats)
+     */
+    function exportToExcel() {
+      const targets = getTargetCarsForExport();
+      if (targets.length === 0) {
+        showToast('엑셀로 저장할 차량을 먼저 체크박스로 선택해 주세요.', 'error');
+        return;
+      }
+
+      if (typeof XLSX === 'undefined') {
+        showToast('엑셀 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.', 'error');
+        return;
+      }
+
+      try {
+        const listSheetData = targets.map((car, index) => ({
+          '연번': index + 1,
+          '제조사': car.maker,
+          '차량명': car.name,
+          '연식': car.year,
+          '출고가(만원)': car.origPrice,
+          '현재시세(만원)': car.marketPrice,
+          '희귀도(5점만점)': car.rarity,
+          '연비(km/L)': car.mpg,
+          '연료': car.fuel,
+          '구동방식': car.drivetrain,
+          '변속기': car.transmission,
+          '계보': car.lineage,
+          '수집상태': car.status === 'COLLECTED' ? '목격/수집 완료' : '도감 목표(미수집)',
+          '목격일시/장소': car.spotting || '',
+          '개발자노트': car.notes || ''
+        }));
+
+        const makerStatsMap = {};
+        targets.forEach(car => {
+          if (!makerStatsMap[car.maker]) {
+            makerStatsMap[car.maker] = {
+              maker: car.maker,
+              totalCount: 0,
+              collectedCount: 0,
+              yearSum: 0,
+              mpgSum: 0
+            };
+          }
+          const stat = makerStatsMap[car.maker];
+          stat.totalCount += 1;
+          if (car.status === 'COLLECTED') stat.collectedCount += 1;
+          stat.yearSum += Number(car.year) || 0;
+          stat.mpgSum += Number(car.mpg) || 0;
+        });
+
+        const statsSheetData = Object.values(makerStatsMap).map(stat => ({
+          '제조사': stat.maker,
+          '등록 대수(대)': stat.totalCount,
+          '수집 완료 대수(대)': stat.collectedCount,
+          '수집 달성률(%)': stat.totalCount > 0 ? Math.round((stat.collectedCount / stat.totalCount) * 100) + '%' : '0%',
+          '평균 연식(년)': stat.totalCount > 0 ? Math.round(stat.yearSum / stat.totalCount) : 0,
+          '평균 연비(km/L)': stat.totalCount > 0 ? Number((stat.mpgSum / stat.totalCount).toFixed(1)) : 0
+        }));
+
+        const wb = XLSX.utils.book_new();
+        const ws1 = XLSX.utils.json_to_sheet(listSheetData);
+        const ws2 = XLSX.utils.json_to_sheet(statsSheetData);
+
+        ws1['!cols'] = [
+          { wch: 6 }, { wch: 10 }, { wch: 24 }, { wch: 8 },
+          { wch: 13 }, { wch: 14 }, { wch: 14 }, { wch: 11 },
+          { wch: 9 }, { wch: 11 }, { wch: 11 }, { wch: 20 },
+          { wch: 16 }, { wch: 28 }, { wch: 45 }
+        ];
+        ws2['!cols'] = [
+          { wch: 12 }, { wch: 14 }, { wch: 18 }, { wch: 15 }, { wch: 14 }, { wch: 16 }
+        ];
+
+        XLSX.utils.book_append_sheet(wb, ws1, '올드카 도감 목록');
+        XLSX.utils.book_append_sheet(wb, ws2, '제조사별 요약 통계');
+
+        const dateTag = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+        XLSX.writeFile(wb, `국산_올드카_도감_${dateTag}.xlsx`);
+        showToast(`선택된 ${targets.length}대의 도감 목록과 제조사 통계 엑셀이 저장되었습니다.`);
+      } catch (err) {
+        console.error('엑셀 생성 오류:', err);
+        showToast('엑셀 파일 생성 중 오류가 발생했습니다.', 'error');
+      }
+    }
+
+    /**
+     * 17. JSON Full Backup & Restore
+     */
+    function exportBackupJSON() {
+      if (allCars.length === 0) {
+        showToast('백업할 차량 데이터가 없습니다.', 'error');
+        return;
+      }
+
+      try {
+        const backupPayload = {
+          appName: 'Korean Classic Car Archive',
+          exportedAt: new Date().toISOString(),
+          version: 2,
+          cars: allCars
+        };
+
+        const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const dateTag = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+        a.href = url;
+        a.download = `국산올드카도감_백업_${dateTag}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        showToast(`전체 ${allCars.length}대(사진 포함) JSON 백업 파일이 다운로드되었습니다.`);
+      } catch (err) {
+        console.error('JSON 백업 오류:', err);
+        showToast('JSON 백업 생성 중 오류가 발생했습니다.', 'error');
+      }
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const importedCars = Array.isArray(parsed) ? parsed : parsed.cars;
+
+          if (!Array.isArray(importedCars)) {
+            throw new Error('유효하지 않은 백업 파일 형식입니다.');
+          }
+
+          showConfirmDialog(
+            'JSON 백업 복원 확인',
+            `백업 파일 내 ${importedCars.length}대의 데이터로 현재 도감을 복원(덮어쓰기)하시겠습니까?`,
+            async () => {
+              await clearAndBulkInsertDB(importedCars);
+              selectedIds.clear();
+              compareIds = [];
+              updateCompareBadge();
+              allCars = await getAllCarsFromDB();
+              renderMakerTabs();
+              updateDashboardStats();
+              applyFiltersAndRender();
+              showToast(`총 ${importedCars.length}대의 올드카 도감 데이터가 성공적으로 복원되었습니다.`);
+            }
+          );
+        } catch (err) {
+          console.error('JSON 복원 오류:', err);
+          showToast('JSON 파일을 읽는 중 오류가 발생했습니다. 올바른 백업 파일인지 확인하세요.', 'error');
+        }
+        event.target.value = '';
+      };
+      reader.onerror = () => {
+        showToast('파일을 읽을 수 없습니다.', 'error');
+      };
+      reader.readAsText(file);
+    }
+
+    /**
+     * 18. Toast & Confirmation Modal (No alert/confirm)
+     */
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bgClass = type === 'error'
+        ? 'bg-red-800 text-white border-red-600'
+        : 'bg-navy-800 text-ivory-100 border-bronze-500';
+
+      toast.className = `toast-enter pointer-events-auto px-4 py-3 rounded-xl shadow-xl border-l-4 ${bgClass} text-xs sm:text-sm font-medium flex items-center gap-2.5 max-w-sm`;
+      toast.innerHTML = `
+        <span>${type === 'error' ? '⚠️' : '🚘'}</span>
+        <span>${message}</span>
+      `;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 3400);
+    }
+
+    function showConfirmDialog(title, message, onConfirmCallback) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+
+      const cancelBtn = document.getElementById('confirm-cancel-btn');
+      const okBtn = document.getElementById('confirm-ok-btn');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        cancelBtn.onclick = null;
+        okBtn.onclick = null;
+      };
+
+      cancelBtn.onclick = cleanup;
+      okBtn.onclick = async () => {
+        cleanup();
+        if (onConfirmCallback) await onConfirmCallback();
+      };
+
+      modal.classList.remove('hidden');
+    }
+  </script>
 </body>
 </html>

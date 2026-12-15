@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.ContentValues
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -11,6 +12,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.print.PrintAttributes
+import android.print.PrintManager
 import android.provider.MediaStore
 import android.util.Base64
 import android.util.Log
@@ -49,19 +52,19 @@ import java.util.Locale
 import java.util.concurrent.Executors
 
 /**
- * 독서 기록장 - 안드로이드 네이티브 래퍼.
+ * 국산 자동차 올드카 도감 - 안드로이드 네이티브 래퍼.
  *
- * 앱 자산(app/src/main/assets)을 WebViewAssetLoader로
+ * 앱 자산(app/src/main/assets)의 index.html 을 WebViewAssetLoader로
  * https://appassets.androidplatform.net/assets/ 에서 제공하므로
- * localStorage·IndexedDB, getUserMedia(후면 카메라), navigator.vibrate,
- * fetch(도서 검색 API)가 일반 HTTPS 웹페이지처럼 동작합니다.
+ * localStorage·IndexedDB, <input type=file> 사진 선택, fetch(Gemini AI),
+ * blob: 파일 저장이 일반 HTTPS 웹페이지처럼 동작합니다.
  *
  * 이 파일에서 처리하는 웹뷰 ↔ 안드로이드 연결:
  *  1) 카메라 런타임 권한 (onPermissionRequest → RequestMultiplePermissions → grant)
- *  2) 파일 선택 (.json·.xlsx·.csv 백업 가져오기 / 사진)
- *  3) 자바스크립트 alert·confirm·prompt (앱이 확인창을 자주 씀)
- *  4) 백업·엑셀 파일 저장(다운로드/ReadingLog) 과 외부 링크 열기
- *  5) 내 파일에서 공유/열기로 들어온 백업(.json) 읽기 (ACTION_SEND / ACTION_VIEW)
+ *  2) 파일 선택 (.json 백업 가져오기 / 사진 선택·촬영)
+ *  3) 자바스크립트 alert·confirm·prompt
+ *  4) 엑셀·JSON 파일 저장(다운로드/OldCarArchive) 과 외부 링크·새 창 열기
+ *  5) window.print() → 안드로이드 인쇄 창(PDF로 저장 포함)
  *  6) localStorage 할당량(5~10MB)을 넘는 기록을 담는 앱 내부 파일 저장소
  *     (AndroidBridge.readStore / writeStore / removeStore)
  */
@@ -192,6 +195,12 @@ class MainActivity : AppCompatActivity() {
                 val url = request.url
                 if (url.host == ASSETS_HOST) return false
                 return openExternally(url.toString())
+            }
+
+            /** 페이지가 뜰 때마다 저장·새 창 연결 스크립트를 넣습니다(새로고침·복원 포함). */
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                view?.evaluateJavascript(DOWNLOAD_BRIDGE_SCRIPT, null)
             }
         }
 
@@ -636,6 +645,32 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        /**
+         * 웹뷰의 window.print() 를 안드로이드 인쇄 창(PrintManager)으로 넘깁니다.
+         * 웹뷰에는 인쇄 대화상자가 없어 그대로 두면 아무 일도 일어나지 않습니다.
+         * 인쇄 창에서 "PDF로 저장" 을 고르면 PDF 파일로 받을 수 있습니다.
+         */
+        @JavascriptInterface
+        fun printPage() {
+            runOnUiThread {
+                try {
+                    val printManager = getSystemService(Context.PRINT_SERVICE) as? PrintManager
+                    if (printManager == null) {
+                        Toast.makeText(this@MainActivity, "인쇄 기능을 사용할 수 없습니다.", Toast.LENGTH_SHORT).show()
+                        return@runOnUiThread
+                    }
+                    val adapter = webView.createPrintDocumentAdapter(PRINT_JOB_NAME)
+                    val attributes = PrintAttributes.Builder()
+                        .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                        .build()
+                    printManager.print(PRINT_JOB_NAME, adapter, attributes)
+                } catch (e: Exception) {
+                    Log.w(TAG, "print failed", e)
+                    Toast.makeText(this@MainActivity, "인쇄 창을 열지 못했습니다.", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
         /** CORS 제한을 우회하기 위한 네이티브 HTTP GET. 결과는 window.__nativeHttpResult 로 전달됩니다. */
         @JavascriptInterface
         fun httpGet(id: String, url: String) {
@@ -812,11 +847,12 @@ class MainActivity : AppCompatActivity() {
         private const val TAG = "ReadingLog"
         private const val ASSETS_HOST = "appassets.androidplatform.net"
         private const val START_URL = "https://appassets.androidplatform.net/assets/index.html"
-        private const val DOWNLOAD_FOLDER = "ReadingLog"
-        private const val VERSION_NAME = "1.3.1"
+        private const val DOWNLOAD_FOLDER = "OldCarArchive"
+        private const val PRINT_JOB_NAME = "국산 자동차 올드카 도감"
+        private const val VERSION_NAME = "1.0.0"
         private const val MAX_IMPORT_BYTES = 64L * 1024 * 1024
         private const val MAX_STORE_BYTES = 64 * 1024 * 1024
-        private val CREAM_COLOR = 0xFFFBFAF1.toInt()
+        private val CREAM_COLOR = 0xFFF8F5EE.toInt()
 
         // 앱 내부 화면 이동/모달 닫기를 먼저 시도하고, 처리되지 않았으면 false를 반환합니다.
         private const val BACK_SCRIPT =
@@ -825,5 +861,106 @@ class MainActivity : AppCompatActivity() {
         // 공유/열기로 받은 백업을 자바스크립트가 가져가게 합니다(있으면).
         private const val IMPORT_CHECK_SCRIPT =
             "(function(){try{window.__checkPendingImport && window.__checkPendingImport();}catch(e){}})()"
+
+        /**
+         * 웹뷰 안에서 만든 파일(엑셀·JSON 백업)을 다운로드 폴더에 저장하고,
+         * 새 창 링크를 기본 브라우저로 넘깁니다.
+         *
+         * index.html 은 XLSX.writeFile / <a download> 로 파일을 내려받습니다.
+         * 웹뷰에는 다운로드 관리자가 없어 그대로 두면 아무 일도 일어나지 않으므로,
+         * blob: 주소를 만든 그 Blob 을 붙잡아 두었다가 base64 로 AndroidBridge 에 넘깁니다.
+         */
+        private const val DOWNLOAD_BRIDGE_SCRIPT = """(function(){
+  if (window.__androidSaveBridge) return;
+  window.__androidSaveBridge = true;
+  var bridge = window.AndroidBridge;
+  if (!bridge || !bridge.saveBase64File) return;
+  var blobs = new Map();
+  var origCreate = URL.createObjectURL;
+  var origRevoke = URL.revokeObjectURL;
+  URL.createObjectURL = function(obj){
+    var url = origCreate.call(URL, obj);
+    try { blobs.set(url, obj); } catch(e) {}
+    return url;
+  };
+  URL.revokeObjectURL = function(url){
+    try { origRevoke.call(URL, url); } catch(e) {}
+  };
+  function guessMime(name){
+    var n = (name || '').toLowerCase();
+    if (n.slice(-5) === '.xlsx') return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    if (n.slice(-4) === '.csv') return 'text/csv';
+    if (n.slice(-5) === '.json') return 'application/json';
+    if (n.slice(-4) === '.png') return 'image/png';
+    if (n.slice(-4) === '.jpg' || n.slice(-5) === '.jpeg') return 'image/jpeg';
+    return 'application/octet-stream';
+  }
+  function saveBlob(blob, name){
+    if (!blob) { bridge.toast('파일을 만들지 못했습니다.'); return; }
+    var mime = blob.type;
+    if (!mime || mime === 'application/octet-stream') mime = guessMime(name);
+    var reader = new FileReader();
+    reader.onload = function(){
+      var text = String(reader.result || '');
+      var comma = text.indexOf(',');
+      var data = comma >= 0 ? text.slice(comma + 1) : '';
+      if (!data) { bridge.toast('파일을 저장하지 못했습니다.'); return; }
+      var result = bridge.saveBase64File(name, mime, data);
+      if (result && result.indexOf('OK') === 0) {
+        bridge.toast('저장됨: ' + name);
+      } else {
+        bridge.toast('파일 저장 실패: ' + result);
+      }
+    };
+    reader.onerror = function(){ bridge.toast('파일을 읽지 못했습니다.'); };
+    reader.readAsDataURL(blob);
+  }
+  function dataUrlToBlob(url){
+    var comma = url.indexOf(',');
+    if (comma < 0) return null;
+    var meta = url.slice(5, comma);
+    var body = url.slice(comma + 1);
+    var mime = meta.split(';')[0] || 'application/octet-stream';
+    var binary = meta.indexOf('base64') >= 0 ? atob(body) : decodeURIComponent(body);
+    var bytes = new Uint8Array(binary.length);
+    for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i) & 0xff;
+    return new Blob([bytes], { type: mime });
+  }
+  var origClick = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function(){
+    try {
+      var href = this.getAttribute('href') || '';
+      var name = this.getAttribute('download');
+      if (name && /^blob:/i.test(href)) {
+        var held = blobs.get(href);
+        if (held) { saveBlob(held, name); return; }
+        fetch(href).then(function(r){ return r.blob(); }).then(function(b){ saveBlob(b, name); }).catch(function(){});
+        return;
+      }
+      if (name && /^data:/i.test(href)) {
+        var made = dataUrlToBlob(href);
+        if (made) { saveBlob(made, name); return; }
+      }
+    } catch(e) {}
+    return origClick.apply(this, arguments);
+  };
+  var origOpen = window.open;
+  window.open = function(url){
+    try {
+      if (url && /^https?:/i.test(String(url))) {
+        bridge.openUrl(String(url));
+        return null;
+      }
+    } catch(e) {}
+    return origOpen ? origOpen.apply(window, arguments) : null;
+  };
+  var origPrint = window.print;
+  window.print = function(){
+    try {
+      if (bridge.printPage) { bridge.printPage(); return; }
+    } catch(e) {}
+    return origPrint ? origPrint.apply(window, arguments) : undefined;
+  };
+})()"""
     }
 }
