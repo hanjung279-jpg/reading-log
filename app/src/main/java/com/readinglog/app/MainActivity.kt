@@ -811,7 +811,13 @@ class MainActivity : AppCompatActivity() {
             if (bytes.size > MAX_STORE_BYTES) return "ERR:too-large"
             return try {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    writeAutoBackupToDownloads(bytes)
+                    try {
+                        writeAutoBackupToDownloads(bytes)
+                    } catch (e: Exception) {
+                        // 다운로드 폴더 쓰기가 막히면 앱 전용 폴더로 조용히 대체합니다.
+                        Log.w(TAG, "downloads auto backup failed, fallback", e)
+                        writeAutoBackupLegacy(bytes)
+                    }
                 } else {
                     writeAutoBackupLegacy(bytes)
                 }
