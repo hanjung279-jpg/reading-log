@@ -873,6 +873,31 @@ class MainActivity : AppCompatActivity() {
         private const val DOWNLOAD_BRIDGE_SCRIPT = """(function(){
   if (window.__androidSaveBridge) return;
   window.__androidSaveBridge = true;
+  window.__androidBack = function(){
+    try {
+      var order = ['confirm-modal', 'settings-modal', 'print-choice-modal', 'compare-modal', 'car-modal'];
+      var closers = {
+        'settings-modal': 'closeSettingsModal',
+        'print-choice-modal': 'closePrintChoiceModal',
+        'compare-modal': 'closeCompareModal',
+        'car-modal': 'closeCarModalKeepDraft'
+      };
+      for (var i = 0; i < order.length; i++) {
+        var id = order[i];
+        var el = document.getElementById(id);
+        if (!el || el.classList.contains('hidden')) continue;
+        if (id === 'confirm-modal') {
+          var cancel = document.getElementById('confirm-cancel-btn');
+          if (cancel) { cancel.click(); return true; }
+        }
+        var fn = window[closers[id]];
+        if (typeof fn === 'function') { fn(); return true; }
+        el.classList.add('hidden');
+        return true;
+      }
+    } catch(e) {}
+    return false;
+  };
   var bridge = window.AndroidBridge;
   if (!bridge || !bridge.saveBase64File) return;
   var blobs = new Map();
