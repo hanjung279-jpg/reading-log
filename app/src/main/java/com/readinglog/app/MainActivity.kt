@@ -589,7 +589,8 @@ class MainActivity : AppCompatActivity() {
             val attributes = PrintAttributes.Builder()
                 .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
                 .build()
-            val adapter = webView.createPrintDocumentAdapter("우드 라이브러리 인쇄", attributes)
+            @Suppress("DEPRECATION")
+            val adapter = webView.createPrintDocumentAdapter("우드 라이브러리 인쇄")
             printManager.print("우드 라이브러리", adapter, attributes)
         } catch (e: Exception) {
             Log.e(TAG, "print failed", e)
