@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- 우드 라이브러리 · 통합 디자인(한 파일) · v3.7.0 -->
+<!-- 우드 라이브러리 · 통합 디자인(한 파일) · v3.8.1 -->
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f7f8fa">
 <title>WOOD LIBRARY · 독서 기록장</title>
@@ -7025,6 +7025,42 @@ function normText(t){
     .replace(/[ \t]{2,}/g, ' ')
     .trim();
 }
+/* ---------- 구글 AI 답변에 섞여 오는 링크·URL 걷어내기 (v3.8.1 · #3291) ----------
+ * 구글 AI 모드 답변을 복사하면 책 제목 뒤에 (https://www.google.com/search?kgmid=…&q=…)
+ * 같은 긴 주소가 함께 붙어 옵니다. 문제·보기·정답·풀이 어디에 붙어 있어도 화면에는
+ * 글자만 남도록 지웁니다. 주소가 사라진 자리에서 닫는 인용부호(『…』)가 없어지면 다시 닫아 줍니다. */
+function stripAiUrls(text){
+  let t = String(text == null ? '' : text);
+  if (!t) return '';
+  if (!/https?:\/\/|www\.|\[[^\]\n]{0,200}\]\s*\(/i.test(t)) return t;
+  /* 1) [표시텍스트](https://…) → 표시텍스트 */
+  t = t.replace(/\[([^\]\n]{0,200})\]\(\s*<?(?:https?:\/\/|www\.)[^)\s]*>?(?:\s+"[^"]*")?\s*\)/gi, '$1');
+  /* 2) 괄호·대괄호 안에만 들어 있는 주소는 괄호째 지웁니다 */
+  t = t.replace(/[(\[{（【]\s*<?(?:https?:\/\/|www\.)[^)\]}>】）]*[)\]}>】）]/gi, ' ');
+  /* 3) 괄호 밖에 홀로 붙은 주소는 주소만 지우고 문장부호는 남깁니다 */
+  t = t.replace(/(?:https?:\/\/|www\.)[^\s<>"'`]+/gi, m => {
+    const tail = (m.match(/[.,;:!?]+$/) || [''])[0];
+    return tail ? tail[0] : '';
+  });
+  /* 4) 빈 괄호()·대괄호[], 겹친 공백, 문장부호 앞 공백 정리 */
+  t = t.replace(/[(\[{（【]\s*[)\]}>】）]/g, ' ');
+  t = t.replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+$/gm, '');
+  t = t.replace(/\s+([,.;:!?、。])/g, '$1');
+  t = t.replace(/([,.;:!?、。])\1+/g, '$1');
+  /* 5) 주소를 지운 자리에서 닫는 인용부호가 사라진 『…』·「…」를 마저 닫아 줍니다 */
+  const opens = (t.match(/[『「]/g) || []).length, closes = (t.match(/[』」]/g) || []).length;
+  if (opens > closes) {
+    const PART = '에서는|에게는|에서도|에서|에게|으로|부터|까지|한테|처럼|보다|의|은|는|이|가|을|를|과|와|에|로|도|만';
+    t = t.replace(new RegExp('『([^』\\n]{1,80}?)\\s+(' + PART + ')(?=[\\s,.;:!?]|$)', 'g'), '『$1』$2');
+    t = t.replace(new RegExp('「([^」\\n]{1,80}?)\\s+(' + PART + ')(?=[\\s,.;:!?]|$)', 'g'), '「$1」$2');
+  }
+  /* 6) 주소를 지운 자리에서 닫는 인용부호·문장부호와 조사가 떨어져 있으면 다시 붙입니다 */
+  t = t.replace(/([』」”’)\]]|[!?.,~])\s+(에서는|에서도|에게는|에서|에게|으로|부터|까지|한테|처럼|보다|의|은|는|이|가|을|를|과|와|에|로|도|만)(?=\s|$|[,.;:!?])/g, '$1$2');
+  return t.replace(/[ \t]{2,}/g, ' ').trim();
+}
+/* 화면에 보여 줄 때도 한 번 더 걸러 오래 저장된 퀴즈·오답·변형 데이터에 남은 주소를 감춥니다. */
+function aqText(s){ return esc(stripAiUrls(s)); }
+
 function ansOf(tok, kind){
   const s = String(tok == null ? '' : tok).trim();
   if (!s) return -1;
@@ -7144,7 +7180,7 @@ function stripPromptEcho(text) {
 }
 /* 보기 없이 '정답:'만 있는 단답형·서술형 답변 읽기 */
 function parseOpenQuiz(text) {
-  const t = String(text || '');
+  const t = stripAiUrls(String(text || ''));
   if (!t) return [];
   const lines = t.split('\n');
   const cands = [];
@@ -7172,7 +7208,7 @@ function parseOpenQuiz(text) {
 }
 
 function parseQuiz(raw){
-  let text = normText(raw);
+  let text = stripAiUrls(normText(raw));
   if (!text) return { items: [] };
   if (promptEcho(text)) return { items: [], promptOnly: true };
   text = stripPromptEcho(text);
@@ -7208,9 +7244,9 @@ function parseQuiz(raw){
     const head = ans ? b.text.slice(0, ans.at) : b.text;
     const sp = splitOptions(head) || splitOptions(b.text);
     if (!sp) continue;
-    const q = sp.qtext.replace(/^\s*(?:문제\s*)?\d{1,2}\s*[.)．:]\s*/, '').trim();
+    const q = stripAiUrls(sp.qtext.replace(/^\s*(?:문제\s*)?\d{1,2}\s*[.)．:]\s*/, '').trim());
     if (!q) continue;
-    items.push({ no: items.length + 1, q, ch: sp.opts.slice(0, 4), a: ans ? ans.index : -1, why: findWhy(b.text, ans ? ans.end : undefined) });
+    items.push({ no: items.length + 1, q, ch: sp.opts.slice(0, 4).map(stripAiUrls), a: ans ? ans.index : -1, why: stripAiUrls(findWhy(b.text, ans ? ans.end : undefined)) });
   }
   const list = items.filter(x => x.ch.length === 4 && x.q);
   if (list.some(x => x.a < 0)) {
@@ -7678,22 +7714,22 @@ function viewAiQuestion() {
   const pct = Math.round(((aq.idx + (graded ? 1 : 0)) / total) * 100);
   const options = open ? '' : it.ch.map((c, i) => {
     const cls = graded ? (known && i === it.a ? 'right' : (i === picked ? (known ? 'wrong' : 'on') : 'off')) : '';
-    return `<button type="button" class="${cls}" data-act="aqPick" data-arg="${i}"${graded ? ' disabled' : ''}><span class="n">${letters[i]}</span><span>${esc(c)}</span></button>`;
+    return `<button type="button" class="${cls}" data-act="aqPick" data-arg="${i}"${graded ? ' disabled' : ''}><span class="n">${letters[i]}</span><span>${aqText(c)}</span></button>`;
   }).join('');
   let feedback = '';
   if (graded) {
     const head = correct ? '정답이에요! 책 내용을 잘 기억하고 있네요 👏'
       : known ? '아쉬워요! 괜찮아요, 풀이를 보면 바로 알 수 있어요'
       : '스스로 채점했어요 · 괜찮아요, 풀이를 꼭 읽어 보세요';
-    const ansLine = open ? `<div><span class="ans">정답 ${esc(it.ans || '')}</span></div>`
-      : known ? `<div><span class="ans">정답 ${letters[it.a]} ${esc(it.ch[it.a])}</span></div>` : '';
-    const whyLine = it.why ? `<div style="margin-top:5px">${esc(it.why)}</div>` : '';
+    const ansLine = open ? `<div><span class="ans">정답 ${aqText(it.ans || '')}</span></div>`
+      : known ? `<div><span class="ans">정답 ${letters[it.a]} ${aqText(it.ch[it.a])}</span></div>` : '';
+    const whyLine = it.why ? `<div style="margin-top:5px">${aqText(it.why)}</div>` : '';
     feedback = `<div class="rc-fb ${correct ? 'ok' : 'no'}"><b>${head}</b>${ansLine}${whyLine}</div>
     <div class="rc-acts"><button type="button" class="btn primary" data-act="aqNext">${aq.idx + 1 >= total ? '제출하고 채점하기' : '다음 문제'}</button></div>`;
   } else if (open) {
     feedback = `<div class="aq-self"><p class="rc-muted">답을 말이나 글로 써 본 뒤 정답을 확인해 보세요. 틀려도 괜찮아요.</p>
       <div class="rc-acts"><button type="button" class="btn" data-act="aqReveal">정답 보기</button></div>
-      ${aq.revealed ? `<div class="rc-fb"><b>정답</b><div><span class="ans">${esc(it.ans || '')}</span></div>${it.why ? `<div style="margin-top:5px">${esc(it.why)}</div>` : ''}</div>
+      ${aq.revealed ? `<div class="rc-fb"><b>정답</b><div><span class="ans">${aqText(it.ans || '')}</span></div>${it.why ? `<div style="margin-top:5px">${aqText(it.why)}</div>` : ''}</div>
       <div class="rc-acts"><button type="button" class="btn primary" data-act="aqSelf" data-arg="1">맞았어요</button><button type="button" class="btn ghost" data-act="aqSelf" data-arg="0">틀렸어요</button></div>` : ''}</div>`;
   } else {
     feedback = `<div class="rc-acts"><button type="button" class="btn primary" data-act="aqNext" disabled>답을 먼저 골라 주세요</button></div>`;
@@ -7706,7 +7742,7 @@ function viewAiQuestion() {
       <span class="aq-tag">AI 퀴즈</span>
     </div>
     <div class="rc-bar"><i style="width:${pct}%"></i></div>
-    <p class="aq-q">${esc(it.q)}</p>
+    <p class="aq-q">${aqText(it.q)}</p>
     ${open ? '' : `<div class="rc-ch">${options}</div>`}
     ${feedback}
   </section>`;
@@ -7727,9 +7763,9 @@ function viewAiResult(){
     const a = aq.answers[i] || {};
     const marks = ['①', '②', '③', '④'];
     return `<div class="rc-rev">
-      <b><span class="rc-dot ${a.correct ? 'ok' : (it.a >= 0 ? 'no' : '')}">${a.correct ? '✔' : (it.a >= 0 ? '✘' : '·')}</span> ${i + 1}. ${esc(it.q)}</b>
+      <b><span class="rc-dot ${a.correct ? 'ok' : (it.a >= 0 ? 'no' : '')}">${a.correct ? '✔' : (it.a >= 0 ? '✘' : '·')}</span> ${i + 1}. ${aqText(it.q)}</b>
       <div style="color:var(--sub);font-size:12.8px;margin-top:2px">내 답 ${marks[a.picked] || '-'} · 정답 ${it.a >= 0 ? marks[it.a] : '확인 못 함'}</div>
-      ${it.why ? `<div class="why">${esc(it.why)}</div>` : ''}
+      ${it.why ? `<div class="why">${aqText(it.why)}</div>` : ''}
     </div>`;
   }).join('');
   return `
@@ -8000,7 +8036,7 @@ window.__androidBack = function () {
 };
 
 /* 마지막 퀴즈의 정답을 확인할 수 있게 (테스트·디버깅용) */
-window.woodAiQuiz = { aq, parseQuiz, promptFor, googleAiUrl, openExternal, copy: aqCopy, results: aqResults, last: aqLast,
+window.woodAiQuiz = { aq, parseQuiz, stripUrls: stripAiUrls, promptFor, googleAiUrl, openExternal, copy: aqCopy, results: aqResults, last: aqLast,
   setTab: v => { readingTab = v; }, tab: () => readingTab };
 })();
 </script>
@@ -9126,6 +9162,9 @@ const L = Object.assign({ page: 'list', g: 3, m: 2, s: '수학', u: 0, qi: 0, pi
 if (!L.mb || typeof L.mb !== 'object') L.mb = { stage: 'setup', type: 'wrong', pick: 0, input: '', prompt: '', paste: '', items: [], i: 0, ans: [], pick2: null, revealed2: false, note: '' };
 if (!L.res || typeof L.res !== 'object') L.res = {};
 const T = s => (typeof esc === 'function' ? esc(s) : String(s == null ? '' : s));
+/* v3.8.1: 저장해 둔 변형 문제에도 구글 AI 답변의 긴 주소가 남아 있을 수 있어 보여 주기 전에 걷어냅니다. */
+const CL = s => { try { const w = window.woodAiQuiz; return (w && w.stripUrls) ? w.stripUrls(s) : s; } catch (e) { return s; } };
+const TC = s => T(CL(s));
 
 function unitsFor(g, m, s) { return UNITS.filter(u => u.g === g && u.m === m && u.s === s); }
 function subjAvail(g) { return SUBJECTS.filter(s => unitsFor(g, 1, s).length || unitsFor(g, 2, s).length); }
@@ -9311,9 +9350,9 @@ function mbView() {
     const answered = L.mb.pick2 !== null, ok = answered && L.mb.pick2 === it.a;
     return `<section class="card">
       <div class="ln-top"><button type="button" class="rc-back" data-ln="mb:setup">‹ 변형</button><span class="ln-mini">변형 문제</span><span class="ln-badge">${L.mb.i + 1} / ${L.mb.items.length}</span></div>
-      <p class="ln-q">${T(it.q)}</p>
-      <div class="ln-ch">${it.ch.map((c, i) => `<button type="button" class="${answered ? (i === it.a ? 'right' : (i === L.mb.pick2 ? 'wrong' : 'off')) : ''}" data-ln="mbopt:${i}"${answered ? ' disabled' : ''}>${'①②③④'[i]} ${T(c)}</button>`).join('')}</div>
-      ${answered ? `<div class="rc-fb ${ok ? 'ok' : 'no'}"><b>${ok ? '정답이에요! 👏' : '아쉬워요, 풀이를 읽어 보세요'}</b><div><span class="ans">정답 ${'①②③④'[it.a]} ${T(it.ch[it.a])}</span></div>${it.why ? `<div style="margin-top:5px">${T(it.why)}</div>` : ''}</div>
+      <p class="ln-q">${TC(it.q)}</p>
+      <div class="ln-ch">${it.ch.map((c, i) => `<button type="button" class="${answered ? (i === it.a ? 'right' : (i === L.mb.pick2 ? 'wrong' : 'off')) : ''}" data-ln="mbopt:${i}"${answered ? ' disabled' : ''}>${'①②③④'[i]} ${TC(c)}</button>`).join('')}</div>
+      ${answered ? `<div class="rc-fb ${ok ? 'ok' : 'no'}"><b>${ok ? '정답이에요! 👏' : '아쉬워요, 풀이를 읽어 보세요'}</b><div><span class="ans">정답 ${'①②③④'[it.a]} ${TC(it.ch[it.a])}</span></div>${it.why ? `<div style="margin-top:5px">${TC(it.why)}</div>` : ''}</div>
         <div class="rc-acts"><button type="button" class="btn primary" data-ln="mbnext">${L.mb.i + 1 >= L.mb.items.length ? '변형 문제 마치기' : '다음 변형 문제'}</button></div>` : ''}
     </section>`;
   }
@@ -10582,7 +10621,7 @@ function myAboutScreen(){
   return '<section class="card"><h2>앱 정보</h2>' +
     '<div class="rows" style="display:grid;gap:6px;font-size:13px">' +
     '<div style="display:flex;justify-content:space-between"><span style="color:#89765C">앱</span><b>우드 라이브러리</b></div>' +
-    '<div style="display:flex;justify-content:space-between"><span style="color:#89765C">버전</span><b>v3.8.0</b></div>' +
+    '<div style="display:flex;justify-content:space-between"><span style="color:#89765C">버전</span><b>v3.8.1</b></div>' +
     '<div style="display:flex;justify-content:space-between"><span style="color:#89765C">사용자</span><b>' + esc(profile().name) + '</b></div>' +
     '<div style="display:flex;justify-content:space-between"><span style="color:#89765C">화면</span><b>' + document.documentElement.clientWidth + ' × ' + document.documentElement.clientHeight + '</b></div></div>' +
     '<p class="muted" style="margin-top:10px">독서 기록·평가·학습 기록은 모두 이 기기 안에만 저장되고 외부로 보내지 않습니다. 구글 AI 모드에 붙여넣는 프롬프트는 보호자가 직접 눌렀을 때만 복사·전송됩니다.</p>' +
@@ -11070,6 +11109,20 @@ window.snLangSeg = snLangSeg;
 window.woodScreens = { home: snHome, records: snRecords, shelf: snShelf, search: snSearch };
 })();
 </script>
+
+<style id="wood-v381-css">
+/* ===== 우드 라이브러리 v3.8.1 · 긴 주소가 화면을 밀어내지 않게 (#3291) =====
+ * 긴 URL 한 줄이 들어오면 문서 폭이 화면(412px)보다 몇 배로 넓어지고, 그때는
+ * position:fixed 인 상단·하단 메뉴가 넓은 레이아웃 가운데로 밀려 화면 밖으로 나갑니다.
+ * 긴 글자도 카드 안에서 줄바꿈되게 하고, 넘치는 가로 폭은 잘라 항상 화면 폭을 지킵니다. */
+html,body{overflow-x:clip}
+.aq-q,.ln-q,.rc-fb,.rc-fb>div,.rc-rev b,.rc-rev .why,.rc-ch button,.ln-ch button,.ln-src b,.aq-paste,.aq-prompt{
+  overflow-wrap:anywhere;word-break:keep-all}
+.aq-q,.ln-q{word-break:keep-all}
+/* 본문이 상·하단 메뉴에 가리지 않도록 여백은 스크립트(syncMenuSpacing)가 재고, 그 전에도 최소값을 유지합니다. */
+body{padding-top:calc(56px + env(safe-area-inset-top) + 10px);
+     padding-bottom:calc(72px + env(safe-area-inset-bottom) + 14px)}
+</style>
 
 </body>
 </html>
