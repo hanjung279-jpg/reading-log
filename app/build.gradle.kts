@@ -11,8 +11,8 @@ android {
         applicationId = "com.readinglog.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 22
-        versionName = "3.8.1"
+        versionCode = 23
+        versionName = "3.8.2"
 
         vectorDrawables {
             useSupportLibrary = true

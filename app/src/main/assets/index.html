@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- 우드 라이브러리 · 통합 디자인(한 파일) · v3.8.1 -->
+<!-- 우드 라이브러리 · 통합 디자인(한 파일) · v3.8.2 -->
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f7f8fa">
 <title>WOOD LIBRARY · 독서 기록장</title>
@@ -9145,6 +9145,16 @@ html.dk .ln-verdict{background:#2b3468;color:#dfe4ff}
 );
 
 </script>
+<style id="wood-v382-learn-css">
+/* ===== 우드 라이브러리 v3.8.2 · 직접 입력 사진 찍기·갤러리 선택 (#3330) ===== */
+.ln-photo{margin:8px 0 2px}
+.ln-photo-btns{display:flex;gap:6px;flex-wrap:wrap}
+.ln-photo-btns .btn{flex:1 1 0;min-width:0}
+.ln-photo-prev{display:flex;align-items:center;gap:8px;margin-top:8px}
+.ln-photo-prev img{width:76px;height:76px;object-fit:cover;border-radius:9px;border:1px solid var(--line-strong,#d5c9b7);background:#fff}
+.ln-photo-guide{margin:8px 0 0;border-style:solid;background:#f7f1e5;color:#5b5445;font-size:12.4px;line-height:1.62;border-color:var(--line-strong,#d5c9b7)}
+html.dk .ln-photo-guide{background:#20283a;color:#cfc7b6}
+</style>
 <script id="wood-v36-learn">/* ===== 우드 라이브러리 v3.6.0 · 📝 학습 (초1~6 · 5과목 단원 형성평가 + 문제 변형) ===== */
 (() => {
 'use strict';
@@ -9165,6 +9175,9 @@ const T = s => (typeof esc === 'function' ? esc(s) : String(s == null ? '' : s))
 /* v3.8.1: 저장해 둔 변형 문제에도 구글 AI 답변의 긴 주소가 남아 있을 수 있어 보여 주기 전에 걷어냅니다. */
 const CL = s => { try { const w = window.woodAiQuiz; return (w && w.stripUrls) ? w.stripUrls(s) : s; } catch (e) { return s; } };
 const TC = s => T(CL(s));
+/* v3.8.2 (#3330): 직접 입력에서 찍거나 고른 문제 사진(미리보기 썸네일)을 화면 사이에만 들고 있습니다. */
+let mbPhoto = '';
+const mbHasInput = () => !!mbPhoto || !!String(L.mb.input || '').trim();
 
 function unitsFor(g, m, s) { return UNITS.filter(u => u.g === g && u.m === m && u.s === s); }
 function subjAvail(g) { return SUBJECTS.filter(s => unitsFor(g, 1, s).length || unitsFor(g, 2, s).length); }
@@ -9305,6 +9318,41 @@ function mbQuestion() {
   const isC = !!(it.o && it.o.length);
   return { q: it.q, a: isC ? it.o[it.a] : it.a, w: it.w, d: DIFF[idx] || '쉬움', idx };
 }
+/* v3.8.2 (#3330): 사진만 첨부해도 만들 수 있는 사진용 변형 프롬프트 */
+function mbPhotoPrompt() {
+  const u = curUnit(), memo = String(L.mb.input || '').trim();
+  const meta = ['초등학교 ' + L.g + '학년 ' + L.m + '학기', L.s + ' 과목'];
+  if (u && u.n) meta.push("'" + u.n + "' 단원");
+  return `첨부한 사진 속 문제를 보고, 같은 난이도 1문제·한 단계 쉬운 1문제·한 단계 어려운 1문제씩 변형 문제 3개를 만들어 주세요.
+
+[기준] ${meta.join(' · ')}${memo ? '\n[추가 메모] ' + memo : ''}
+
+[만들 문제]
+1. 같은 난이도의 문제 1개 (사진 속 문제와 같은 개념, 숫자나 상황만 바꿔서)
+2. 한 단계 쉬운 문제 1개 (기초 개념만 확인하는 문제)
+3. 한 단계 어려운 문제 1개 (조건이 하나 더 붙은 문제)
+
+[과목별 지침]
+- ${SUBJ_GUIDE[L.s] || ''}
+- 아이가 읽기 쉬운 말로 쓰고, 문제마다 정답과 눈높이 풀이를 꼭 붙여 주세요.
+- 아이의 이름·학교 같은 개인 정보는 쓰지 마세요.
+
+[답변은 꼭 이 형식으로]
+1. 문제
+① 보기 ② 보기 ③ 보기 ④ 보기
+정답: ②
+풀이: 쉬운 풀이
+
+2. 문제
+① 보기 ② 보기 ③ 보기 ④ 보기
+정답: ④
+풀이: 쉬운 풀이
+
+3. 문제
+① 보기 ② 보기 ③ 보기 ④ 보기
+정답: ①
+풀이: 쉬운 풀이`;
+}
 function mbPrompt() {
   const u = curUnit(), q = mbQuestion();
   if (!u || !q) return '';
@@ -9369,10 +9417,18 @@ function mbView() {
       <button type="button" class="ln-chip${L.mb.type === 'pick' ? ' on' : ''}" data-ln="mbsrc:pick">문제 고르기</button>
       <button type="button" class="ln-chip${L.mb.type === 'input' ? ' on' : ''}" data-ln="mbsrc:input">직접 입력</button></div>
     ${L.mb.type === 'pick' ? `<div class="ln-row">${u.it.map((x, i) => `<button type="button" class="ln-chip${L.mb.pick === i ? ' on' : ''}" data-ln="mbpick:${i}">${DIFF[i]}</button>`).join('')}</div>` : ''}
-    ${L.mb.type === 'input' ? `<textarea id="lnInput" class="aq-paste" rows="3" placeholder="원래 문제를 적어 주세요" aria-label="원래 문제">${T(L.mb.input)}</textarea>` : ''}
-    ${q && q.q ? `<div class="ln-src"><small>${T(q.d)} · ${T(u.n)}</small><b>${T(q.q)}</b>${q.a ? `<span>정답 ${T(q.a)}</span>` : ''}</div>` : `<p class="rc-muted">바탕 문제를 골라 주세요.</p>`}
-    <div class="rc-acts"><button type="button" class="btn" data-ln="mbprompt">프롬프트 만들기</button></div>
+    ${L.mb.type === 'input' ? `<textarea id="lnInput" class="aq-paste" rows="3" placeholder="원래 문제를 적어 주세요 (사진만 있어도 돼요)" aria-label="원래 문제">${T(L.mb.input)}</textarea>
+    <div class="ln-photo">
+      <div class="ln-photo-btns"><label class="btn ghost small">📷 사진 찍기<input type="file" id="mbPhotoCam" accept="image/*" capture="environment" hidden aria-label="사진 찍기"></label><label class="btn ghost small">🖼 갤러리 선택<input type="file" id="mbPhotoGal" accept="image/*" hidden aria-label="갤러리 선택"></label></div>
+      ${mbPhoto ? `<div class="ln-photo-prev"><img src="${mbPhoto}" alt="첨부한 문제 사진 미리보기"><button type="button" class="btn ghost tiny" data-ln="mbphoto:clear">사진 지우기</button></div>` : ''}
+    </div>` : ''}
+    ${q && q.q ? `<div class="ln-src"><small>${T(q.d)} · ${T(u.n)}</small><b>${T(q.q)}</b>${q.a ? `<span>정답 ${T(q.a)}</span>` : ''}</div>`
+      : (L.mb.type === 'input'
+        ? (mbPhoto ? `<div class="ln-src"><small>사진 첨부</small><b>첨부한 사진 속 문제로 변형 문제를 만들어요</b></div>` : `<p class="rc-muted">문제를 사진으로 찍거나 아래에 적어 주세요.</p>`)
+        : `<p class="rc-muted">바탕 문제를 골라 주세요.</p>`)}
+    <div class="rc-acts"><button type="button" class="btn" data-ln="mbprompt"${L.mb.type === 'input' && !mbHasInput() ? ' disabled' : ''}>프롬프트 만들기</button></div>
     ${L.mb.prompt ? `<label class="lbl" for="lnPrompt">보낼 프롬프트</label><textarea id="lnPrompt" class="aq-prompt" spellcheck="false" aria-label="보낼 프롬프트">${T(L.mb.prompt)}</textarea>
+    ${L.mb.photoPrompt ? `<p class="ln-guide ln-photo-guide">① '구글 AI 모드 열기'를 누르면 프롬프트가 자동 복사돼요 → ② 구글 AI 창에서 사진 아이콘을 눌러 찍은 사진을 올리고 복사된 프롬프트를 붙여넣기 해 주세요 → ③ 받은 답변을 아래에 붙여넣어 풀기!</p>` : ''}
     <div class="rc-acts"><button type="button" class="btn primary" data-ln="mbgoogle">🔍 구글 AI 모드 열기</button><button type="button" class="btn" data-ln="mbcopy">📋 복사</button></div>
     <label class="lbl" for="lnPaste">받은 답변 붙여넣기</label>
     <textarea id="lnPaste" class="aq-paste" spellcheck="false" placeholder="구글 AI 답변을 붙여넣기" aria-label="답변 붙여넣기">${T(L.mb.paste)}</textarea>
@@ -9441,12 +9497,18 @@ document.addEventListener('click', e => {
       go('mb'); return;
     }
   }
-  if (k === 'mbsrc') { L.mb.type = v; L.mb.prompt = ''; L.mb.note = ''; if (v === 'wrong') { const u = curUnit(), w = [0, 1, 2].find(i => unitAnswers(u)[i] === false); L.mb.pick = w === undefined ? L.mb.pick : w; } save(); render(); return; }
+  if (k === 'mbsrc') { L.mb.type = v; L.mb.prompt = ''; L.mb.note = ''; L.mb.photoPrompt = false; if (v !== 'input') mbPhoto = ''; if (v === 'wrong') { const u = curUnit(), w = [0, 1, 2].find(i => unitAnswers(u)[i] === false); L.mb.pick = w === undefined ? L.mb.pick : w; } save(); render(); return; }
   if (k === 'mbpick') { L.mb.pick = Number(v); L.mb.prompt = ''; save(); render(); return; }
+  if (k === 'mbphoto') {
+    if (v === 'clear') { mbPhoto = ''; L.mb.prompt = ''; L.mb.photoPrompt = false; save(); render(); if (typeof toast === 'function') toast('사진을 지웠어요'); }
+    return;
+  }
   if (k === 'mbprompt') {
     const input = document.getElementById('lnInput');
     if (input) L.mb.input = input.value;
-    L.mb.prompt = mbPrompt(); L.mb.note = ''; save(); render(); return;
+    if (mbPhoto) { L.mb.prompt = mbPhotoPrompt(); L.mb.photoPrompt = true; }
+    else { L.mb.prompt = mbPrompt(); L.mb.photoPrompt = false; }
+    L.mb.note = ''; save(); render(); return;
   }
   if (k === 'mbcopy') {
     const box = document.getElementById('lnPrompt'); if (box) L.mb.prompt = box.value;
@@ -9495,9 +9557,45 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   const t = e.target;
   if (!t) return;
-  if (t.id === 'lnInput') { L.mb.input = t.value; L.mb.prompt = ''; }
+  if (t.id === 'lnInput') { L.mb.input = t.value; L.mb.prompt = ''; L.mb.photoPrompt = false; }
   else if (t.id === 'lnPrompt') L.mb.prompt = t.value;
   else if (t.id === 'lnPaste') L.mb.paste = t.value;
+});
+
+/* v3.8.2 (#3330): 사진 찍기·갤러리 선택 → 축소 썸네일 미리보기 */
+function mbThumb(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      try {
+        const max = 720, w = img.naturalWidth || 1, h = img.naturalHeight || 1;
+        const r = Math.min(1, max / Math.max(w, h));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(w * r)); c.height = Math.max(1, Math.round(h * r));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL('image/jpeg', 0.72));
+      } catch (err) { URL.revokeObjectURL(url); reject(err); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image decode failed')); };
+    img.src = url;
+  });
+}
+document.addEventListener('change', async e => {
+  const t = e.target;
+  if (!t || (t.id !== 'mbPhotoCam' && t.id !== 'mbPhotoGal')) return;
+  const file = t.files && t.files[0];
+  t.value = '';
+  if (!file) return;
+  try {
+    mbPhoto = await mbThumb(file);
+    if (L.mb.prompt && L.mb.photoPrompt) L.mb.prompt = '';
+    L.mb.photoPrompt = false;
+    save(); render();
+    if (typeof toast === 'function') toast('사진을 첨부했어요 · 프롬프트 만들기를 눌러 주세요');
+  } catch (err) {
+    if (typeof toast === 'function') toast('사진을 읽지 못했어요. 다른 사진을 골라 주세요');
+  }
 });
 
 /* 폰 뒤로가기: 학습 화면 안에서 한 단계씩 */
@@ -9986,19 +10084,15 @@ function gRadarSVG(axes){
     }
     return d.trim();
   };
-  if (curOk.length >= 3) {
-    if (curOk.length === axes.length) {
-      const pts = axes.map((a, i) => pt(i, a.cur).map(n => n.toFixed(1)).join(',')).join(' ');
-      g += '<polygon points="' + pts + '" fill="rgba(82,102,75,.16)" stroke="#52664b" stroke-width="2.2" stroke-linejoin="round"/>';
-    } else {
-      const d = segPath('cur');
-      if (d) g += '<path d="' + d + '" fill="none" stroke="#52664b" stroke-width="2.2" stroke-linecap="round"/>';
-    }
-    axes.forEach((a, i) => { if (a.cur === null) return; const p = pt(i, a.cur); g += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="3.1" fill="#52664b"/>'; });
+  /* v3.8.2 (#3364): 평가된 영역이 1개만 있어도 미평가 축을 중심(0)으로 두고 여섯 축 폴리곤을 닫아 색칠합니다. */
+  const polyOf = (key, fallback) => axes.map((a, i) => pt(i, a[key] === null ? fallback : a[key]).map(n => n.toFixed(1)).join(',')).join(' ');
+  if (prevOk.length >= 1) {
+    g += '<polygon points="' + polyOf('prev', 0) + '" fill="rgba(195,171,132,.14)" stroke="#c3ab84" stroke-width="1.6" stroke-dasharray="4 3.4" stroke-linejoin="round"/>';
+    axes.forEach((a, i) => { if (a.prev === null) return; const p = pt(i, a.prev); g += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="2.4" fill="#c3ab84"/>'; });
   }
-  if (prevOk.length >= 2) {
-    const d = segPath('prev');
-    if (d) g += '<path d="' + d + '" fill="none" stroke="#c3ab84" stroke-width="1.6" stroke-dasharray="4 3.4" stroke-linecap="round"/>';
+  if (curOk.length >= 1) {
+    g += '<polygon points="' + polyOf('cur', 0) + '" fill="rgba(82,102,75,.22)" stroke="#52664b" stroke-width="2.2" stroke-linejoin="round"/>';
+    axes.forEach((a, i) => { if (a.cur === null) return; const p = pt(i, a.cur); g += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="3.1" fill="#52664b"/>'; });
   }
   axes.forEach((a, i) => {
     const p = pt(i, 100), lx = pt(i, 118);
@@ -10621,7 +10715,7 @@ function myAboutScreen(){
   return '<section class="card"><h2>앱 정보</h2>' +
     '<div class="rows" style="display:grid;gap:6px;font-size:13px">' +
     '<div style="display:flex;justify-content:space-between"><span style="color:#89765C">앱</span><b>우드 라이브러리</b></div>' +
-    '<div style="display:flex;justify-content:space-between"><span style="color:#89765C">버전</span><b>v3.8.1</b></div>' +
+    '<div style="display:flex;justify-content:space-between"><span style="color:#89765C">버전</span><b>v3.8.2</b></div>' +
     '<div style="display:flex;justify-content:space-between"><span style="color:#89765C">사용자</span><b>' + esc(profile().name) + '</b></div>' +
     '<div style="display:flex;justify-content:space-between"><span style="color:#89765C">화면</span><b>' + document.documentElement.clientWidth + ' × ' + document.documentElement.clientHeight + '</b></div></div>' +
     '<p class="muted" style="margin-top:10px">독서 기록·평가·학습 기록은 모두 이 기기 안에만 저장되고 외부로 보내지 않습니다. 구글 AI 모드에 붙여넣는 프롬프트는 보호자가 직접 눌렀을 때만 복사·전송됩니다.</p>' +
@@ -11007,7 +11101,8 @@ function snShelf(){
         '<p class="muted" id="shelfCoverStatus">' + esc(state.coverRepairReport || '') + '</p>' +
       '</div></details></div></details>' +
     (ids.length ? '<section class="sn-card"><div class="sn-meta" style="margin:0"><span>선택 ' + ids.length + '권</span><span><button type="button" class="btn tiny ghost" data-sn="pickClear|">선택 해제</button></span></div><div class="row" style="margin-top:8px"><button type="button" class="btn primary" data-act="woodComplete">읽기완료</button><button type="button" class="btn" data-wood29-move="selected">이동</button><button type="button" class="btn danger" data-act="woodDeleteShelf">삭제</button></div></section>' : '') +
-    '<section class="sn-card" style="padding:6px 8px"><div class="sn-meta" style="margin:0 4px 4px"><span>' + esc(navCfg().shelf.label || '책장') + ' · ' + nf2(view.total) + '권</span><span><button type="button" class="btn tiny ghost" data-sn="pageAll|">현재 페이지 선택</button></span></div>' + shelfTable(view) + (view.pager || '') + '</section>' +
+    /* v3.8.2 (#3450): 목록 아래 페이지 줄(이전·다음)은 shelfTable(view) 안에서 한 번만 그립니다. */
+    '<section class="sn-card" style="padding:6px 8px"><div class="sn-meta" style="margin:0 4px 4px"><span>' + esc(navCfg().shelf.label || '책장') + ' · ' + nf2(view.total) + '권</span><span><button type="button" class="btn tiny ghost" data-sn="pageAll|">현재 페이지 선택</button></span></div>' + shelfTable(view) + '</section>' +
     '</div>';
 }
 views.shelf = snShelf;
