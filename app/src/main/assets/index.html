@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- 우드 라이브러리 · 통합 디자인(한 파일) · v3.5.0 -->
+<!-- 우드 라이브러리 · 통합 디자인(한 파일) · v3.6.0 -->
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f7f8fa">
 <title>WOOD LIBRARY · 독서 기록장</title>
@@ -6334,7 +6334,7 @@ window.addEventListener('pagehide',flush);
 if(can){const boot=setInterval(()=>{if(ready()){clearInterval(boot);setTimeout(flush,1500)}},500);setTimeout(()=>clearInterval(boot),30000)}
 })();
 </script>
-<!-- 우드 라이브러리 v3.5.0 · 독해 역량 탐색 (쉬운 창작 내장 문항 30) -->
+<!-- 우드 라이브러리 v3.6.0 · 독해 역량 탐색 (쉬운 창작 내장 문항 30) -->
 <style id="wood-v34-reading">
 .rc-wrap{display:flex;flex-direction:column;gap:10px}
 .rc-home p{margin:0 0 10px}
@@ -6807,8 +6807,7 @@ function rcHomeCard() {
     ${wrong ? `<span class="rc-muted" style="display:block;margin-top:7px">오답 노트 ${wrong}문항이 기다리고 있어요.</span>` : ''}
   </section>`;
 }
-const rcPrevHome = views.home;
-views.home = function () { return rcHomeCard() + rcPrevHome(); };
+/* v3.6.0: 홈 중간의 📖 독해 역량 탐색 카드는 상단 헤더의 [📖 평가] 버튼으로 옮겼습니다. */
 views.reading = viewReading;
 
 function updateNavHighlight() {
@@ -6914,42 +6913,101 @@ function sortRecent(list){
 function selectedBooks(){ const ids = new Set(aq.sel); return allBooks().filter(b => ids.has(b.id)); }
 function bookTitles(){ return selectedBooks().map(b => b.title); }
 
-/* ---------- 쉬운 난이도 프롬프트 ---------- */
-function promptFor(list){
+/* ---------- 프롬프트 자동 생성 (v3.6.0 · AR·설정 반영) ---------- */
+function fmtAr(v) { return v === null || v === undefined ? '확인 안 됨' : Number(v).toFixed(1); }
+function enLangLine(k) {
+  return ({
+    'en-en': '질문과 보기를 모두 영어로 쓰세요. 문장은 아이 수준에 맞게 짧고 쉽게 쓰세요.',
+    'en-ko': '질문은 영어로, 보기는 우리말로 쓰세요.',
+    'ko-en': '질문은 우리말로, 보기는 영어로 쓰세요.',
+    'ko-ko': '질문과 보기를 모두 우리말로 쓰세요. 책 속 영어 낱말은 괄호 안에 넣어 주세요.',
+    'mix': '질문·보기의 언어를 섞어도 좋지만, 한 문제 안에서는 한 가지 방식으로 통일해 주세요.'
+  })[k] || '질문과 보기를 모두 영어로 쓰세요.';
+}
+function typeLine(k) {
+  return ({
+    mcq: '모든 문제는 보기가 4개인 4지선다로 내 주세요.',
+    short: '모든 문제는 보기 없이 짧은 답을 쓰는 단답형으로 내 주세요.',
+    essay: '모든 문제는 보기 없이 두세 문장으로 설명하는 서술형으로 내 주세요.',
+    mix: '객관식·단답형·서술형을 섞어서 내세요. 객관식에는 ①~④ 보기를 붙이고, 단답형·서술형은 보기 없이 정답만 쓰세요.'
+  })[k] || '';
+}
+function areaLine(k) {
+  return ({
+    all: '내용 이해, 어휘·문맥, 추론, 중심 주제를 고르게 넣어 주세요.',
+    content: '책의 줄거리·인물·중요한 장면을 확인하는 내용 이해 중심으로 내 주세요.',
+    vocab: '책에 나온 낱말의 뜻과 문맥 속 쓰임을 묻는 문제 중심으로 내 주세요.',
+    infer: '글에 직접 쓰이지 않은 까닭·감정·다음 일을 추론하는 문제 중심으로 내 주세요.',
+    theme: '글 전체의 중심 생각·주제·교훈을 묻는 문제 중심으로 내 주세요.',
+    critic: '내 생각을 판단하고 다르게 생각해 보는 비판적·창의적 사고 문제를 넣어 주세요.'
+  })[k] || '';
+}
+function kindFocusLine(list) {
+  const kinds = new Set(list.map(aqKindOf));
+  const bits = [];
+  if (kinds.has('그림책') || kinds.has('리더스북')) bits.push('그림책·리더스북은 그림과 장면, 되풀이되는 말을 기억하는 문제');
+  if (kinds.has('챕터북') || kinds.has('소설책') || kinds.has('문학')) bits.push('챕터북·소설·문학은 인물의 마음과 사건의 흐름을 잇는 문제');
+  if (kinds.has('지식책') || kinds.has('과학') || kinds.has('사회') || kinds.has('역사')) bits.push('지식책·과학·사회 책은 사실과 개념을 확인하는 문제');
+  if (kinds.has('수학')) bits.push('수학 책은 개념과 계산을 확인하는 문제');
+  if (kinds.has('예술') || kinds.has('생활·기타')) bits.push('예술·생활 책은 장면과 느낌을 연결하는 문제');
+  if (!bits.length) bits.push('책의 종류에 맞게 장면·인물·사실을 고르게 다루는 문제');
+  return bits.join(', ') + '로 내 주세요.';
+}
+function promptFor(list) {
+  const s = aq.set || {}, st = arStats(), dist = mixOf();
+  const total = dist.e + dist.m + dist.h;
+  const grade = String((typeof profile === 'function' ? profile().grade : '') || '').trim();
+  const gradeTxt = grade ? '초등학교 ' + grade.replace(/^초/, '').replace(/학년$/, '') + '학년' : '초등학생';
   const lines = list.map((b, i) => {
     const bits = [];
     if (b.author) bits.push(b.author);
-    const cat = catLabel(b.cat); if (cat) bits.push(cat);
-    const lv = String(b.level || b.jkLevel || '').trim(); if (lv) bits.push('단계 ' + lv);
-    const ar = String(b.ar == null ? '' : b.ar).trim(); if (ar) bits.push('AR ' + ar);
-    if (b.domain) bits.push(b.domain);
+    const kd = aqKindOf(b); if (kd) bits.push(kd);
+    if (b.cat === '한글책읽기') bits.push('단계 ' + koreanLevel(b));
+    else if (b.cat === '영어책읽기') bits.push('J' + String(aqJLevel(b)).replace(/^J/, '') + '단계');
+    const ar = actualBookAR(b); if (ar !== null) bits.push('AR ' + ar.toFixed(1));
     return `${i + 1}. ${b.title}${bits.length ? ' (' + bits.join(' · ') + ')' : ''}`;
   }).join('\n');
-  return `초등학교 저학년과 중학년(쉬운 초3) 아이가 읽은 책으로 푸는 4지선다 퀴즈 10문제를 만들어 주세요.
+  const sla = selArLine(list);
+  const acc = enAccuracy();
+  const isEn = list.some(b => b.cat === '영어책읽기' || LIS_CATS.has(b.cat));
+  const levelBits = [
+    `- 전체 평균 AR: ${fmtAr(st.all)} (${st.count}권)`,
+    `- 최근 5권 AR을 뺀 최근 흐름: 최근 30일 ${fmtAr(st.d30)} (${st.c30}권) · 최근 90일 ${fmtAr(st.d90)} (${st.c90}권)`
+  ];
+  if (sla) levelBits.push(`- 이 책들의 AR: ${sla.list.map(x => x.toFixed(1)).join(', ')} (평균 ${sla.avg})`);
+  if (acc !== null) levelBits.push(`- 최근 영어 퀴즈 정답률: ${acc}%`);
+  const arTarget = sla ? sla.avg : st.all;
+  const aiNote = arTarget === null ? '아직 AR 자료가 적으니 책의 낱말과 문장 길이를 보고 아이에게 알맞게 쉽게 써 주세요.'
+    : `영어 문장과 어휘는 평균 AR ${arTarget.toFixed(1)} 수준(미국 초등 ${Math.max(1, Math.round(arTarget))}학년 눈높이)에 맞춰 짧고 쉽게 쓰되, 생각하는 힘을 기르는 추론·판단 문제의 깊이는 그대로 유지해 주세요.`;
+  const fmt = s.type === 'mcq'
+    ? '[답변은 꼭 이 형식으로]\n1. 문제\n① 보기 ② 보기 ③ 보기 ④ 보기\n정답: ②\n풀이: 쉬운 풀이\n\n2. 문제\n① 보기 ② 보기 ③ 보기 ④ 보기\n정답: ④\n풀이: 쉬운 풀이\n\n(이렇게 ' + total + '번까지)'
+    : '[답변은 꼭 이 형식으로]\n1. 문제\n정답: 답\n풀이: 쉬운 풀이\n\n2. 문제\n정답: 답\n풀이: 쉬운 풀이\n\n(이렇게 ' + total + '번까지)';
+  return `${gradeTxt} 아이가 읽은 책으로 푸는 퀴즈 ${total}문제를 만들어 주세요.
 
 [읽은 책]
 ${lines}
 
+[아이의 독서 수준]
+${levelBits.join('\n')}
+${isEn ? '- ' + aiNote : ''}
+
+[문제 구성]
+- 모두 ${total}문제: 쉬움 ${dist.e}문항, 중간 ${dist.m}문항, 심화 ${dist.h}문항
+- 쉬움은 기초 개념·사실 확인, 중간은 개념 적용·장면 연결, 심화는 조건과 추론이 필요한 문제로 내 주세요.
+- ${typeLine(s.type)}
+- ${areaLine(s.area)}
+- ${isEn ? enLangLine(s.enLang) : '질문과 보기는 모두 우리말로, 아이가 읽기 쉬운 말로 쓰세요.'}
+- ${kindFocusLine(list)}
+
 [문제를 낼 때 지켜 주세요]
-- 책의 줄거리, 인물, 중요한 장면을 떠올리면 바로 풀 수 있는 아주 쉬운 문제로 내 주세요.
-- 어려운 한자어와 긴 문장은 쓰지 말고, 초1~2학년도 읽을 수 있는 짧고 다정한 말로 써 주세요.
-- 보기는 4개, 정답은 1개예요. 헷갈리지 않게 분명하게 만들어 주세요.
+- 책의 줄거리, 인물, 중요한 장면을 떠올리면 바로 풀 수 있는 문제로 내 주세요.
+- 어려운 한자어와 긴 문장은 쓰지 말고 쉬운 말로 써 주세요.
+- 책이 여러 권이면 권마다 고르게 나누어 내 주세요.
 - 문제마다 정답과, 아이에게 말하듯 쉬운 풀이를 꼭 붙여 주세요.
-- 책이 여러 권이면 권마다 고르게 1~2문제씩 내 주세요.
+- 아이의 이름·학교·지역 같은 개인 정보는 쓰지 마세요.
 - 지문 없이 문제와 보기만 써 주세요.
 
-[답변은 꼭 이 형식으로]
-1. 문제
-① 보기 ② 보기 ③ 보기 ④ 보기
-정답: ②
-풀이: 쉬운 풀이
-
-2. 문제
-① 보기 ② 보기 ③ 보기 ④ 보기
-정답: ④
-풀이: 쉬운 풀이
-
-(이렇게 10번까지)`;
+${fmt}`;
 }
 
 /* ---------- 붙여넣은 답변 파싱 ---------- */
@@ -7053,9 +7111,68 @@ function hasOptions(text){
   const ans = findAnswer(text);
   return !!(splitOptions(ans ? text.slice(0, ans.at) : text) || splitOptions(text));
 }
+/* ---------- 프롬프트 그대로 붙여넣기 차단 (v3.6.0 · #2820) ---------- */
+/* 프롬프트 본문 표지가 있고, 실제 AI 답변 문항이 하나도 없으면 '프롬프트를 그대로 붙여넣은 것'으로 봅니다. */
+function promptEcho(text) {
+  const t = String(text || '');
+  const markers = /\[답변은 꼭 이 형식으로\]|\[문제를 낼 때 지켜 주세요\]/.test(t);
+  const placeholders = /①\s*보기/.test(t) && /②\s*보기/.test(t);
+  if (!markers && !placeholders) return false;
+  const body = stripPromptEcho(t);
+  const real = body.split('\n')
+    .filter(l => /^\s*(?:문제\s*)?\d{1,2}\s*[.)．:]/.test(l))
+    .map(l => l.replace(/^\s*(?:문제\s*)?\d{1,2}\s*[.)．:]\s*/, '').trim())
+    .filter(q => q && q !== '문제' && !/^보기/.test(q) && q.replace(/[①-④❶-❹]/g, '').replace(/보기/g, '').trim().length > 6);
+  return real.length === 0;
+}
+/* 프롬프트 앞부분(지시문·출력 형식 예시)을 잘라 내고 실제 답변만 남깁니다. */
+function stripPromptEcho(text) {
+  const t = String(text || '');
+  if (!/\[답변은 꼭 이 형식으로\]|\[문제를 낼 때 지켜 주세요\]/.test(t)) return t;
+  const m = t.match(/^[(\[]?\s*이렇게\s*[^\n]*$/m);
+  if (m) return t.slice(m.index + m[0].length);
+  const i = t.lastIndexOf('[답변은 꼭 이 형식으로]');
+  if (i < 0) return t;
+  const rest = t.slice(i);
+  const last = rest.lastIndexOf('풀이:');
+  if (last < 0) return '';
+  const nl = rest.indexOf('\n', last);
+  return nl >= 0 ? rest.slice(nl) : '';
+}
+/* 보기 없이 '정답:'만 있는 단답형·서술형 답변 읽기 */
+function parseOpenQuiz(text) {
+  const t = String(text || '');
+  if (!t) return [];
+  const lines = t.split('\n');
+  const cands = [];
+  lines.forEach((line, i) => {
+    const m = /^\s*(?:문제\s*)?(\d{1,2})\s*[.)．:]\s*(.*)$/.exec(line);
+    if (m) cands.push({ line: i, n: Number(m[1]) });
+  });
+  const items = [];
+  let lastN = 0;
+  for (let k = 0; k < cands.length; k++) {
+    const c = cands[k];
+    if (c.n !== lastN + 1 && !(c.n === 1 && lastN > 0)) continue;
+    const end = k + 1 < cands.length ? cands[k + 1].line : lines.length;
+    const block = lines.slice(c.line, end).join('\n').trim();
+    if (splitOptions(block)) continue;      /* 4지선다는 객관식 파서가 맡습니다 */
+    const ans = /(?:정답|모범\s*답안|답)\s*[:：]\s*([^\n]+)/.exec(block);
+    if (!ans) continue;
+    const q = block.split(/\n/)[0].replace(/^\s*(?:문제\s*)?\d{1,2}\s*[.)．:]\s*/, '').trim();
+    if (!q || q.length < 4) continue;
+    const whyM = /(?:정답\s*풀이|풀이|해설|설명|이유)\s*[:：]?\s*([\s\S]*)$/.exec(block);
+    items.push({ no: items.length + 1, q, ch: [], a: -1, ans: String(ans[1]).trim().slice(0, 120), why: whyM ? whyM[1].replace(/\s*\n\s*/g, ' ').trim().slice(0, 400) : '' });
+    lastN = c.n;
+  }
+  return items;
+}
+
 function parseQuiz(raw){
-  const text = normText(raw);
+  let text = normText(raw);
   if (!text) return { items: [] };
+  if (promptEcho(text)) return { items: [], promptOnly: true };
+  text = stripPromptEcho(text);
   const lines = text.split('\n');
   /* 1) 번호가 붙은 줄을 차례로 보며 문제 블록의 경계를 정합니다.
    *    '2) 배' 처럼 보기 번호가 문제 번호와 겹치는 경우가 있어,
@@ -7128,7 +7245,7 @@ function googleAiUrl(prompt){ return 'https://www.google.com/search?udm=50&q=' +
 function aqResults(){ const a = read(KEY_AQ_RESULT, []); return Array.isArray(a) ? a : []; }
 function aqLast(){ const l = read(KEY_AQ_LAST, null); return l && Array.isArray(l.items) ? l : null; }
 function aqSaveDraft(){
-  try { write(KEY_AQ_DRAFT, { stage: aq.stage === 'result' ? 'pick' : (aq.stage === 'quiz' ? 'prompt' : aq.stage), sel: aq.sel, q: aq.q, prompt: aq.prompt, paste: aq.paste }); } catch (e) { /* noop */ }
+  try { write(KEY_AQ_DRAFT, { stage: aq.stage === 'result' ? 'pick' : (aq.stage === 'quiz' ? 'prompt' : aq.stage), sel: aq.sel, q: aq.q, prompt: aq.prompt, paste: aq.paste, f: aq.f, set: aq.set }); } catch (e) { /* noop */ }
 }
 /* 앱을 껐다 켜도(구글 AI 모드를 다녀와도) 고른 책과 붙여넣은 답변이 남아 있게 합니다.
  * 큰 기록은 IndexedDB(reading-durable-records-v25)에서 늦게 올라오므로, 준비될 때까지 몇 번 더 확인합니다. */
@@ -7144,6 +7261,8 @@ function restoreDraftOnce(){
     if (typeof d.q === 'string') aq.q = d.q;
     if (typeof d.paste === 'string') aq.paste = d.paste;
     if (typeof d.prompt === 'string' && d.prompt.trim()) aq.prompt = d.prompt;
+    if (d.f && typeof d.f === 'object') aq.f = Object.assign({}, aq.f, d.f);
+    if (d.set && typeof d.set === 'object') aq.set = Object.assign({}, aq.set, d.set);
     aq.stage = d.stage === 'prompt' ? 'prompt' : 'pick';
     if (state.page === 'reading' && readingTab === 'aiq') render();
   } catch (e) { /* noop */ }
@@ -7174,42 +7293,338 @@ function lastQuizCard(){
   </section>`;
 }
 
+/* ---------- 읽은 책 퀴즈: 검색·분류·설정 (v3.6.0) ---------- */
+const LIS_CATS = new Set(['집중듣기', '흘려듣기']);
+const KEY_AQ_BOOKS = 'woodAiQuizBooksV1';
+const KO_KINDS_UI = ['문학', '사회', '과학', '수학', '고전', '예술', '생활·기타', '기타', '미분류'];
+const EN_KINDS_UI = ['그림책', '리더스북', '챕터북', '소설책', '지식책', '기타', '미분류'];
+const AR_BANDS = ['0.0–0.9', '1.0–1.9', '2.0–2.9', '3.0–3.9', '4.0–4.9', '5.0–5.9', '6.0–6.9', '7.0 이상', 'AR 미확인'];
+const EN_LANGS = [
+  ['en-en', '영어+영어 보기'], ['en-ko', '영어+한글 보기'], ['ko-en', '한글+영어 보기'],
+  ['ko-ko', '한글+한글 보기'], ['mix', '혼합']
+];
+const Q_TYPES = [['mcq', '객관식'], ['short', '단답형'], ['essay', '서술형'], ['mix', '혼합형']];
+const Q_AREAS = [['all', '전체'], ['content', '내용 이해'], ['vocab', '어휘·문맥'], ['infer', '추론·분석'], ['theme', '중심 주제'], ['critic', '비판적·창의적 사고']];
+const DIFF_OPTS = [['auto', '현재 독서 수준 자동 반영'], ['easy', '쉬움 위주'], ['mid', '중간 위주'], ['hard', '심화 위주'], ['mix', '골고루 섞기']];
+
+function qs(o, k, def) { return o && o[k] !== undefined && o[k] !== null ? o[k] : def; }
+/* aq.f = 목록 필터, aq.set = 퀴즈 생성 설정 */
+if (!aq.f || typeof aq.f !== 'object') aq.f = {};
+aq.f = Object.assign({ lang: 'all', listen: false, koLv: [], enLv: [], ar: [], kinds: [], sort: 'recent', q: '', onlySel: false, view: 'list', page: 0, size: 20, detail: false, guide: false }, aq.f);
+aq.set = Object.assign({ count: ASK_COUNT, diff: 'auto', type: 'mcq', area: 'all', enLang: 'en-en', open: false, mix: null }, aq.set);
+if (aq.set.mix && typeof aq.set.mix === 'object') {
+  const mm = aq.set.mix, fix = { e: Math.max(0, Number(mm.e) || 0), m: Math.max(0, Number(mm.m) || 0), h: Math.max(0, Number(mm.h) || 0) };
+  if (fix.e + fix.m + fix.h > 0) { aq.set.mix = fix; aq.set.count = fix.e + fix.m + fix.h; } else aq.set.mix = null;
+}
+if (typeof aq.q === 'string' && aq.q && !aq.f.q) aq.f.q = aq.q; /* 예전 검색어 이어 받기 */
+
+/* ---------- 값 계산 ---------- */
+function aqBool(v) { return !!v; }
+function aqLvNum(v) { const m = String(v == null ? '' : v).match(/(\d+)/); return m ? Number(m[1]) : -1; }
+function aqBookLang(b) { return b.cat === '한글책읽기' ? 'ko' : 'en'; }
+function aqJLevel(b) {
+  const raw = String(b.level || '').trim().toUpperCase();
+  let m = raw.match(/^J?\s*(10|[0-9])$/);
+  if (m) return 'J' + Number(m[1]);
+  m = String([b.level, b.arStage, b.ar, b.title].map(x => String(x || '')).join(' ')).match(/\bJ\s*(10|[0-9])\b/i);
+  return m ? 'J' + Number(m[1]) : '미분류';
+}
+function aqListenLevel(b) {
+  const pre = b.cat === '흘려듣기' ? 'JD' : 'J';
+  const m = String(b.listenLevel || '').trim().toUpperCase().match(new RegExp('^' + pre + '?(10|[0-9])$'));
+  return m ? (b.cat === '흘려듣기' ? 'JD' : 'J') + Number(m[1]) : '미분류';
+}
+function aqLevelOf(b) {
+  if (b.cat === '한글책읽기') return koreanLevel(b);
+  if (LIS_CATS.has(b.cat)) return aqListenLevel(b);
+  return aqJLevel(b);
+}
+function aqArBand(b) {
+  const v = actualBookAR(b);
+  if (v === null) return 'AR 미확인';
+  const i = Math.min(6, Math.floor(v));
+  return v >= 7 ? '7.0 이상' : (i + '.0–' + i + '.9');
+}
+function aqKindOf(b) {
+  const k = kindOf(b);
+  if (EN_KINDS_UI.includes(k)) return k;
+  if (k === '그림책 같은 리더스북') return '리더스북';
+  return k || '미분류';
+}
+function aqCounts() {
+  const all = allBooks(), n = { all: 0, ko: 0, en: 0, lis: 0 };
+  for (const b of all) {
+    if (b.cat === '한글책읽기') { n.ko++; n.all++; }
+    else if (b.cat === '영어책읽기') { n.en++; n.all++; }
+    else if (LIS_CATS.has(b.cat)) { n.lis++; if (aq.f.listen) n.all++; }
+  }
+  return n;
+}
+/* 개인 AR 통계 — 집중듣기·흘려듣기와 AR 미확인 도서는 제외 */
+function arStats() {
+  const today = todayStr();
+  const day = 86400000;
+  const base = { all: 0, count: 0, d30: 0, c30: 0, d90: 0, c90: 0, t30: 0, t90: 0 };
+  const t0 = new Date(today + 'T00:00:00').getTime();
+  for (const b of allBooks()) {
+    if (b.cat !== '영어책읽기') continue;
+    const ar = actualBookAR(b);
+    if (ar === null) continue;
+    base.all += ar; base.count++;
+    const d = String(b.date || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) continue;
+    const diff = (t0 - new Date(d + 'T00:00:00').getTime()) / day;
+    if (diff < 0) continue;
+    if (diff <= 30) { base.d30 += ar; base.c30++; base.t30++; }
+    if (diff <= 90) { base.d90 += ar; base.c90++; base.t90++; }
+  }
+  const avg = (s, c) => (c ? Math.round((s / c) * 10) / 10 : null);
+  return { all: avg(base.all, base.count), count: base.count, d30: avg(base.d30, base.c30), c30: base.c30, d90: avg(base.d90, base.c90), c90: base.c90 };
+}
+function bookQuizMap() { const m = read(KEY_AQ_BOOKS, {}); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; }
+function bookQuiz(id) { const m = bookQuizMap(); return m[id] || null; }
+/* 최근 영어 퀴즈 정답률 */
+function enAccuracy() {
+  const rows = aqResults().filter(r => r && (r.lang === 'en' || (!r.lang && r.en)));
+  let c = 0, g = 0;
+  for (const r of rows.slice(0, 5)) { c += Number(r.correct) || 0; g += Number(r.graded || r.total) || 0; }
+  return g ? Math.round((c / g) * 100) : null;
+}
+function selArLine(list) {
+  const ars = list.map(actualBookAR).filter(x => x !== null);
+  if (!ars.length) return null;
+  const avg = Math.round((ars.reduce((a, b) => a + b, 0) / ars.length) * 10) / 10;
+  return { avg, list: ars };
+}
+/* 난이도별 문항 수: 사용자가 직접 정했으면 그것을, 아니면 총 문항 수 비율로 자동 계산 */
+function mixOf() {
+  const s = aq.set;
+  if (s.mix) {
+    const e = Math.max(0, Math.min(30, Number(s.mix.e) || 0)), m = Math.max(0, Math.min(30, Number(s.mix.m) || 0)), h = Math.max(0, Math.min(30, Number(s.mix.h) || 0));
+    if (e + m + h > 0) return { e, m, h };
+  }
+  return diffSplit(Number(s.count) || ASK_COUNT, s.diff);
+}
+function diffSplit(n, diff) {
+  if (diff === 'easy') return { e: Math.ceil(n * 0.6), m: n - Math.ceil(n * 0.6), h: 0 };
+  if (diff === 'mid') return { e: Math.round(n * 0.2), m: n - Math.round(n * 0.2), h: 0 };
+  if (diff === 'hard') return { e: Math.round(n * 0.1), m: Math.round(n * 0.3), h: n - Math.round(n * 0.1) - Math.round(n * 0.3) };
+  return { e: Math.round(n * 0.3), m: n - Math.round(n * 0.3) - Math.round(n * 0.2), h: Math.round(n * 0.2) };
+}
+
+/* ---------- 목록 계산 ---------- */
+function aqFiltered() {
+  const f = aq.f, q = String(f.q || '').trim().toLowerCase();
+  const sel = new Set(aq.sel), qmap = bookQuizMap();
+  const rows = allBooks().filter(b => {
+    const ko = b.cat === '한글책읽기', en = b.cat === '영어책읽기', lis = LIS_CATS.has(b.cat);
+    if (!ko && !en && !(lis && f.listen)) return false;
+    if (f.lang === 'ko' && !ko) return false;
+    if (f.lang === 'en' && !(en || lis)) return false;
+    const lv = aqLevelOf(b);
+    if (ko && f.koLv.length && !f.koLv.includes(lv)) return false;
+    if (!ko && !lis && f.enLv.length && !f.enLv.includes(lv)) return false;
+    if (!ko && f.ar.length) {
+      const band = aqArBand(b);
+      if (lis && band === 'AR 미확인' && !f.ar.includes('AR 미확인')) return false;
+      if (!f.ar.includes(band)) return false;
+    }
+    if (f.kinds.length && !f.kinds.includes(aqKindOf(b))) return false;
+    if (q && ![b.title, b.author, b.isbn].some(v => String(v || '').toLowerCase().includes(q))) return false;
+    if (f.onlySel && !sel.has(b.id)) return false;
+    return true;
+  });
+  const nz = v => (v == null ? -1 : v);
+  const sorters = {
+    recent: (a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(a.title || '').localeCompare(String(b.title || '')),
+    title: (a, b) => String(a.title || '').localeCompare(String(b.title || ''), 'ko'),
+    level: (a, b) => aqLvNum(aqLevelOf(b)) - aqLvNum(aqLevelOf(a)) || String(a.title || '').localeCompare(String(b.title || ''), 'ko'),
+    ar: (a, b) => nz(actualBookAR(b)) - nz(actualBookAR(a)),
+    pending: (a, b) => (qmap[a.id] ? 1 : 0) - (qmap[b.id] ? 1 : 0) || String(b.date || '').localeCompare(String(a.date || ''))
+  };
+  rows.sort(sorters[f.sort] || sorters.recent);
+  return rows;
+}
+function aqPaged() {
+  const rows = aqFiltered();
+  const size = aq.f.size, pages = Math.max(1, Math.ceil(rows.length / size));
+  if (aq.f.page > pages - 1) aq.f.page = pages - 1;
+  if (aq.f.page < 0) aq.f.page = 0;
+  const start = aq.f.page * size;
+  return { rows, total: rows.length, pages, start, slice: rows.slice(start, start + size) };
+}
+function kindChips(list, on, prefix) {
+  return list.map(k => `<button type="button" class="aq-chip${on.includes(k) ? ' on' : ''}" data-aqf="${prefix}kind:${esc(k)}">${esc(k)}</button>`).join('');
+}
+function aqRowHtml(b) {
+  const sel = new Set(aq.sel).has(b.id);
+  const hist = bookQuiz(b.id);
+  const lv = aqLevelOf(b), ar = actualBookAR(b), kind = aqKindOf(b);
+  const res = hist ? `<span class="aq-hit ${hist.correct === hist.total ? 'good' : ''}">${hist.correct}/${hist.total}</span>` : '<span class="aq-hit none">미응시</span>';
+  return `<label class="aq-row"><input type="checkbox" data-aq-pick="${esc(b.id)}" ${sel ? 'checked' : ''} aria-label="${esc(b.title)} 선택">
+    <span class="aq-th">${coverImage(b)}</span>
+    <span class="aq-meta"><b>${esc(b.title)}</b><small>${esc(b.author || '저자 없음')} · ${esc(kind)} · ${esc(lv)}${ar !== null ? ' · AR ' + ar.toFixed(1) : ''} · ${esc(String(b.date || '날짜 없음').replace(/-/g, '.'))}</small></span>
+    ${res}</label>`;
+}
+function aqCoverHtml(b) {
+  const sel = new Set(aq.sel).has(b.id);
+  return `<label class="aq-cv${sel ? ' on' : ''}"><input type="checkbox" data-aq-pick="${esc(b.id)}" ${sel ? 'checked' : ''} aria-label="${esc(b.title)} 선택">${coverImage(b)}<b>${esc(b.title)}</b><small>${esc(aqLevelOf(b))}${actualBookAR(b) !== null ? ' · AR ' + actualBookAR(b).toFixed(1) : ''}</small></label>`;
+}
+function aqListHtml() {
+  const p = aqPaged(), f = aq.f;
+  if (!p.total) return `<p class="rc-muted">${f.q ? '조건에 맞는 책이 없어요. 검색어나 필터를 바꿔 보세요.' : '읽은 책이 없어요. 책장 > 읽은 책에서 먼저 등록해 주세요.'}</p>`;
+  const body = f.view === 'cover'
+    ? `<div class="aq-covers">${p.slice.map(aqCoverHtml).join('')}</div>`
+    : `<div class="aq-rows">${p.slice.map(aqRowHtml).join('')}</div>`;
+  return body + `<div class="aq-pager"><button type="button" class="btn tiny ghost" data-aqf="page:-1" ${f.page <= 0 ? 'disabled' : ''}>‹</button>
+    <span>${f.page + 1} / ${p.pages} · ${p.total}권</span>
+    <button type="button" class="btn tiny ghost" data-aqf="page:1" ${f.page >= p.pages - 1 ? 'disabled' : ''}>›</button></div>`;
+}
+function aqCountLine() {
+  const p = aqPaged(), n = aqCounts();
+  if (aq.f.onlySel) return `선택한 책 ${p.total}권`;
+  if (aq.f.q) return `검색 결과 ${p.total}권 · 전체 ${n.all}권`;
+  return `전체 ${p.total}권`;
+}
+function aqFilterPanel() {
+  const f = aq.f;
+  const koLv = ['JK10', 'JK9', 'JK8', 'JK7', 'JK6', 'JK5', 'JK4', 'JK3', 'JK2', 'JK1', 'JK0', '미분류'];
+  const enLv = ['J10', 'J9', 'J8', 'J7', 'J6', 'J5', 'J4', 'J3', 'J2', 'J1', 'J0', '미분류'];
+  const sorts = [['recent', '최근 읽은 순'], ['title', '제목 순'], ['level', '레벨 높은 순'], ['ar', 'AR 높은 순'], ['pending', '미응시 우선']];
+  return `<div class="aq-filter">
+    <div class="aq-fgroup"><span class="aq-flb">레벨 (한글)</span><div>${koLv.map(k => `<button type="button" class="aq-chip${f.koLv.includes(k) ? ' on' : ''}" data-aqf="koLv:${k}">${k}</button>`).join('')}</div></div>
+    <div class="aq-fgroup"><span class="aq-flb">레벨 (영어)</span><div>${enLv.map(k => `<button type="button" class="aq-chip${f.enLv.includes(k) ? ' on' : ''}" data-aqf="enLv:${k}">${k}</button>`).join('')}</div></div>
+    <div class="aq-fgroup"><span class="aq-flb">AR</span><div>${AR_BANDS.map(k => `<button type="button" class="aq-chip${f.ar.includes(k) ? ' on' : ''}" data-aqf="ar:${k}">${k}</button>`).join('')}</div></div>
+    <div class="aq-fgroup"><span class="aq-flb">종류 (한글)</span><div>${kindChips(KO_KINDS_UI, f.kinds, '')}</div></div>
+    <div class="aq-fgroup"><span class="aq-flb">종류 (영어)</span><div>${kindChips(EN_KINDS_UI, f.kinds, '')}</div></div>
+    <div class="aq-fgroup"><span class="aq-flb">정렬</span><div>${sorts.map(([k, t]) => `<button type="button" class="aq-chip${f.sort === k ? ' on' : ''}" data-aqf="sort:${k}">${t}</button>`).join('')}</div></div>
+    <div class="aq-frow">
+      <button type="button" class="aq-chip${f.listen ? ' on' : ''}" data-aqf="listen">집중듣기·흘려듣기 포함</button>
+      <button type="button" class="aq-chip${f.onlySel ? ' on' : ''}" data-aqf="onlySel">선택한 책만 보기</button>
+      <select class="aq-size" data-aqf="size" aria-label="페이지당 권수"><option value="20"${f.size === 20 ? ' selected' : ''}>20권씩</option><option value="50"${f.size === 50 ? ' selected' : ''}>50권씩</option><option value="100"${f.size === 100 ? ' selected' : ''}>100권씩</option></select>
+      <button type="button" class="btn tiny ghost" data-aqf="reset">초기화</button>
+    </div></div>`;
+}
+function aqSettingsBox() {
+  const s = aq.set, st = arStats(), selList = selectedBooks(), sla = selArLine(selList), acc = enAccuracy();
+  const dist = mixOf();
+  const total = dist.e + dist.m + dist.h;
+  const step = (k, label) => `<div class="aq-step"><span>${label}</span><button type="button" class="btn tiny ghost" data-aqs="mix:${k}:-1" aria-label="${label} 줄이기">−</button><input type="number" min="0" max="30" inputmode="numeric" value="${dist[k]}" data-aqs="mixn:${k}" aria-label="${label} 문항 수"><button type="button" class="btn tiny ghost" data-aqs="mix:${k}:1" aria-label="${label} 늘리기">＋</button></div>`;
+  return `<div class="aq-set">
+    <div class="aq-setbar">
+      <span>전체 평균 AR <b>${st.all === null ? '–' : st.all}</b> <small>(${st.count}권)</small></span>
+      <span>최근 30일 <b>${st.d30 === null ? '–' : st.d30}</b></span>
+      <span>선택 책 <b>${sla ? sla.avg : '–'}</b></span>
+      <button type="button" class="btn tiny ghost" data-aqs="open">${s.open ? '닫기' : '설정'}</button>
+    </div>
+    ${s.open ? `<div class="aq-setbody">
+      <div class="aq-fgroup"><span class="aq-flb">문제 수</span><div>${[5, 10, 15, 20].map(n => `<button type="button" class="aq-chip${total === n ? ' on' : ''}" data-aqs="count:${n}">${n}문제</button>`).join('')}</div></div>
+      <div class="aq-fgroup"><span class="aq-flb">난이도</span><div>${DIFF_OPTS.map(([k, t]) => `<button type="button" class="aq-chip${s.diff === k && !s.mix ? ' on' : ''}" data-aqs="diff:${k}">${t}</button>`).join('')}</div></div>
+      <div class="aq-fgroup aq-mixbox"><span class="aq-flb">난이도별 문항 수 <b>총 ${total}문항</b></span>
+        ${step('e', '쉬움')}${step('m', '중간')}${step('h', '심화')}
+        <small class="aq-help">${s.mix ? '직접 정한 문항 수로 요청합니다.' : '총 문항 수에 맞춰 자동으로 채웠어요. −/＋ 또는 숫자로 바꿀 수 있어요.'}</small>
+        <div class="aq-mixacts"><button type="button" class="btn tiny ghost" data-aqs="mixauto">자동 배분으로</button><button type="button" class="btn tiny ghost" data-aqs="mixdef">10문항 기본값</button></div></div>
+      <div class="aq-fgroup"><span class="aq-flb">문제 유형</span><div>${Q_TYPES.map(([k, t]) => `<button type="button" class="aq-chip${s.type === k ? ' on' : ''}" data-aqs="type:${k}">${t}</button>`).join('')}</div></div>
+      <div class="aq-fgroup"><span class="aq-flb">평가 영역</span><div>${Q_AREAS.map(([k, t]) => `<button type="button" class="aq-chip${s.area === k ? ' on' : ''}" data-aqs="area:${k}">${t}</button>`).join('')}</div></div>
+      <div class="aq-fgroup"><span class="aq-flb">영어책 출제 언어</span><div>${EN_LANGS.map(([k, t]) => `<button type="button" class="aq-chip${s.enLang === k ? ' on' : ''}" data-aqs="enLang:${k}">${t}</button>`).join('')}</div></div>
+      <details class="aq-arinfo"><summary>AR 기준 자세히</summary>
+        <p>전체 평균 AR <b>${st.all === null ? '자료 없음' : st.all}</b> (${st.count}권) · 최근 30일 <b>${st.d30 === null ? '–' : st.d30}</b> (${st.c30}권) · 최근 90일 <b>${st.d90 === null ? '–' : st.d90}</b> (${st.c90}권)</p>
+        <p>선택한 책 AR ${sla ? sla.list.map(x => x.toFixed(1)).join(', ') + ' (평균 ' + sla.avg + ')' : '없음'} · 최근 영어 퀴즈 정답률 <b>${acc === null ? '기록 없음' : acc + '%'}</b></p>
+        <p>집중듣기·흘려듣기와 AR을 확인할 수 없는 책은 평균에서 뺍니다. 독서 기록의 AR 값은 바꾸지 않습니다.</p></details>
+    </div>` : ''}
+  </div>`;
+}
+
 /* ---------- 화면: 읽은 책 고르기 ---------- */
-function viewAiPick(){
-  const all = sortRecent(allBooks());
-  const q = aq.q.trim().toLowerCase();
-  const matched = q
-    ? all.filter(b => [b.title, b.author, b.isbn].some(v => String(v || '').toLowerCase().includes(q)))
-    : all;
-  const hit = matched.slice(0, q ? 60 : 40);
-  const sel = new Set(aq.sel);
-  const rows = hit.map(b => `<label class="aq-book"><input type="checkbox" data-aq-pick="${esc(b.id)}" ${sel.has(b.id) ? 'checked' : ''} aria-label="${esc(b.title)} 선택"><span class="t"><b>${esc(b.title)}</b><small>${esc(metaLine(b))}</small></span></label>`).join('')
-    || `<p class="rc-muted">${q ? '검색 결과가 없어요. 제목을 줄여 다시 찾아보세요.' : '읽은 책이 아직 없어요. 책장 > 읽은 책에서 먼저 책을 등록해 주세요.'}</p>`;
+function viewAiPick() {
+  const f = aq.f, n = aqCounts(), sel = aq.sel.length;
+  const tabs = [['all', '전체', n.all], ['ko', '한글책', n.ko], ['en', '영어책', n.en]]
+    .map(([k, t, c]) => `<button type="button" role="tab" class="aq-tab${f.lang === k ? ' on' : ''}" data-aqf="lang:${k}" aria-selected="${f.lang === k}">${t} ${c}</button>`).join('');
   return `
   <section class="card">
-    <div class="entry-head" style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px">
-      <h2 style="margin:0">📚 읽은 책 퀴즈</h2><span class="tag">AI ${ASK_COUNT}문제</span>
-    </div>
-    <p class="rc-muted">읽은 책을 골라 구글 AI에게 ${ASK_COUNT}문제를 받아 와서 앱에서 바로 풀고 채점해요. 아이 눈높이의 쉬운 4지선다 문제로 만들어 달라고 요청합니다.</p>
-    <ol class="aq-steps">
-      <li>읽은 책을 1권~여러 권 골라요.</li>
-      <li>[📝 AI ${ASK_COUNT}문제 만들기] → [🔍 구글 AI 모드 열기]로 문제를 받아요.</li>
-      <li>받은 답변을 복사해 붙여넣으면 앱에서 바로 풀 수 있어요.</li>
-    </ol>
-    <div class="list-search"><div class="search-bar"><input id="aqSearch" class="search-input" value="${esc(aq.q)}" placeholder="제목 · 저자 · ISBN" aria-label="읽은 책 검색"><button type="button" class="btn primary" data-act="aqFind">찾기</button></div></div>
-    <div class="aq-count"><span>${q ? '검색 ' + matched.length + '권' + (matched.length > 60 ? ' · 60권 표시' : '') : (all.length > 40 ? '최근 40권 / 전체 ' + all.length + '권' : '전체 ' + all.length + '권')}</span><b data-aq-count>${sel.size}권 선택</b></div>
-    <div class="rc-acts" style="margin:2px 0 8px"><button type="button" class="btn primary" data-act="aqMakePrompt"${sel.size ? '' : ' disabled'}>📝 AI ${ASK_COUNT}문제 만들기</button></div>
-    <div class="aq-list">${rows}</div>
-    <div class="rc-acts">
-      <button type="button" class="btn ghost" data-act="aqClearSel">선택 해제</button>
-      <button type="button" class="btn primary" data-act="aqMakePrompt"${sel.size ? '' : ' disabled'}>📝 AI ${ASK_COUNT}문제 만들기</button>
-    </div>
+    <div class="aq-head"><h2>📚 읽은 책 퀴즈</h2><span class="aq-tag">AI ${aq.set.count}문제</span></div>
+    <div class="aq-tabs" role="tablist" aria-label="책 언어">${tabs}</div>
+    <div class="search-bar aq-search"><input id="aqQ" class="search-input" value="${esc(f.q)}" placeholder="제목 · 저자 · ISBN" aria-label="읽은 책 검색" autocomplete="off"><button type="button" class="btn tiny ghost" data-aqf="detail">${f.detail ? '필터 닫기' : '필터'}</button></div>
+    ${f.detail ? aqFilterPanel() : ''}
+    <div class="aq-crow"><span id="aqCount">${aqCountLine()}</span><span class="aq-selcnt" data-aq-count>${sel}권 선택</span>
+      <button type="button" class="btn tiny ghost" data-aqf="view:${f.view === 'list' ? 'cover' : 'list'}">${f.view === 'list' ? '표지 보기' : '목록 보기'}</button></div>
+    <div id="aqList" class="aq-list">${aqListHtml()}</div>
+    <div class="rc-acts aq-make"><button type="button" class="btn primary" data-act="aqMakePrompt"${sel ? '' : ' disabled'}>📝 AI ${aq.set.count}문제 만들기</button></div>
+    ${aqSettingsBox()}
   </section>
   ${lastQuizCard()}`;
 }
+function paintAqList() {
+  const box = document.getElementById('aqList');
+  if (box) box.innerHTML = aqListHtml();
+  const c = document.getElementById('aqCount');
+  if (c) c.textContent = aqCountLine();
+}
+function aqRepaint() { if (state.page === 'reading' && readingTab === 'aiq' && aq.stage === 'pick') render(); }
+function aqToggle(list, v) { const i = list.indexOf(v); if (i < 0) list.push(v); else list.splice(i, 1); }
+
+/* 필터·설정 상호작용 */
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-aqf]');
+  if (t) {
+    const raw = t.dataset.aqf, [group, val] = raw.split(':');
+    const f = aq.f;
+    if (group === 'lang') f.lang = val;
+    else if (group === 'koLv') aqToggle(f.koLv, val);
+    else if (group === 'enLv') aqToggle(f.enLv, val);
+    else if (group === 'ar') aqToggle(f.ar, val);
+    else if (group === 'kind') aqToggle(f.kinds, val);
+    else if (group === 'sort') f.sort = val;
+    else if (group === 'listen') f.listen = !f.listen;
+    else if (group === 'onlySel') f.onlySel = !f.onlySel;
+    else if (group === 'view') f.view = val;
+    else if (group === 'detail') f.detail = !f.detail;
+    else if (group === 'reset') aq.f = Object.assign({}, f, { lang: 'all', listen: false, koLv: [], enLv: [], ar: [], kinds: [], sort: 'recent', q: '', onlySel: false, page: 0 });
+    else if (group === 'page') f.page = Math.max(0, f.page + Number(val));
+    f.page = group === 'page' || group === 'reset' ? f.page : 0;
+    aqSaveDraft(); aqRepaint();
+    return;
+  }
+  const g = e.target.closest('[data-aqs]');
+  if (g) {
+    const raw = g.dataset.aqs, [group, val] = raw.split(':');
+    if (group === 'open') aq.set.open = !aq.set.open;
+    else if (group === 'count') { aq.set.count = Number(val) || ASK_COUNT; aq.set.mix = null; }
+    else if (group === 'diff') { aq.set.diff = val; aq.set.mix = null; }
+    else if (group === 'mix') {
+      const [, k, d] = raw.split(':'), cur = mixOf();
+      cur[k] = Math.max(0, Math.min(30, cur[k] + Number(d)));
+      aq.set.mix = cur; aq.set.count = cur.e + cur.m + cur.h;
+    } else if (group === 'mixauto') { aq.set.mix = null; }
+    else if (group === 'mixdef') { aq.set.mix = null; aq.set.diff = 'auto'; aq.set.count = 10; }
+    else if (group && group !== 'open') aq.set[group] = val;
+    if (aq.set.count !== (aq.items.length || aq.set.count)) aq.prompt = ''; /* 설정이 바뀌면 프롬프트 새로 만들기 */
+    aqSaveDraft(); aqRepaint();
+    if (aq.set.open) setTimeout(() => { const el = document.querySelector('.aq-set'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'end' }); }, 40);
+  }
+}, true);
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (!t || t.id !== 'aqQ') return;
+  aq.f.q = t.value; aq.f.page = 0; aq.q = t.value;
+  paintAqList(); aqSaveDraft();
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.aqs && t.dataset.aqs.indexOf('mixn:') === 0) {
+    const k = t.dataset.aqs.split(':')[1], cur = mixOf();
+    cur[k] = Math.max(0, Math.min(30, Number(t.value) || 0));
+    if (cur.e + cur.m + cur.h > 0) { aq.set.mix = cur; aq.set.count = cur.e + cur.m + cur.h; }
+    aqSaveDraft(); aqRepaint();
+    return;
+  }
+  if (!t || t.dataset.aqf !== 'size') return;
+  aq.f.size = Number(t.value) || 20; aq.f.page = 0; aqSaveDraft(); aqRepaint();
+}, true);
 
 /* ---------- 화면: 프롬프트 + 붙여넣기 ---------- */
 function viewAiPrompt(){
+  const want = (() => { const d = mixOf(); return d.e + d.m + d.h; })() || ASK_COUNT;
   const list = selectedBooks();
   const prompt = aq.prompt || promptFor(list);
   const total = aq.items.length;
@@ -7219,10 +7634,10 @@ function viewAiPrompt(){
     <div class="rc-top">
       <button type="button" class="rc-back" data-act="aqBack">‹ 책 다시 고르기</button>
       <span class="rc-count">${list.length}권</span>
-      <span class="aq-tag">AI ${ASK_COUNT}문제</span>
+      <span class="aq-tag">AI ${want}문제</span>
     </div>
     <div class="aq-pick">${list.map(b => `<span>${esc(b.title)}</span>`).join('') || '<span>고른 책이 없어요</span>'}</div>
-    <p class="rc-muted">아래 글을 구글 AI 모드에 보내면 아이 수준에 맞춘 ${ASK_COUNT}문제를 받을 수 있어요. [🔍 구글 AI 모드 열기]를 누르면 글이 복사되고 구글 검색의 AI 모드가 새 창(브라우저)에서 열립니다.</p>
+    <p class="rc-muted">아래 글을 구글 AI 모드에 보내면 아이 수준에 맞춘 ${want}문제를 받을 수 있어요. [🔍 구글 AI 모드 열기]를 누르면 글이 복사되고 구글 검색의 AI 모드가 새 창(브라우저)에서 열립니다.</p>
     <label class="lbl" for="aqPromptBox">보낼 프롬프트</label>
     <textarea id="aqPromptBox" class="aq-prompt" spellcheck="false" aria-label="보낼 프롬프트">${esc(prompt)}</textarea>
     <div class="rc-acts"><button type="button" class="btn primary" data-act="aqGoogle">🔍 구글 AI 모드 열기</button></div>
@@ -7231,41 +7646,46 @@ function viewAiPrompt(){
   </section>
   <section class="card">
     <h2>받은 답변 붙여넣기</h2>
-    <p class="rc-muted">구글 AI가 만든 답변(1번~${ASK_COUNT}번)을 복사해 아래 칸에 붙여넣고 [▶ ${ASK_COUNT}문제 만들기]를 눌러 주세요. 보기 표시가 ①②③④, 1)2)3)4), A.B.C.D. 어느 쪽이어도 알아서 읽어요.</p>
+    <p class="rc-muted">구글 AI가 만든 답변(1번~${want}번)을 복사해 아래 칸에 붙여넣고 [▶ ${want}문제 만들기]를 눌러 주세요. 보기 표시가 ①②③④, 1)2)3)4), A.B.C.D. 어느 쪽이어도 알아서 읽어요.</p>
     <textarea id="aqPasteBox" class="aq-paste" spellcheck="false" placeholder="여기에 붙여넣기" aria-label="구글 AI 답변 붙여넣기">${esc(aq.paste)}</textarea>
     ${aq.note ? `<div class="aq-warn">${esc(aq.note)}</div>` : ''}
     <div class="rc-acts">
       <button type="button" class="btn" data-act="aqPasteBtn">📋 붙여넣기</button>
-      <button type="button" class="btn primary" data-act="aqParse">▶ ${ASK_COUNT}문제 만들기</button>
+      <button type="button" class="btn primary" data-act="aqParse">▶ ${want}문제 만들기</button>
     </div>
   </section>`;
 }
 
-/* ---------- 화면: 문제 풀이 ---------- */
-function viewAiQuestion(){
+/* ---------- 화면: 문제 풀이 (객관식 + 단답·서술 자기채점) ---------- */
+function viewAiQuestion() {
   const total = aq.items.length, it = aq.items[aq.idx];
   if (!it) { aq.stage = 'pick'; return viewAiPick(); }
   const picked = aq.picked;
   const graded = picked !== null;
-  const known = it.a >= 0;
-  const correct = graded && known && picked === it.a;
+  const open = !it.ch || !it.ch.length;      /* 보기가 없는 단답형·서술형 */
+  const known = !open && it.a >= 0;
+  const correct = graded && (open ? picked === 1 : (known && picked === it.a));
   const letters = ['①', '②', '③', '④'];
   const pct = Math.round(((aq.idx + (graded ? 1 : 0)) / total) * 100);
-  const options = it.ch.map((c, i) => {
+  const options = open ? '' : it.ch.map((c, i) => {
     const cls = graded ? (known && i === it.a ? 'right' : (i === picked ? (known ? 'wrong' : 'on') : 'off')) : '';
     return `<button type="button" class="${cls}" data-act="aqPick" data-arg="${i}"${graded ? ' disabled' : ''}><span class="n">${letters[i]}</span><span>${esc(c)}</span></button>`;
   }).join('');
   let feedback = '';
   if (graded) {
-    const head = !known ? '이 문제는 정답 표시를 찾지 못했어요'
-      : correct ? '정답이에요! 책 내용을 잘 기억하고 있네요 👏'
-      : '아쉬워요! 괜찮아요, 풀이를 보면 바로 알 수 있어요';
-    const ansLine = known ? `<div><span class="ans">정답 ${letters[it.a]} ${esc(it.ch[it.a])}</span></div>` : '';
+    const head = correct ? '정답이에요! 책 내용을 잘 기억하고 있네요 👏'
+      : known ? '아쉬워요! 괜찮아요, 풀이를 보면 바로 알 수 있어요'
+      : '스스로 채점했어요 · 괜찮아요, 풀이를 꼭 읽어 보세요';
+    const ansLine = open ? `<div><span class="ans">정답 ${esc(it.ans || '')}</span></div>`
+      : known ? `<div><span class="ans">정답 ${letters[it.a]} ${esc(it.ch[it.a])}</span></div>` : '';
     const whyLine = it.why ? `<div style="margin-top:5px">${esc(it.why)}</div>` : '';
-    feedback = `<div class="rc-fb ${correct ? 'ok' : (known ? 'no' : '')}">
-      <b>${head}</b>${ansLine}${whyLine}
-    </div>
+    feedback = `<div class="rc-fb ${correct ? 'ok' : 'no'}"><b>${head}</b>${ansLine}${whyLine}</div>
     <div class="rc-acts"><button type="button" class="btn primary" data-act="aqNext">${aq.idx + 1 >= total ? '제출하고 채점하기' : '다음 문제'}</button></div>`;
+  } else if (open) {
+    feedback = `<div class="aq-self"><p class="rc-muted">답을 말이나 글로 써 본 뒤 정답을 확인해 보세요. 틀려도 괜찮아요.</p>
+      <div class="rc-acts"><button type="button" class="btn" data-act="aqReveal">정답 보기</button></div>
+      ${aq.revealed ? `<div class="rc-fb"><b>정답</b><div><span class="ans">${esc(it.ans || '')}</span></div>${it.why ? `<div style="margin-top:5px">${esc(it.why)}</div>` : ''}</div>
+      <div class="rc-acts"><button type="button" class="btn primary" data-act="aqSelf" data-arg="1">맞았어요</button><button type="button" class="btn ghost" data-act="aqSelf" data-arg="0">틀렸어요</button></div>` : ''}</div>`;
   } else {
     feedback = `<div class="rc-acts"><button type="button" class="btn primary" data-act="aqNext" disabled>답을 먼저 골라 주세요</button></div>`;
   }
@@ -7278,7 +7698,7 @@ function viewAiQuestion(){
     </div>
     <div class="rc-bar"><i style="width:${pct}%"></i></div>
     <p class="aq-q">${esc(it.q)}</p>
-    <div class="rc-ch">${options}</div>
+    ${open ? '' : `<div class="rc-ch">${options}</div>`}
     ${feedback}
   </section>`;
 }
@@ -7313,6 +7733,7 @@ function viewAiResult(){
     </div>
     <p class="rc-note"><b>${note}</b></p>
     ${known < total ? `<p class="rc-muted">정답 표시를 찾지 못한 문제 ${total - known}개는 채점에서 빼고 풀이만 보여 줘요.</p>` : ''}
+    ${(() => { const r = aqResults()[0]; if (!r || r.arAll === null || r.arAll === undefined) return ''; return `<p class="rc-muted">퀴즈를 낼 때의 평균 AR ${r.arAll} · 선택한 책 AR ${r.bookAr === null || r.bookAr === undefined ? '-' : r.bookAr}</p>`; })()}
     <div class="rc-acts">
       ${wrong ? '<button type="button" class="btn primary" data-act="aqWrongThis">틀린 문제만 다시</button>' : ''}
       <button type="button" class="btn${wrong ? '' : ' primary'}" data-act="aqNew">새 퀴즈 만들기</button>
@@ -7419,23 +7840,40 @@ acts.aqPasteBtn = async () => {
 };
 acts.aqParse = () => {
   syncBox('aqPasteBox', 'paste');
+  const want = (() => { const d = mixOf(); return d.e + d.m + d.h; })();
   const parsed = parseQuiz(aq.paste);
-  if (!parsed.items.length) {
+  if (parsed.promptOnly) {
+    aq.note = "구글 AI 모드가 만들어 준 '답변'을 복사해서 붙여넣어 주세요! (지금은 프롬프트가 그대로 붙여넣어졌어요)";
+    redraw();
+    toast('프롬프트가 그대로 붙여넣어졌어요 · AI 답변을 붙여넣어 주세요');
+    return;
+  }
+  let items = parsed.items || [];
+  if (!items.length) items = parseOpenQuiz(stripPromptEcho(normText(aq.paste)));
+  if (!items.length) {
     aq.note = '문제를 찾지 못했어요. 구글 AI 답변의 1번부터 마지막 번호까지 전체를 복사해 붙여넣어 주세요.';
     redraw();
     return;
   }
-  const items = parsed.items.slice(0, ASK_COUNT);
-  const unknown = items.filter(x => x.a < 0).length;
-  aq.items = items; aq.idx = 0; aq.picked = null; aq.answers = []; aq.done = false;
+  items = items.slice(0, want);
+  const unknown = items.filter(x => (x.ch && x.ch.length) && x.a < 0).length;
+  aq.items = items; aq.idx = 0; aq.picked = null; aq.revealed = false; aq.answers = []; aq.done = false;
   aq.books = aq.sel.slice();
   aq.stage = 'quiz';
   aq.note = unknown ? `${unknown}문제는 정답 표시를 찾지 못했어요. 그 문제는 채점하지 않고 풀이만 보여 줘요.` : '';
-  if (items.length < ASK_COUNT) aq.note = (aq.note ? aq.note + ' ' : '') + `받은 문제가 ${items.length}개라 ${items.length}문제로 풀어요.`;
+  if (items.length < want) aq.note = (aq.note ? aq.note + ' ' : '') + `받은 문제가 ${items.length}개라 ${items.length}문제로 풀어요.`;
   aqSaveDraft(); redraw();
   toast(items.length + '문제를 만들었어요');
 };
+
 acts.aqResume = () => { if (!aq.items.length) return; aq.stage = 'quiz'; redraw(); };
+acts.aqReveal = () => { aq.revealed = true; render(); };
+acts.aqSelf = v => {
+  const it = aq.items[aq.idx]; if (!it) return;
+  aq.picked = Number(v) === 1 ? 1 : 0;
+  aq.answers[aq.idx] = { picked: null, correct: aq.picked === 1, open: true };
+  render();
+};
 acts.aqPick = v => {
   if (aq.picked !== null) return;
   const it = aq.items[aq.idx]; if (!it) return;
@@ -7446,13 +7884,13 @@ acts.aqPick = v => {
 };
 acts.aqNext = () => {
   if (aq.picked === null) return;
-  aq.picked = null;
+  aq.picked = null; aq.revealed = false;
   if (aq.idx + 1 >= aq.items.length) { finishAiQuiz(); return; }
   aq.idx += 1; render(); window.scrollTo(0, 0);
 };
 acts.aqQuit = () => {
   if (aq.stage === 'quiz' && aq.answers.filter(Boolean).length) toast('여기까지 풀었어요 · 이어서 풀 수 있어요');
-  aq.stage = 'prompt'; aq.picked = null;
+  aq.stage = 'prompt'; aq.picked = null; aq.revealed = false;
   aqSaveDraft(); redraw();
 };
 acts.aqDone = () => { aq.stage = 'pick'; aq.picked = null; aqSaveDraft(); state.page = 'home'; redraw(); };
@@ -7475,17 +7913,28 @@ acts.aqLastWrong = () => {
   toast('지난 퀴즈의 틀린 ' + items.length + '문제를 다시 풉니다');
 };
 
-function finishAiQuiz(){
-  aq.done = true; aq.picked = null; aq.stage = 'result';
+function finishAiQuiz() {
+  aq.done = true; aq.picked = null; aq.revealed = false; aq.stage = 'result';
   const total = aq.items.length;
-  const known = aq.items.filter(it => it.a >= 0).length;
+  const known = aq.items.filter(it => (it.ch && it.ch.length ? it.a >= 0 : true)).length;
   const correct = aq.answers.filter(a => a && a.correct).length;
-  const titles = aq.books.length ? aq.books.map(id => { const b = allBooks().find(x => x.id === id); return b ? b.title : ''; }).filter(Boolean) : bookTitles();
+  const ids = (aq.books && aq.books.length ? aq.books : aq.sel).slice();
+  const titles = ids.length ? ids.map(id => { const b = allBooks().find(x => x.id === id); return b ? b.title : ''; }).filter(Boolean) : bookTitles();
+  const books = ids.map(id => allBooks().find(x => x.id === id)).filter(Boolean);
+  const lang = books.some(b => b.cat === '영어책읽기' || LIS_CATS.has(b.cat)) ? 'en' : (books.length ? 'ko' : 'ko');
+  const st = arStats(), sla = selArLine(books);
   try {
     const list = aqResults();
-    list.unshift({ at: new Date().toISOString(), books: titles, total, graded: known, correct, wrong: known - correct });
-    write(KEY_AQ_RESULT, list.slice(0, 10));
+    list.unshift({
+      at: new Date().toISOString(), books: titles, total, graded: known, correct, wrong: known - correct, lang,
+      arAll: st.all, ar30: st.d30, ar90: st.d90, countAr: st.count, bookAr: sla ? sla.avg : null
+    });
+    write(KEY_AQ_RESULT, list.slice(0, 30));
     write(KEY_AQ_LAST, { at: new Date().toISOString(), books: titles, items: aq.items, answers: aq.answers });
+    /* 책별 최근 퀴즈 결과 (미응시 우선 정렬·목록 표시에 씁니다. 도서의 AR·레코드는 건드리지 않습니다.) */
+    const map = bookQuizMap();
+    ids.forEach(id => { map[id] = { at: new Date().toISOString(), correct, total, lang, ar: st.all }; });
+    write(KEY_AQ_BOOKS, map);
   } catch (e) { /* noop */ }
   aqSaveDraft(); redraw();
 }
@@ -7541,5 +7990,1474 @@ window.woodAiQuiz = { aq, parseQuiz, promptFor, googleAiUrl, openExternal, copy:
 })();
 </script>
 
+<style id="wood-v36-css">
+/* ===== 우드 라이브러리 v3.6.0 · 상단 버튼 · 읽은 책 퀴즈 · 학습 ===== */
+header{gap:6px}
+header .hdr-brand{flex:1 1 auto;min-width:0}
+.wood-hdr-btn{display:flex;align-items:center;gap:4px;flex:0 0 auto;font:inherit;font-size:12.5px;font-weight:800;line-height:1;
+  padding:7px 9px;border-radius:9px;cursor:pointer;border:1.6px solid #7d8ce0;background:#e9edff;color:#1d2660;
+  box-shadow:0 1px 0 rgba(16,24,40,.06)}
+.wood-hdr-btn span{font-size:13px}
+.wood-hdr-btn.learn{border-color:#5faa79;background:#e4f6ea;color:#0f3d24}
+.wood-hdr-btn:active{transform:translateY(1px)}
+header .school-header{flex:0 0 auto;font-size:12.5px;padding:7px 9px;border-radius:9px;border:1.6px solid #d0a04e;background:#fdecc8;color:#5b3c00;box-shadow:0 1px 0 rgba(16,24,40,.06)}
+@media (max-width:360px){
+  .wood-hdr-btn,header .school-header{font-size:11.5px;padding:6px 7px;gap:3px}
+  header .hdr-text small{display:none}
+}
+html.dk .wood-hdr-btn{background:#2b3468;color:#dfe4ff;border-color:#6b79c8}
+html.dk .wood-hdr-btn.learn{background:#1f3d2c;color:#dff5e4;border-color:#4f8f66}
+html.dk header .school-header{background:#4a3714;color:#ffe9bd;border-color:#a4802f}
+
+/* 읽은 책 퀴즈 목록·필터 */
+.aq-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.aq-head h2{margin:0}
+.aq-tabs{margin-bottom:8px}
+.aq-tab{flex:1;font-size:12.5px;font-weight:800;padding:7px 4px;border:0;border-radius:9px;background:transparent;color:var(--sub);cursor:pointer}
+.aq-tab.on{background:var(--accent);color:#fff}
+.aq-search{margin:0 0 8px}
+.aq-search .search-input{flex:1;min-width:0}
+.aq-crow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin-bottom:6px}
+.aq-selcnt{margin-left:auto;font-weight:800;color:var(--accent)}
+.aq-chip{font-size:11.5px;font-weight:700;padding:5px 8px;border-radius:999px;border:1px solid var(--line-strong);background:var(--card);color:var(--ink);cursor:pointer;line-height:1.2}
+.aq-chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.aq-filter{border:1px solid var(--line);border-radius:12px;padding:8px 9px;margin-bottom:8px;background:#fbfcfe}
+.aq-fgroup{margin:0 0 7px}
+.aq-fgroup>div{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.aq-flb{font-size:11.5px;font-weight:800;color:var(--sub)}
+.aq-flb b{color:var(--accent)}
+.aq-frow{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.aq-size{font-size:12px;padding:4px 6px;border-radius:8px;border:1px solid var(--line-strong);background:var(--card)}
+.aq-help{display:block;font-size:11px;color:var(--faint);margin-top:3px}
+.aq-list{margin-top:2px}
+.aq-rows{display:flex;flex-direction:column;gap:5px}
+.aq-row{display:grid;grid-template-columns:20px 38px 1fr auto;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--card);cursor:pointer}
+.aq-row input{width:18px;height:18px;accent-color:var(--accent)}
+.aq-th{display:block;width:38px;height:50px;overflow:hidden;border-radius:6px;background:#eef1f6}
+.aq-th img,.aq-th svg{width:100%;height:100%;object-fit:cover}
+.aq-meta{min-width:0}
+.aq-meta b{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aq-meta small{display:block;font-size:11px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aq-hit{font-size:11px;font-weight:800;color:var(--sub);white-space:nowrap}
+.aq-hit.good{color:var(--ok)}
+.aq-hit.none{color:var(--faint);font-weight:700}
+.aq-covers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.aq-cv{display:flex;flex-direction:column;gap:3px;border:1.6px solid var(--line);border-radius:10px;padding:5px;background:var(--card);cursor:pointer;position:relative}
+.aq-cv.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.aq-cv input{position:absolute;top:6px;left:6px;width:16px;height:16px;accent-color:var(--accent)}
+.aq-cv img,.aq-cv svg{width:100%;height:96px;object-fit:cover;border-radius:6px;background:#eef1f6}
+.aq-cv b{font-size:11.5px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.aq-cv small{font-size:10.5px;color:var(--sub)}
+.aq-pager{display:flex;align-items:center;justify-content:center;gap:10px;margin:9px 0 2px;font-size:12px;color:var(--sub);font-weight:700}
+.aq-make{margin-top:9px}
+.aq-set{border-top:1px dashed var(--line-strong);margin-top:10px;padding-top:9px}
+.aq-setbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--sub)}
+.aq-setbar b{color:var(--ink);font-size:12.5px}
+.aq-setbar .btn{margin-left:auto}
+.aq-setbody{margin-top:8px}
+.aq-mixbox{border:1px solid var(--line);border-radius:10px;padding:7px 8px;background:#fbfcfe}
+.aq-step{display:flex;align-items:center;gap:6px;margin-top:5px}
+.aq-step span{width:44px;font-size:12px;font-weight:800}
+.aq-step input{width:56px;text-align:center;font-weight:800;padding:5px;border-radius:8px;border:1px solid var(--line-strong)}
+.aq-mixacts{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}
+.aq-arinfo{margin-top:7px;font-size:12px;color:var(--sub)}
+.aq-arinfo summary{font-weight:800;color:var(--accent);cursor:pointer}
+.aq-arinfo p{margin:5px 0;line-height:1.5}
+
+/* 📝 학습 */
+.ln-head{padding-bottom:8px}
+.ln-top{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-bottom:6px}
+.ln-top h2{margin:0;font-size:17px}
+.ln-badge{font-size:11px;font-weight:800;border-radius:6px;padding:3px 7px;background:var(--brand-soft);color:var(--brand-ink);white-space:nowrap}
+.ln-mini{font-size:11.5px;color:var(--sub);font-weight:700}
+.ln-row{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:5px 0}
+.ln-lb{font-size:11.5px;font-weight:800;color:var(--sub);width:34px}
+.ln-chip{font-size:12px;font-weight:800;padding:6px 10px;border-radius:999px;border:1.4px solid var(--line-strong);background:var(--card);color:var(--ink);cursor:pointer}
+.ln-chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.ln-sec{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}
+.ln-sec h2{margin:0;font-size:15px}
+.ln-units{display:flex;flex-direction:column;gap:6px}
+.ln-unit{display:grid;grid-template-columns:1fr auto;gap:2px 8px;text-align:left;border:1.4px solid var(--line);border-radius:11px;padding:9px 10px;background:var(--card);cursor:pointer;font:inherit;color:inherit}
+.ln-unit.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.ln-unit b{font-size:13.5px}
+.ln-unit small{grid-column:1;font-size:11.5px;color:var(--sub)}
+.ln-go{grid-row:1/3;grid-column:2;align-self:center;font-size:12px;font-weight:800;color:var(--accent);white-space:nowrap}
+.ln-diffs{display:flex;gap:6px;margin:4px 0 8px}
+.ln-d{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;font-size:11.5px;font-weight:800;padding:6px 4px;border-radius:9px;border:1.4px solid var(--line);background:var(--card);color:var(--sub)}
+.ln-d b{font-size:13px}
+.ln-d.now{border-color:var(--accent);color:var(--accent)}
+.ln-d.ok{background:#e9f8ee;border-color:#8fd0a5;color:#12653a}
+.ln-d.no{background:#fdecec;border-color:#f0a9a9;color:#a12323}
+.ln-lab{font-size:12px;font-weight:800;color:var(--brand-ink);margin-bottom:4px}
+.ln-q{font-size:15.5px;font-weight:800;line-height:1.5;margin:2px 0 10px}
+.ln-ch{display:flex;flex-direction:column;gap:6px;margin-bottom:9px}
+.ln-ch button{display:flex;gap:8px;align-items:flex-start;text-align:left;font:inherit;font-size:14px;padding:10px 12px;border-radius:11px;border:1.4px solid var(--line-strong);background:var(--card);color:inherit;cursor:pointer;line-height:1.45}
+.ln-ch button.right{background:#e9f8ee;border-color:#7cc796;font-weight:800}
+.ln-ch button.wrong{background:#fdecec;border-color:#e79c9c}
+.ln-ch button.off{opacity:.6}
+.ln-care{font-size:11.5px;color:var(--faint);margin:6px 0 0;text-align:center}
+.ln-res{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:8px 0}
+.ln-res div{text-align:center;border:1.4px solid var(--line);border-radius:11px;padding:8px 4px;background:var(--card)}
+.ln-res small{display:block;font-size:11.5px;color:var(--sub);font-weight:800}
+.ln-res b{font-size:22px;line-height:1.2}
+.ln-res .ok{border-color:#7cc796;background:#e9f8ee}
+.ln-res .no{border-color:#e79c9c;background:#fdecec}
+.ln-verdict{font-size:14px;font-weight:800;padding:10px 12px;border-radius:11px;background:var(--accent-soft);color:#2a2a6b;margin:6px 0}
+.ln-verdict.mid{background:#fff5e6;color:#8a5200}
+.ln-verdict.no{background:#fdecec;color:#a12323}
+.ln-verdict.ok{background:#e9f8ee;color:#12653a}
+.ln-guide{border:1px dashed var(--line-strong);border-radius:11px;padding:9px 11px;margin:8px 0;background:#fbfcfe}
+.ln-guide b{font-size:12px;color:var(--brand-ink)}
+.ln-guide p{margin:4px 0 0;font-size:13px;line-height:1.6;color:var(--sub)}
+.ln-src{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:7px 0;background:#fbfcfe}
+.ln-src small{display:block;font-size:11px;color:var(--sub);font-weight:800}
+.ln-src b{display:block;font-size:13.5px;margin:2px 0}
+.ln-src span{font-size:12px;color:var(--brand-ink);font-weight:800}
+html.dk .aq-filter,html.dk .aq-mixbox,html.dk .ln-src,html.dk .ln-guide{background:#20283a;border-color:#39445c}
+html.dk .ln-d.ok,html.dk .ln-res .ok,html.dk .ln-ch button.right{background:#1f3d2c;color:#dff5e4;border-color:#4f8f66}
+html.dk .ln-d.no,html.dk .ln-res .no,html.dk .ln-ch button.wrong{background:#3d2020;color:#ffdada;border-color:#a25a5a}
+html.dk .ln-verdict{background:#2b3468;color:#dfe4ff}
+
+</style>
+<script id="wood-v36-learn-data">/* 초1~초6 5과목 단원·문항 데이터 (수학 71단원 213문항 + 창작 456문항) */
+/* 초등 수학 1~2학년 (2022 개정 · 단원별 쉬움/중간/심화) */
+(window.WOOD_LEARN_UNITS = window.WOOD_LEARN_UNITS || []).push(
+{g:1,m:1,s:"수학",n:"1. 9까지의 수",b:"1~9까지 수를 세고 크기를 비교하는지 봐 주세요. 틀리면 손가락으로 하나씩 짚어 세게 해 주세요.",it:[
+ {q:"6 다음 수는?",a:"7",w:"6 다음에 오는 수는 7이에요. 6까지 세고 하나 더 세면 7이 됩니다."},
+ {q:"4보다 크고 7보다 작은 수는?",a:"5, 6",w:"4보다 크면서 7보다 작은 수는 5와 6이에요. 5, 6을 하나씩 짚어 확인해 보세요."},
+ {q:"3보다 크고 8보다 작은 수 중 가장 큰 수는?",a:"7",w:"3보다 크고 8보다 작은 수는 4, 5, 6, 7이에요. 그중 가장 큰 수는 7입니다."}]},
+{g:1,m:1,s:"수학",n:"2. 여러 가지 모양",b:"주변 물건을 상자·기둥·공 모양으로 나눠 보게 해 주세요. 모양 이름보다 '굴러가는지, 쌓이는지'로 구분하면 쉬워요.",it:[
+ {q:"축구공은 어떤 모양인가요?",a:"공 모양",w:"축구공은 어느 쪽으로도 잘 굴러가요. 이렇게 동그란 입체 모양을 공 모양이라고 해요."},
+ {q:"음료수 캔과 비슷한 모양은?",a:"기둥 모양",w:"음료수 캔은 위아래가 동그랗고 옆면이 곧아요. 이런 모양을 기둥 모양(원기둥)이라고 해요."},
+ {q:"상자 모양 2개와 공 모양 3개 중 평평한 바닥에 놓아 쌓기 좋은 것은 몇 개인가요?",a:"상자 2개",w:"공 모양은 굴러가서 위에 쌓기 어려워요. 평평한 면이 있어 잘 쌓이는 것은 상자 모양 2개예요."}]},
+{g:1,m:1,s:"수학",n:"3. 덧셈과 뺄셈",b:"한 자리 수의 덧셈·뺄셈을 손가락이나 바둑알로 확인하며 하게 해 주세요. 답보다 '어떻게 세었는지'를 물어 주세요.",it:[
+ {q:"3+4=?",a:"7",w:"3에 4를 더하면 7이에요. 3부터 네 번 더 세면 4, 5, 6, 7이 됩니다."},
+ {q:"사과 8개 중 3개를 먹으면?",a:"5개",w:"8개에서 3개를 빼면 5개예요. 8에서 거꾸로 7, 6, 5를 세면 됩니다."},
+ {q:"구슬이 9개 있습니다. 2개를 주고 1개를 받으면?",a:"8개",w:"9개에서 2개를 주면 7개, 다시 1개를 받으면 8개예요. 두 번에 나누어 계산해요."}]},
+{g:1,m:1,s:"수학",n:"4. 비교하기",b:"길이·무게·키를 실제 물건으로 비교해 보게 해 주세요. 'A가 B보다' 문장을 말로 풀어 보는 연습이 도움이 됩니다.",it:[
+ {q:"12cm와 8cm 중 더 긴 것은?",a:"12cm",w:"12는 8보다 큰 수예요. 그래서 12cm가 8cm보다 길어요."},
+ {q:"가방 A가 B보다 무겁고 B가 C보다 무거울 때 가장 가벼운 것은?",a:"C",w:"A가 B보다 무겁고 B가 C보다 무거우면 A > B > C 순서예요. 그래서 가장 가벼운 것은 C입니다."},
+ {q:"빨간 끈이 파란 끈보다 길고 노란 끈보다 짧다면 긴 순서를 쓰세요.",a:"노란색, 빨간색, 파란색",w:"빨간 끈은 파란 끈보다 길고 노란 끈보다는 짧아요. 그래서 노란 > 빨강 > 파랑 순서가 됩니다."}]},
+{g:1,m:1,s:"수학",n:"5. 50까지의 수",b:"10개씩 묶음과 낱개로 수를 말해 보게 해 주세요. '십의 자리·일의 자리'를 직접 손으로 가리키게 하면 좋아요.",it:[
+ {q:"29 다음 수는?",a:"30",w:"29 다음에 오는 수는 30이에요. 9 다음에는 10이 되어 십의 자리가 하나 늘어납니다."},
+ {q:"10개씩 3묶음과 낱개 7개는?",a:"37",w:"10이 3개면 30, 낱개 7개를 더하면 37이에요."},
+ {q:"십의 자리가 4이고 일의 자리가 십의 자리보다 2 큰 수는?",a:"46",w:"십의 자리는 4, 일의 자리는 4보다 2 큰 6이에요. 그래서 46입니다."}]},
+{g:1,m:2,s:"수학",n:"1. 100까지의 수",b:"100까지 수를 읽고 쓰며 자리값을 이해하는지 봐 주세요. 10개씩 묶음을 그려 보게 하면 오래 기억합니다.",it:[
+ {q:"69 다음 수는?",a:"70",w:"69 다음 수는 70이에요. 9 다음에는 10이 되어 십의 자리가 7이 됩니다."},
+ {q:"10개씩 8묶음과 낱개 5개는?",a:"85",w:"10이 8개면 80, 낱개 5개를 더하면 85예요."},
+ {q:"카드 3, 7, 9 중 두 장으로 만들 수 있는 가장 큰 두 자리 수는?",a:"97",w:"큰 수를 십의 자리에 놓아야 해요. 9를 십의 자리에, 7을 일의 자리에 놓으면 97로 가장 큽니다."}]},
+{g:1,m:2,s:"수학",n:"2. 덧셈과 뺄셈(1)",b:"받아올림이 없는 두 자리 수 계산이에요. 십의 자리끼리, 일의 자리끼리 계산하는 말을 하며 풀게 해 주세요.",it:[
+ {q:"20+30=?",a:"50",w:"10이 2개와 3개를 더하면 5개예요. 그래서 50입니다."},
+ {q:"45-12=?",a:"33",w:"십의 자리 4-1=3, 일의 자리 5-2=3이에요. 그래서 33입니다."},
+ {q:"책이 24권 있었는데 13권을 받고 11권을 주면?",a:"26권",w:"24+13=37권이 되고, 37-11=26권이 남아요. 두 번에 나누어 계산합니다."}]},
+{g:1,m:2,s:"수학",n:"3. 모양과 시각",b:"시계를 직접 보며 '긴바늘·짧은바늘'을 말하게 해 주세요. 30분일 때 짧은바늘이 두 숫자 사이에 있다는 점을 함께 확인해 주세요.",it:[
+ {q:"긴바늘이 12, 짧은바늘이 4를 가리키면 몇 시인가요?",a:"4시",w:"짧은바늘이 가리키는 숫자가 시, 긴바늘이 12에 있으면 정각이에요. 그래서 4시입니다."},
+ {q:"삼각형 3개와 사각형 4개의 뾰족한 꼭짓점은 모두 몇 개인가요?",a:"25개",w:"삼각형은 꼭짓점이 3개라 3×3=9, 사각형은 4개라 4×4=16이에요. 합하면 25개입니다."},
+ {q:"긴바늘이 6, 짧은바늘이 3과 4 사이에 있으면 몇 시 몇 분인가요?",a:"3시 30분",w:"긴바늘이 6에 있으면 30분이에요. 짧은바늘은 3과 4 사이에 있으니 3시 30분입니다."}]},
+{g:1,m:2,s:"수학",n:"4. 덧셈과 뺄셈(2)",b:"받아올림이 있는 덧셈이에요. 10을 만들어 더하는 방법(8+2+3)을 소리 내어 설명하게 해 주세요.",it:[
+ {q:"8+5=?",a:"13",w:"8에 2를 더해 10을 만들고, 남은 3을 더하면 13이에요."},
+ {q:"빨간 구슬 7개와 파란 구슬 8개는 모두 몇 개인가요?",a:"15개",w:"7+8을 계산해요. 7+3=10, 남은 5를 더하면 15개입니다."},
+ {q:"8+□=16일 때 빈칸에 알맞은 수는?",a:"8",w:"8에 얼마를 더하면 16이 될까요? 16-8=8이에요."}]},
+{g:1,m:2,s:"수학",n:"5. 규칙 찾기",b:"규칙을 '몇씩 커지는지' 말로 설명하게 해 주세요. 규칙을 찾으면 다음 문제도 스스로 풀 수 있습니다.",it:[
+ {q:"2, 4, 6, □ 에 알맞은 수는?",a:"8",w:"2씩 커지는 규칙이에요. 6 다음은 8입니다."},
+ {q:"○△□○△□○ 다음 모양은?",a:"△",w:"○△□가 세 번 반복되는 규칙이에요. ○ 다음에는 △가 옵니다."},
+ {q:"1, 4, 7, 10, □, □ 에 알맞은 수를 차례로 쓰세요.",a:"13, 16",w:"3씩 커지는 규칙이에요. 10 다음은 13, 그다음은 16입니다."}]},
+{g:1,m:2,s:"수학",n:"6. 덧셈과 뺄셈(3)",b:"10을 가르는 연습(13은 10과 3)을 먼저 하게 해 주세요. 문제는 '처음→중간→나중' 순서로 그림을 그려 보게 하면 쉬워집니다.",it:[
+ {q:"13-6=?",a:"7",w:"13을 10과 3으로 나누어요. 10-6=4, 4+3=7입니다."},
+ {q:"사탕 16개 중 9개를 먹으면?",a:"7개",w:"16-9를 계산해요. 16을 10과 6으로 나누면 10-9=1, 1+6=7개입니다."},
+ {q:"사탕 5개를 더 받아 13개가 된 뒤 6개를 먹었습니다. 처음 사탕은 몇 개였나요?",a:"8개",w:"13개에서 더 받은 5개를 빼면 처음은 8개예요. 8+5=13, 13-6=7개가 남습니다."}]},
+{g:2,m:1,s:"수학",n:"1. 세 자리 수",b:"백·십·일 자리를 말하며 수를 읽게 해 주세요. 숫자를 늘어놓아 수를 만들 때는 큰 수부터 놓는 이유를 함께 이야기해 주세요.",it:[
+ {q:"356의 백의 자리 숫자는?",a:"3",w:"356은 300, 50, 6으로 이루어져 있어요. 백의 자리 숫자는 3입니다."},
+ {q:"100이 4개, 10이 7개, 1이 2개인 수는?",a:"472",w:"100이 4개면 400, 10이 7개면 70, 1이 2개면 2예요. 모두 더하면 472입니다."},
+ {q:"숫자 2, 5, 8을 한 번씩 사용하여 만든 가장 큰 수와 가장 작은 수의 차는?",a:"594",w:"가장 큰 수는 852, 가장 작은 수는 258이에요. 852-258=594입니다."}]},
+{g:2,m:1,s:"수학",n:"2. 여러 가지 도형",b:"도형을 직접 그려 변과 꼭짓점을 세어 보게 해 주세요. 문제를 풀 때는 그림을 그려 보는 습관이 중요합니다.",it:[
+ {q:"삼각형의 변은 몇 개인가요?",a:"3개",w:"삼각형은 곧은 선 3개로 둘러싸인 도형이에요. 그래서 변이 3개입니다."},
+ {q:"삼각형 2개와 사각형 3개의 변은 모두 몇 개인가요?",a:"18개",w:"삼각형은 3×2=6개, 사각형은 4×3=12개예요. 합하면 18개입니다."},
+ {q:"삼각형과 사각형이 모두 5개이고 변의 합이 17개일 때 사각형은 몇 개인가요?",a:"2개",w:"모두 삼각형이면 15개예요. 사각형 하나마다 변이 1개씩 늘어나니 17-15=2, 사각형은 2개입니다."}]},
+{g:2,m:1,s:"수학",n:"3. 덧셈과 뺄셈",b:"받아올림·받아내림이 있는 계산이에요. 세로셈으로 써서 자리를 맞추게 해 주세요.",it:[
+ {q:"24+35=?",a:"59",w:"일의 자리 4+5=9, 십의 자리 2+3=5예요. 그래서 59입니다."},
+ {q:"83-47=?",a:"36",w:"일의 자리 3에서 7을 뺄 수 없어 십의 자리에서 10을 빌려와요. 13-7=6, 7-4=3이라서 36입니다."},
+ {q:"어떤 수에 28을 더했더니 75가 되었습니다. 어떤 수는?",a:"47",w:"75-28을 계산하면 47이에요. 47+28=75로 확인할 수 있습니다."}]},
+{g:2,m:1,s:"수학",n:"4. 길이 재기",b:"자로 직접 재어 보게 해 주세요. cm 단위를 붙여 답을 쓰는 습관을 함께 만들어 주세요.",it:[
+ {q:"5cm+3cm=?",a:"8cm",w:"5와 3을 더하면 8이에요. 단위 cm를 꼭 붙여서 8cm라고 씁니다."},
+ {q:"28cm 끈에서 9cm를 자르면?",a:"19cm",w:"28-9=19예요. 남은 끈의 길이는 19cm입니다."},
+ {q:"두 끈의 길이 합이 60cm이고 차가 12cm일 때 긴 끈은?",a:"36cm",w:"합 60cm에서 차 12cm를 빼면 48cm, 절반은 24cm예요. 긴 끈은 24+12=36cm입니다."}]},
+{g:2,m:1,s:"수학",n:"5. 분류하기",b:"여러 가지 기준으로 분류해 보게 해 주세요. 기준을 세우고 세는 것이 핵심입니다.",it:[
+ {q:"사과 3개, 배 5개 중 더 많은 과일은?",a:"배",w:"5가 3보다 커요. 그래서 배가 더 많습니다."},
+ {q:"빨간 구슬 7개, 노란 구슬 4개, 파란 구슬 9개의 합은?",a:"20개",w:"7+4=11, 11+9=20이에요. 모두 20개입니다."},
+ {q:"전체 25개 중 빨간 구슬 8개, 파란 구슬 9개라면 나머지는?",a:"8개",w:"8+9=17개를 빼면 25-17=8개가 남아요. 나머지 색 구슬은 8개입니다."}]},
+{g:2,m:1,s:"수학",n:"6. 곱셈",b:"'몇씩 몇 번'을 묶어 세는 말로 바꿔 보게 해 주세요. 곱셈은 같은 수를 여러 번 더한 것임을 알려 주세요.",it:[
+ {q:"3을 4번 더하면?",a:"12",w:"3+3+3+3=12예요. 3×4로 쓸 수 있습니다."},
+ {q:"한 봉지에 사탕 5개씩 4봉지는?",a:"20개",w:"5개씩 4묶음이니 5×4=20개예요."},
+ {q:"4개씩 담은 봉지 3개와 5개씩 담은 봉지 2개의 사탕은 모두 몇 개인가요?",a:"22개",w:"4×3=12개, 5×2=10개예요. 12+10=22개입니다."}]},
+{g:2,m:2,s:"수학",n:"1. 네 자리 수",b:"천·백·십·일 자리를 정확히 말하게 해 주세요. 0이 들어 있는 수를 읽을 때 주의합니다.",it:[
+ {q:"7254의 천의 자리 숫자는?",a:"7",w:"7254는 7000, 200, 50, 4로 이루어져 있어요. 천의 자리 숫자는 7입니다."},
+ {q:"1000이 3개, 100이 5개, 1이 8개인 수는?",a:"3508",w:"3000+500+8=3508이에요. 십의 자리는 0이라 비워 둡니다."},
+ {q:"0, 3, 5, 8을 한 번씩 사용하여 만들 수 있는 가장 작은 네 자리 수는?",a:"3058",w:"맨 앞에는 0이 올 수 없어요. 가장 작은 3을 앞에 두고 0, 5, 8을 작은 순서로 놓으면 3058입니다."}]},
+{g:2,m:2,s:"수학",n:"2. 곱셈구구",b:"곱셈구구를 소리 내어 외우며 문제에 적용하게 해 주세요. 다리 수·물건 수 문제는 그림으로 표현하면 좋아요.",it:[
+ {q:"7×4=?",a:"28",w:"7씩 4번이면 7, 14, 21, 28이에요. 7×4=28입니다."},
+ {q:"8개씩 6상자에 담으면?",a:"48개",w:"8×6을 계산해요. 8×5=40에 8을 더하면 48개입니다."},
+ {q:"다리가 4개인 강아지 5마리와 다리가 2개인 오리 7마리의 다리는 모두 몇 개인가요?",a:"34개",w:"강아지는 4×5=20개, 오리는 2×7=14개예요. 20+14=34개입니다."}]},
+{g:2,m:2,s:"수학",n:"3. 길이 재기",b:"1m=100cm 관계를 몸으로 익히게 해 주세요. 단위를 바꾸어 계산하는 연습이 중요합니다.",it:[
+ {q:"1m는 몇 cm인가요?",a:"100cm",w:"1m는 100cm예요. 1cm가 100개 모인 길이입니다."},
+ {q:"2m 30cm+1m 40cm=?",a:"3m 70cm",w:"m끼리 2+1=3m, cm끼리 30+40=70cm예요. 그래서 3m 70cm입니다."},
+ {q:"5m 끈에서 1m 75cm와 2m 40cm를 자르면?",a:"85cm",w:"5m=500cm예요. 500-175=325, 325-240=85cm가 남습니다."}]},
+{g:2,m:2,s:"수학",n:"4. 시각과 시간",b:"시계를 보며 몇 분 뒤·몇 시간 뒤를 세어 보게 해 주세요. 60분이 1시간임을 함께 확인해 주세요.",it:[
+ {q:"1시간은 몇 분인가요?",a:"60분",w:"1시간은 60분이에요. 긴바늘이 한 바퀴 도는 시간입니다."},
+ {q:"2시 20분부터 40분 뒤는?",a:"3시",w:"20분에서 40분을 더하면 60분이에요. 60분은 1시간이라서 3시가 됩니다."},
+ {q:"오후 2시 35분에 출발하여 1시간 25분 뒤 도착한 시각은?",a:"오후 4시",w:"2시 35분에서 1시간 뒤는 3시 35분, 25분 뒤는 4시예요. 35+25=60분이기 때문입니다."}]},
+{g:2,m:2,s:"수학",n:"5. 표와 그래프",b:"표를 그리고 그래프로 옮겨 보게 해 주세요. '몇 명 더 많은지'는 뺄셈으로 구한다는 점을 확인해 주세요.",it:[
+ {q:"축구 7명, 농구 5명 중 더 인기 있는 것은?",a:"축구",w:"7이 5보다 커요. 그래서 축구를 좋아하는 사람이 더 많습니다."},
+ {q:"축구 7명, 농구 5명, 수영 4명의 합은?",a:"16명",w:"7+5=12, 12+4=16명이에요."},
+ {q:"전체 30명 중 축구 12명, 농구 8명입니다. 나머지가 모두 수영을 좋아한다면 몇 명인가요?",a:"10명",w:"12+8=20명을 빼면 30-20=10명이에요."}]},
+{g:2,m:2,s:"수학",n:"6. 규칙 찾기",b:"수 사이의 규칙을 말로 설명하게 해 주세요. '몇씩 커지거나 몇 배가 되는지'를 찾는 연습입니다.",it:[
+ {q:"5, 10, 15, □ 에 알맞은 수는?",a:"20",w:"5씩 커지는 규칙이에요. 15 다음은 20입니다."},
+ {q:"3, 6, 12, 24, □ 에 알맞은 수는?",a:"48",w:"2배씩 커지는 규칙이에요. 24의 2배는 48입니다."},
+ {q:"2, 5, 9, 14, 20, □ 의 규칙을 찾아 다음 수를 쓰세요.",a:"27",w:"더해지는 수가 3, 4, 5, 6으로 하나씩 커져요. 20에 7을 더하면 27입니다."}]}
+);
+
+/* 초등 수학 3~4학년 (2022 개정 · 단원별 쉬움/중간/심화) */
+(window.WOOD_LEARN_UNITS = window.WOOD_LEARN_UNITS || []).push(
+{g:3,m:1,s:"수학",n:"1. 덧셈과 뺄셈",b:"세 자리 수의 받아올림·받아내림 계산이에요. 세로셈에서 자리를 맞추는지 봐 주세요.",it:[
+ {q:"235+142=?",a:"377",w:"일 5+2=7, 십 3+4=7, 백 2+1=3이에요. 그래서 377입니다."},
+ {q:"803-467=?",a:"336",w:"십의 자리와 백의 자리에서 받아내림을 두 번 해요. 803-467=336입니다."},
+ {q:"어떤 수에 287을 더했더니 615입니다. 그 수에서 129를 빼면?",a:"199",w:"어떤 수는 615-287=328이에요. 328-129=199입니다."}]},
+{g:3,m:1,s:"수학",n:"2. 평면도형",b:"직각은 종이를 반으로 접어 직접 만들어 보게 해 주세요. 변의 길이가 같다는 조건을 표시하며 풀게 해 주세요.",it:[
+ {q:"직각은 몇 도인가요?",a:"90도",w:"직각은 종이를 반듯하게 두 번 접었을 때 생기는 ㄱ자 모양의 각이에요. 크기는 90도입니다."},
+ {q:"정사각형의 한 변이 6cm일 때 네 변의 길이의 합은?",a:"24cm",w:"정사각형은 네 변의 길이가 모두 같아요. 6×4=24cm입니다."},
+ {q:"가로 8cm, 세로 4cm인 직사각형과 네 변의 길이의 합이 같은 정사각형의 한 변은?",a:"6cm",w:"직사각형 네 변의 합은 (8+4)×2=24cm예요. 24÷4=6cm입니다."}]},
+{g:3,m:1,s:"수학",n:"3. 나눗셈",b:"나눗셈을 '똑같이 나누기' 상황과 연결해 주세요. 곱셈구구로 답을 확인하는 습관이 좋습니다.",it:[
+ {q:"24÷6=?",a:"4",w:"6에 무엇을 곱하면 24가 될까요? 6×4=24이므로 24÷6=4입니다."},
+ {q:"사탕 48개를 8명에게 똑같이 나누면 한 명은 몇 개인가요?",a:"6개",w:"48÷8을 계산해요. 8×6=48이므로 한 명이 6개씩 받습니다."},
+ {q:"구슬 45개 중 9개를 빼고 나머지를 6명에게 똑같이 나누면 한 명은 몇 개인가요?",a:"6개",w:"먼저 45-9=36개예요. 36÷6=6이라서 한 명이 6개씩 받습니다."}]},
+{g:3,m:1,s:"수학",n:"4. 곱셈",b:"(두 자리 수)×(한 자리 수) 계산이에요. 자리별로 곱한 값을 더하는 과정을 말하게 해 주세요.",it:[
+ {q:"23×3=?",a:"69",w:"20×3=60, 3×3=9예요. 60+9=69입니다."},
+ {q:"47×6=?",a:"282",w:"40×6=240, 7×6=42예요. 240+42=282입니다."},
+ {q:"한 상자에 36개씩 7상자가 있습니다. 28개를 팔면 몇 개 남나요?",a:"224개",w:"36×7=252개에서 28개를 빼요. 252-28=224개입니다."}]},
+{g:3,m:1,s:"수학",n:"5. 길이와 시간",b:"1cm=10mm, 1분=60초 관계를 확인해 주세요. 시간 계산은 60을 기준으로 한다는 점을 강조해 주세요.",it:[
+ {q:"1cm는 몇 mm인가요?",a:"10mm",w:"1cm는 10mm예요. 작은 눈금 10칸이 1cm입니다."},
+ {q:"2시간 35분+1시간 40분=?",a:"4시간 15분",w:"35분+40분=75분이에요. 75분은 1시간 15분이라서 4시간 15분이 됩니다."},
+ {q:"오전 9시 48분부터 2시간 37분 동안 이동했다면 도착 시각은?",a:"오후 12시 25분",w:"9시 48분에서 2시간 뒤는 11시 48분, 37분 뒤는 12시 25분이에요. 오후 12시 25분입니다."}]},
+{g:3,m:1,s:"수학",n:"6. 분수와 소수",b:"분수는 '전체를 똑같이 나눈 것 중 몇 개'임을 그림으로 확인해 주세요. 소수는 0.1이 몇 개인지로 설명하면 쉬워요.",it:[
+ {q:"5분의 2에서 분자는?",a:"2",w:"분수에서 위에 있는 수가 분자, 아래에 있는 수가 분모예요. 그래서 분자는 2입니다."},
+ {q:"0.7과 0.4 중 큰 수는?",a:"0.7",w:"0.1이 7개인 수와 4개인 수를 비교해요. 0.1이 더 많은 0.7이 큽니다."},
+ {q:"크기가 같은 종이 2장을 각각 10등분한 뒤 한 장은 6칸, 다른 장은 8칸을 색칠했습니다. 더 많이 색칠한 종이는 전체의 얼마를 색칠했나요?",a:"0.8",w:"10칸 중 8칸을 색칠한 종이가 더 많아요. 8/10은 소수로 0.8입니다."}]},
+{g:3,m:2,s:"수학",n:"1. 곱셈",b:"(두 자리 수)×(두 자리 수) 계산이에요. 부분 곱을 두 줄로 쓰고 더하는 과정을 확인해 주세요.",it:[
+ {q:"123×4=?",a:"492",w:"100×4=400, 20×4=80, 3×4=12예요. 400+80+12=492입니다."},
+ {q:"36×24=?",a:"864",w:"36×4=144, 36×20=720이에요. 144+720=864입니다."},
+ {q:"학생 24명씩 18개 반에 학습지 3장씩 나누어 주려면 몇 장이 필요한가요?",a:"1296장",w:"24×18=432명이에요. 학습지는 432×3=1296장 필요합니다."}]},
+{g:3,m:2,s:"수학",n:"2. 나눗셈",b:"몫과 나머지를 구분해 쓰게 해 주세요. 나머지는 나누는 수보다 작아야 함을 확인해 주세요.",it:[
+ {q:"84÷4=?",a:"21",w:"80÷4=20, 4÷4=1이에요. 20+1=21입니다."},
+ {q:"157÷6의 몫과 나머지는?",a:"몫 26, 나머지 1",w:"6×26=156이고 157-156=1이에요. 몫은 26, 나머지는 1입니다."},
+ {q:"학생 245명이 8명씩 한 모둠을 이루려면 모든 학생을 포함하여 최소 몇 모둠이 필요한가요?",a:"31모둠",w:"245÷8=30이고 5명이 남아요. 남은 5명도 한 모둠이 되어야 하니 31모둠입니다."}]},
+{g:3,m:2,s:"수학",n:"3. 원",b:"반지름과 지름의 관계(지름=반지름×2)를 그림으로 확인해 주세요. 컴퍼스로 직접 그려 보게 하면 좋아요.",it:[
+ {q:"반지름 5cm인 원의 지름은?",a:"10cm",w:"지름은 반지름의 2배예요. 5×2=10cm입니다."},
+ {q:"지름 28cm인 원의 반지름은?",a:"14cm",w:"반지름은 지름의 절반이에요. 28÷2=14cm입니다."},
+ {q:"반지름 4cm인 원 3개를 겹치지 않게 일렬로 서로 맞닿도록 놓았을 때 전체 길이는?",a:"24cm",w:"원 하나의 지름은 8cm예요. 3개를 나란히 놓으면 8×3=24cm입니다."}]},
+{g:3,m:2,s:"수학",n:"4. 분수",b:"대분수와 가분수를 서로 바꾸는 연습을 해 주세요. '전체의 몇 분의 몇'을 구할 때는 나누기와 곱하기 순서를 확인해 주세요.",it:[
+ {q:"7분의 9를 대분수로 나타내세요.",a:"1과 7분의 2",w:"9÷7=1이고 2가 남아요. 그래서 1과 7분의 2입니다."},
+ {q:"24의 8분의 3은?",a:"9",w:"24÷8=3이 전체의 8분의 1이에요. 3×3=9입니다."},
+ {q:"구슬 전체의 5분의 2가 18개라면 전체 구슬은 몇 개인가요?",a:"45개",w:"5분의 2가 18개이니 5분의 1은 9개예요. 9×5=45개입니다."}]},
+{g:3,m:2,s:"수학",n:"5. 들이와 무게",b:"1L=1000mL, 1kg=1000g 관계를 확인해 주세요. 단위를 바꾸어 계산하는 연습이 필요합니다.",it:[
+ {q:"1kg은 몇 g인가요?",a:"1000g",w:"1kg은 1000g이에요. 1g이 1000개 모인 무게입니다."},
+ {q:"2L 350mL+1L 850mL=?",a:"4L 200mL",w:"350mL+850mL=1200mL=1L 200mL예요. 2+1+1=4L에 200mL를 더해 4L 200mL입니다."},
+ {q:"5kg의 쌀에서 1kg 750g과 2kg 480g을 사용했다면 남은 무게는?",a:"770g",w:"5kg=5000g이에요. 1750+2480=4230g을 빼면 770g이 남습니다."}]},
+{g:3,m:2,s:"수학",n:"6. 자료의 정리(그림그래프)",b:"그림 한 개가 몇을 나타내는지 먼저 확인하게 해 주세요. 그림 수를 세어 곱하면 값을 알 수 있습니다.",it:[
+ {q:"그림 1개가 10권을 나타낼 때 그림 4개는 몇 권인가요?",a:"40권",w:"10×4=40이라서 40권입니다."},
+ {q:"그림 1개가 5명인 그래프에서 그림이 7개 더 많다면 몇 명 차이인가요?",a:"35명",w:"5×7=35라서 35명 차이입니다."},
+ {q:"그림 1개가 10권이며 전체 120권 중 A반은 그림 5개, B반은 4개입니다. C반이 나머지를 읽었다면 몇 권인가요?",a:"30권",w:"A반 50권, B반 40권이라서 90권이에요. 120-90=30권입니다."}]},
+{g:4,m:1,s:"수학",n:"1. 큰 수",b:"만·억 단위의 자릿값을 말하게 해 주세요. '몇 개'로 바꾸어 세는 연습이 이해에 도움이 됩니다.",it:[
+ {q:"1만은 1000이 몇 개인 수인가요?",a:"10개",w:"1000이 10개 모이면 10000, 즉 1만이에요."},
+ {q:"1억은 100만이 몇 개인 수인가요?",a:"100개",w:"100만이 100개 모이면 1억이에요. 100만×100=1억입니다."},
+ {q:"9999만에서 2만씩 3번 뛰어 세면 얼마인가요?",a:"1억 5만",w:"9999만+2만=1억 1만, +2만=1억 3만, +2만=1억 5만입니다."}]},
+{g:4,m:1,s:"수학",n:"2. 각도",b:"각도를 어림하고 재어 보게 해 주세요. 삼각형·사각형의 각의 합(180°, 360°)을 이용하면 계산으로 구할 수 있습니다.",it:[
+ {q:"직각의 크기는?",a:"90도",w:"직각은 90도예요. 각도기로 재면 직각은 90°입니다."},
+ {q:"삼각형의 두 각이 45°, 65°일 때 나머지 각은?",a:"70°",w:"삼각형의 세 각의 합은 180°예요. 180-45-65=70°입니다."},
+ {q:"사각형의 세 각이 105°, 85°, 95°일 때 나머지 각은?",a:"75°",w:"사각형의 네 각의 합은 360°예요. 360-105-85-95=75°입니다."}]},
+{g:4,m:1,s:"수학",n:"3. 곱셈과 나눗셈",b:"계산 순서를 확인하고 검산하게 해 주세요. 문장제는 '무엇을 먼저 구할지' 말로 정하게 하면 좋아요.",it:[
+ {q:"123×20=?",a:"2460",w:"123×2=246에 0을 하나 붙이면 2460이에요."},
+ {q:"864÷24=?",a:"36",w:"24×36=864이므로 864÷24=36입니다."},
+ {q:"연필 1560자루를 24자루씩 상자에 담아 한 상자에 3500원에 팔면 모두 얼마인가요?",a:"227,500원",w:"1560÷24=65상자예요. 65×3500=227,500원입니다."}]},
+{g:4,m:1,s:"수학",n:"4. 평면도형의 이동",b:"밀기·뒤집기·돌리기를 손으로 해 보게 해 주세요. 오른쪽·왼쪽을 더하고 빼서 정리하면 답을 구할 수 있습니다.",it:[
+ {q:"도형을 옮겨도 크기는 같은가요?",a:"같다",w:"도형을 밀거나 뒤집거나 돌려도 모양과 크기는 변하지 않아요. 위치만 바뀝니다."},
+ {q:"오른쪽으로 4칸, 왼쪽으로 1칸 밀면 처음보다 어느 방향으로 몇 칸 이동했나요?",a:"오른쪽 3칸",w:"오른쪽 4칸과 왼쪽 1칸은 서로 반대예요. 4-1=3이라서 오른쪽 3칸입니다."},
+ {q:"위로 3칸, 오른쪽으로 5칸, 아래로 7칸, 왼쪽으로 2칸 밀면 처음 위치에서 어떻게 이동했나요?",a:"오른쪽 3칸, 아래 4칸",w:"오른쪽 5-2=3칸, 위 3-아래 7=아래 4칸이에요. 그래서 오른쪽 3칸, 아래 4칸입니다."}]},
+{g:4,m:1,s:"수학",n:"5. 막대그래프",b:"눈금 한 칸의 값을 먼저 확인하게 해 주세요. 그래프에서 값을 읽고 더하고 빼는 연습입니다.",it:[
+ {q:"막대의 눈금 한 칸이 5명이고 6칸이면 몇 명인가요?",a:"30명",w:"5×6=30이라서 30명입니다."},
+ {q:"A반 35권, B반 20권의 차이는?",a:"15권",w:"35-20=15권이에요. 차이는 큰 수에서 작은 수를 뺍니다."},
+ {q:"세 반이 총 100권을 읽었습니다. A반은 B반보다 10권 많고 B반과 C반이 같다면 A반은 몇 권인가요?",a:"40권",w:"B반과 C반을 같다고 두면 A반은 B반보다 10권 많아요. 100-10=90을 3으로 나누면 30이니 B·C반은 30권, A반은 40권입니다."}]},
+{g:4,m:1,s:"수학",n:"6. 규칙 찾기",b:"규칙을 식으로 나타내 보게 해 주세요. 두 수 사이의 차이를 먼저 확인하는 습관이 좋습니다.",it:[
+ {q:"7, 14, 21, □ 에 알맞은 수는?",a:"28",w:"7씩 커지는 규칙이에요. 21 다음은 28입니다."},
+ {q:"4, 9, 14, 19의 다음 수는?",a:"24",w:"5씩 커지는 규칙이에요. 19 다음은 24입니다."},
+ {q:"1, 4, 9, 16, 25의 규칙을 찾아 여덟 번째 수를 구하세요.",a:"64",w:"각 수는 차례를 두 번 곱한 값이에요. 여덟 번째는 8×8=64입니다."}]},
+{g:4,m:2,s:"수학",n:"1. 분수의 덧셈과 뺄셈",b:"분모가 같은 분수는 분자끼리 계산한다는 점을 확인해 주세요. 대분수는 자연수와 분수를 따로 계산합니다.",it:[
+ {q:"2/7+3/7=?",a:"5/7",w:"분모가 같으니 분자끼리 더해요. 2+3=5라서 5/7입니다."},
+ {q:"2와 3/5-1과 4/5=?",a:"4/5",w:"3/5에서 4/5를 뺄 수 없어 자연수에서 1을 빌려와요. 1과 8/5-1과 4/5=4/5입니다."},
+ {q:"물 3과 2/7L 중 1과 5/7L를 사용하고 2/7L를 더 넣었다면 남은 양은?",a:"1과 6/7L",w:"3과 2/7-1과 5/7=1과 4/7이에요. 여기에 2/7를 더하면 1과 6/7L입니다."}]},
+{g:4,m:2,s:"수학",n:"2. 삼각형",b:"삼각형의 세 각의 합 180°를 이용하게 해 주세요. 이등변삼각형은 두 밑각이 같다는 점을 확인합니다.",it:[
+ {q:"세 변의 길이가 같은 삼각형은?",a:"정삼각형",w:"세 변이 모두 같은 삼각형을 정삼각형이라고 해요. 세 각도 모두 60°입니다."},
+ {q:"이등변삼각형의 한 밑각이 55°라면 꼭짓각은?",a:"70°",w:"밑각이 두 개라 55×2=110°예요. 180-110=70°입니다."},
+ {q:"이등변삼각형의 꼭짓각이 밑각의 2배라면 세 각의 크기는?",a:"45°, 45°, 90°",w:"밑각을 1이라 하면 꼭짓각은 2예요. 모두 4가 180°이니 밑각은 45°, 꼭짓각은 90°입니다."}]},
+{g:4,m:2,s:"수학",n:"3. 소수의 덧셈과 뺄셈",b:"소수점의 자리를 맞추어 세로셈을 쓰게 해 주세요. 계산 후 소수점 위치를 확인하는 습관이 중요합니다.",it:[
+ {q:"0.4+0.3=?",a:"0.7",w:"0.1이 4개와 3개를 더하면 7개예요. 그래서 0.7입니다."},
+ {q:"7.35-2.86=?",a:"4.49",w:"소수점을 맞추어 세로셈으로 계산해요. 7.35-2.86=4.49입니다."},
+ {q:"어떤 수에 1.75를 더하고 0.86을 빼니 4.29가 되었습니다. 처음 수는?",a:"3.40",w:"4.29+0.86=5.15, 5.15-1.75=3.40이에요. 거꾸로 계산하면 됩니다."}]},
+{g:4,m:2,s:"수학",n:"4. 사각형",b:"사각형의 성질(평행·직각·변의 길이)을 말하게 해 주세요. 이웃한 각의 합 180°를 이용합니다.",it:[
+ {q:"네 각이 모두 직각인 사각형은?",a:"직사각형",w:"네 각이 모두 90°인 사각형을 직사각형이라고 해요."},
+ {q:"마름모의 한 각이 70°일 때 이웃한 각은?",a:"110°",w:"마름모는 이웃한 각의 합이 180°예요. 180-70=110°입니다."},
+ {q:"평행사변형에서 한 각이 이웃한 각보다 40° 큽니다. 두 각은 각각 몇 도인가요?",a:"110°, 70°",w:"이웃한 두 각의 합은 180°예요. 180-40=140을 반으로 나누면 70°, 큰 각은 110°입니다."}]},
+{g:4,m:2,s:"수학",n:"5. 꺾은선그래프",b:"꺾은선이 오르내리는 모양으로 변화를 읽게 해 주세요. '얼마나 올랐는지'는 뺄셈으로 구합니다.",it:[
+ {q:"월요일 12°C, 화요일 15°C의 기온 차는?",a:"3°C",w:"15-12=3이라서 3°C 차이입니다."},
+ {q:"월~목 기온이 10, 15, 12, 18°C라면 가장 많이 오른 구간은?",a:"수~목",w:"구간별로 오른 정도는 5, -3, 6이에요. 6°C 오른 수~목이 가장 큽니다."},
+ {q:"월요일 기온이 12°C이고 다음 날 5°C 상승, 그다음 날 3°C 하락, 마지막 날 7°C 상승했다면 최종 기온은?",a:"21°C",w:"12+5=17, 17-3=14, 14+7=21°C입니다."}]},
+{g:4,m:2,s:"수학",n:"6. 다각형",b:"다각형의 변·꼭짓점·대각선 수를 세어 보게 해 주세요. 대각선 수는 (꼭짓점 수-3)으로 구합니다.",it:[
+ {q:"오각형의 변은 몇 개인가요?",a:"5개",w:"이름에 '오'가 들어간 다각형은 변이 5개예요."},
+ {q:"정육각형의 한 변이 7cm일 때 둘레는?",a:"42cm",w:"정육각형은 변이 6개이고 길이가 모두 같아요. 7×6=42cm입니다."},
+ {q:"팔각형의 한 꼭짓점에서 그을 수 있는 대각선은 몇 개인가요?",a:"5개",w:"한 꼭짓점에서는 자기 자신과 이웃한 두 꼭짓점을 뺀 나머지로 그을 수 있어요. 8-3=5개입니다."}]}
+);
+
+/* 초등 수학 5~6학년 (2022 개정 · 단원별 쉬움/중간/심화) */
+(window.WOOD_LEARN_UNITS = window.WOOD_LEARN_UNITS || []).push(
+{g:5,m:1,s:"수학",n:"1. 자연수의 혼합 계산",b:"계산 순서(괄호 → 곱셈·나눗셈 → 덧셈·뺄셈)를 소리 내어 말하게 해 주세요. 순서를 바꾸면 답이 달라집니다.",it:[
+ {q:"3+4×5=?",a:"23",w:"곱셈을 먼저 해요. 4×5=20에 3을 더하면 23입니다."},
+ {q:"48÷6+7×3=?",a:"29",w:"48÷6=8, 7×3=21이에요. 8+21=29입니다."},
+ {q:"120-8×(15-9)+36÷4=?",a:"81",w:"괄호부터 15-9=6, 8×6=48, 36÷4=9예요. 120-48+9=81입니다."}]},
+{g:5,m:1,s:"수학",n:"2. 약수와 배수",b:"약수는 '나누어떨어지는 수'로 찾게 해 주세요. 최대공약수·최소공배수는 두 수를 나란히 써서 구하면 쉬워요.",it:[
+ {q:"12의 약수를 모두 쓰세요.",a:"1, 2, 3, 4, 6, 12",w:"12를 나누어떨어지게 하는 수를 차례로 찾아요. 1, 2, 3, 4, 6, 12입니다."},
+ {q:"18과 24의 최대공약수는?",a:"6",w:"18의 약수 1, 2, 3, 6, 9, 18과 24의 약수 중 가장 큰 공통인 수는 6입니다."},
+ {q:"8분마다 울리는 종과 12분마다 울리는 종이 동시에 울렸습니다. 다음에 동시에 울릴 때까지 몇 분 걸리나요?",a:"24분",w:"8과 12의 최소공배수를 구해요. 8과 12의 공배수 24, 48 중 가장 작은 24분입니다."}]},
+{g:5,m:1,s:"수학",n:"3. 대응 관계",b:"두 양 사이의 관계를 □와 △로 나타내 보게 해 주세요. 규칙을 식으로 쓰면 어떤 수든 구할 수 있습니다.",it:[
+ {q:"사과 한 상자에 6개라면 3상자는?",a:"18개",w:"6×3=18이라서 18개입니다."},
+ {q:"삼각형을 겹치지 않고 따로 놓았을 때 삼각형 7개의 변은 모두 몇 개인가요?",a:"21개",w:"삼각형 1개에 변이 3개예요. 3×7=21개입니다."},
+ {q:"삼각형을 한 줄로 이어 붙여 이웃한 삼각형끼리 변 하나를 공유하게 만들었습니다. 성냥개비가 25개라면 삼각형은 몇 개인가요?",a:"12개",w:"첫 삼각형에 3개, 하나 늘 때마다 2개씩 필요해요. 3+2×(n-1)=25이니 n=12입니다."}]},
+{g:5,m:1,s:"수학",n:"4. 약분과 통분",b:"분모·분자에 같은 수를 곱하거나 나누어도 크기가 같음을 확인해 주세요. 통분은 분모의 최소공배수로 합니다.",it:[
+ {q:"6/8을 기약분수로 나타내세요.",a:"3/4",w:"분모와 분자를 2로 나누면 3/4이에요. 더는 약분되지 않습니다."},
+ {q:"3/4와 5/6을 최소공배수를 이용해 통분하세요.",a:"9/12, 10/12",w:"4와 6의 최소공배수는 12예요. 3/4=9/12, 5/6=10/12입니다."},
+ {q:"분모와 분자의 합이 56이고 약분하면 3/5가 되는 분수는?",a:"21/35",w:"3:5로 나누면 전체가 8부분이에요. 56÷8=7이라서 3×7=21, 5×7=35입니다."}]},
+{g:5,m:1,s:"수학",n:"5. 분수의 덧셈과 뺄셈",b:"분모가 다르면 통분한 뒤 계산하게 해 주세요. 계산 과정을 한 줄씩 쓰게 하면 실수가 줄어듭니다.",it:[
+ {q:"1/2+1/4=?",a:"3/4",w:"1/2을 2/4로 통분해요. 2/4+1/4=3/4입니다."},
+ {q:"3/4-2/5=?",a:"7/20",w:"분모 20으로 통분해요. 15/20-8/20=7/20입니다."},
+ {q:"물 4L 중 1과 2/3L를 사용하고 3/4L를 더 넣었다면 남은 양은?",a:"3과 1/12L",w:"4-1과 2/3=2와 1/3이에요. 2와 1/3+3/4=2와 13/12=3과 1/12L입니다."}]},
+{g:5,m:1,s:"수학",n:"6. 다각형의 둘레와 넓이",b:"넓이 공식을 외우기보다 왜 그런지 그림으로 확인해 주세요. 단위(cm²)를 꼭 붙여 쓰게 해 주세요.",it:[
+ {q:"가로 6cm, 세로 4cm인 직사각형의 넓이는?",a:"24cm²",w:"가로×세로로 구해요. 6×4=24cm²입니다."},
+ {q:"밑변 12cm, 높이 7cm인 삼각형의 넓이는?",a:"42cm²",w:"삼각형은 밑변×높이÷2예요. 12×7÷2=42cm²입니다."},
+ {q:"윗변 8cm, 아랫변 16cm인 사다리꼴의 넓이가 96cm²일 때 높이는?",a:"8cm",w:"(8+16)×높이÷2=96이에요. 24×높이=192라서 높이는 8cm입니다."}]},
+{g:5,m:2,s:"수학",n:"1. 수의 범위와 올림·버림·반올림",b:"올림·버림·반올림의 차이를 말로 설명하게 해 주세요. '어느 자리까지'를 먼저 확인하는 습관이 중요합니다.",it:[
+ {q:"47을 십의 자리까지 반올림하면?",a:"50",w:"일의 자리 7이 5 이상이라 올려요. 50이 됩니다."},
+ {q:"3567을 백의 자리까지 반올림하면?",a:"3600",w:"십의 자리 6이 5 이상이라 백의 자리를 올려요. 3600입니다."},
+ {q:"반올림하여 백의 자리까지 나타냈을 때 3500이 되는 자연수 중 가장 작은 수와 가장 큰 수는?",a:"3450, 3549",w:"십의 자리가 5 이상이면 3600이 돼요. 그래서 3450부터 3549까지입니다."}]},
+{g:5,m:2,s:"수학",n:"2. 분수의 곱셈",b:"분수×자연수는 분자에 곱한다는 점을 확인해 주세요. '전체의 몇 분의 몇'은 곱셈으로 구합니다.",it:[
+ {q:"1/2×6=?",a:"3",w:"1/2이 6개면 3이에요. 6÷2=3입니다."},
+ {q:"3/4×2/5=?",a:"3/10",w:"분자끼리, 분모끼리 곱해요. 6/20을 약분하면 3/10입니다."},
+ {q:"전체 120쪽인 책의 3/5을 읽었습니다. 읽은 분량의 2/3가 과학 내용이라면 과학 내용은 몇 쪽인가요?",a:"48쪽",w:"읽은 양은 120×3/5=72쪽이에요. 그 2/3는 72×2/3=48쪽입니다."}]},
+{g:5,m:2,s:"수학",n:"3. 합동과 대칭",b:"종이를 접어 대칭축을 직접 찾아보게 해 주세요. 합동은 '모양과 크기가 같다'는 뜻입니다.",it:[
+ {q:"모양과 크기가 같은 두 도형의 관계는?",a:"합동",w:"겹쳤을 때 완전히 포개지는 두 도형을 합동이라고 해요."},
+ {q:"정사각형의 대칭축은 몇 개인가요?",a:"4개",w:"가운데를 가로·세로·대각선으로 접는 4가지 방법이 있어요. 대칭축은 4개입니다."},
+ {q:"정육각형의 대칭축 수와 점대칭 여부를 쓰세요.",a:"6개, 점대칭도형",w:"정육각형은 대칭축이 6개이고, 중심을 기준으로 180° 돌리면 겹쳐서 점대칭도형입니다."}]},
+{g:5,m:2,s:"수학",n:"4. 소수의 곱셈",b:"소수점 위치를 마지막에 확인하게 해 주세요. 자연수처럼 곱한 뒤 소수 자리 수를 세는 방법이 편합니다.",it:[
+ {q:"0.4×3=?",a:"1.2",w:"0.1이 4개인 수를 3번 더하면 0.1이 12개예요. 그래서 1.2입니다."},
+ {q:"2.45×1.6=?",a:"3.92",w:"245×16=3920을 계산하고 소수 두 자리를 옮겨요. 3.92입니다."},
+ {q:"가로 3.5m, 세로 2.4m의 바닥 전체에 1m²당 0.25L의 페인트를 칠하려면?",a:"2.1L",w:"바닥 넓이는 3.5×2.4=8.4m²예요. 8.4×0.25=2.1L 필요합니다."}]},
+{g:5,m:2,s:"수학",n:"5. 직육면체와 정육면체",b:"면·모서리·꼭짓점의 수를 직접 세어 보게 해 주세요. 모서리 길이의 합은 같은 길이끼리 묶어 계산하면 빨라요.",it:[
+ {q:"직육면체의 면은 몇 개인가요?",a:"6개",w:"직육면체는 위·아래, 앞·뒤, 양옆의 면이 있어요. 모두 6개입니다."},
+ {q:"정육면체의 모서리는 모두 몇 개인가요?",a:"12개",w:"정육면체는 모서리가 12개예요. 길이가 모두 같습니다."},
+ {q:"가로 8cm, 세로 5cm, 높이 3cm인 직육면체의 모든 모서리 길이의 합은?",a:"64cm",w:"(가로+세로+높이)×4로 구해요. (8+5+3)×4=64cm입니다."}]},
+{g:5,m:2,s:"수학",n:"6. 평균과 가능성",b:"평균은 '고르게 나누었을 때 한 사람 몫'이라는 뜻을 알려 주세요. 전체 합÷개수로 구합니다.",it:[
+ {q:"4, 6, 8의 평균은?",a:"6",w:"합은 18이고 3개를 나누면 6이에요. 평균은 6입니다."},
+ {q:"다섯 번의 시험 점수가 80, 90, 75, 85, 95점일 때 평균은?",a:"85점",w:"합은 425점이에요. 425÷5=85점입니다."},
+ {q:"네 번의 시험 평균이 82점입니다. 다섯 번째 시험에서 몇 점을 받으면 전체 평균이 85점이 되나요?",a:"97점",w:"다섯 번 합이 85×5=425점이어야 해요. 지금까지 82×4=328점이니 425-328=97점입니다."}]},
+{g:6,m:1,s:"수학",n:"1. 분수의 나눗셈",b:"분수÷자연수는 '분모에 곱하기'와 결과가 같음을 확인해 주세요. 나누기는 곱셈으로 바꿔 계산할 수 있습니다.",it:[
+ {q:"3/4÷3=?",a:"1/4",w:"3/4을 3으로 나누면 분모에 3을 곱해요. 3/12=1/4입니다."},
+ {q:"5/6÷4=?",a:"5/24",w:"분모 6에 4를 곱해요. 5/24입니다."},
+ {q:"주스 3과 1/2L를 7명에게 똑같이 나누고, 각자 받은 양의 절반을 마셨다면 한 사람에게 남은 양은?",a:"1/4L",w:"3과 1/2÷7=1/2L씩이에요. 그 절반은 1/4L입니다."}]},
+{g:6,m:1,s:"수학",n:"2. 각기둥과 각뿔",b:"각기둥의 면·모서리·꼭짓점 수는 밑면의 변 수와 연결해 생각하게 해 주세요.",it:[
+ {q:"삼각기둥의 밑면은 몇 개인가요?",a:"2개",w:"각기둥은 위와 아래에 밑면이 하나씩 있어요. 삼각기둥도 2개입니다."},
+ {q:"오각기둥의 모서리는 몇 개인가요?",a:"15개",w:"밑면 두 개의 변이 5×2=10개, 옆 모서리가 5개예요. 모두 15개입니다."},
+ {q:"꼭짓점이 16개인 각기둥의 면과 모서리는 각각 몇 개인가요?",a:"면 10개, 모서리 24개",w:"꼭짓점 16개는 팔각기둥이에요. 면은 8+2=10개, 모서리는 8×3=24개입니다."}]},
+{g:6,m:1,s:"수학",n:"3. 소수의 나눗셈",b:"나누어떨어지는지 확인하고 소수점 위치를 점검하게 해 주세요. 나머지가 있을 때는 몫보다 작은지 확인합니다.",it:[
+ {q:"6.4÷2=?",a:"3.2",w:"6.4를 2로 나누면 3.2예요. 소수점 위치는 그대로 둡니다."},
+ {q:"15.75÷5=?",a:"3.15",w:"15.75÷5=3.15입니다. 3.15×5=15.75로 확인해요."},
+ {q:"리본 28.8m를 8등분한 뒤 그중 한 도막을 다시 3등분하면 가장 작은 도막의 길이는?",a:"1.2m",w:"28.8÷8=3.6m, 3.6÷3=1.2m입니다."}]},
+{g:6,m:1,s:"수학",n:"4. 비와 비율",b:"기준량과 비교하는 양을 구분하게 해 주세요. 비율은 (비교하는 양)÷(기준량)입니다.",it:[
+ {q:"3:5에서 기준량은?",a:"5",w:"'3 대 5'에서 뒤에 오는 5가 기준이 되는 양이에요."},
+ {q:"40명 중 16명의 비율을 백분율로 나타내세요.",a:"40%",w:"16÷40=0.4예요. 백분율로는 40%입니다."},
+ {q:"8만원짜리 물건을 15% 할인한 뒤 할인 가격에서 추가로 10% 할인하면 판매가는?",a:"61,200원",w:"80000×0.85=68000원이에요. 68000×0.9=61,200원입니다."}]},
+{g:6,m:1,s:"수학",n:"5. 여러 가지 그래프",b:"원그래프는 전체를 100%로 보고 비율을 읽는 그래프임을 알려 주세요. 비율×전체로 수를 구합니다.",it:[
+ {q:"전체 100명 중 25명은 몇 %인가요?",a:"25%",w:"25÷100=0.25예요. 백분율로 25%입니다."},
+ {q:"원그래프 전체가 240명이고 과학을 좋아하는 비율이 35%라면 몇 명인가요?",a:"84명",w:"240×0.35=84명입니다."},
+ {q:"원그래프에서 축구가 25%이고 해당 학생이 60명이라면 전체 학생 수와 수영 15%에 해당하는 학생 수는?",a:"240명, 36명",w:"60÷0.25=240명이에요. 240×0.15=36명입니다."}]},
+{g:6,m:1,s:"수학",n:"6. 직육면체의 겉넓이와 부피",b:"겉넓이는 모든 면의 넓이의 합, 부피는 가로×세로×높이임을 구분하게 해 주세요. 단위를 꼭 붙이게 하세요.",it:[
+ {q:"한 모서리가 3cm인 정육면체의 부피는?",a:"27cm³",w:"3×3×3=27이라서 27cm³입니다."},
+ {q:"가로 5cm, 세로 4cm, 높이 3cm인 직육면체의 겉넓이는?",a:"94cm²",w:"(5×4+5×3+4×3)×2=(20+15+12)×2=94cm²입니다."},
+ {q:"가로 12cm, 세로 8cm, 높이 6cm인 직육면체를 한 변 2cm인 정육면체로 빈틈없이 나누면 몇 개인가요?",a:"72개",w:"12÷2=6, 8÷2=4, 6÷2=3이에요. 6×4×3=72개입니다."}]},
+{g:6,m:2,s:"수학",n:"1. 분수의 나눗셈",b:"나누는 수의 역수를 곱하는 방법을 확인해 주세요. 통분해서 나누는 방법도 함께 이야기해 주면 좋아요.",it:[
+ {q:"3/4÷1/2=?",a:"1과 1/2",w:"1/2의 역수 2를 곱해요. 3/4×2=3/2=1과 1/2입니다."},
+ {q:"5/6÷2/3=?",a:"1과 1/4",w:"2/3의 역수 3/2를 곱해요. 15/12=1과 1/4입니다."},
+ {q:"물 5와 1/4L를 3/8L씩 병에 담으면 몇 병이 필요한가요?",a:"14병",w:"21/4÷3/8=21/4×8/3=14병입니다."}]},
+{g:6,m:2,s:"수학",n:"2. 공간과 입체",b:"쌓기나무를 직접 쌓아 보게 해 주세요. 위·앞·옆에서 본 모양을 그려 보면 정확해집니다.",it:[
+ {q:"쌓기나무 3개를 수직으로 쌓고 위에서 보면 정사각형은 몇 개인가요?",a:"1개",w:"수직으로 쌓으면 위에서 볼 때 맨 위 나무 하나만 보여요. 그래서 1개입니다."},
+ {q:"바닥에 2×3 배열로 쌓기나무를 놓고 모든 칸을 2층으로 쌓으면 몇 개인가요?",a:"12개",w:"바닥이 6칸이에요. 2층으로 쌓으면 6×2=12개입니다."},
+ {q:"빈틈없는 3×3×3 정육면체 모양에서 여덟 꼭짓점에 있는 쌓기나무만 제거하면 몇 개 남나요?",a:"19개",w:"전체는 27개예요. 꼭짓점 8개를 빼면 27-8=19개가 남습니다."}]},
+{g:6,m:2,s:"수학",n:"3. 소수의 나눗셈",b:"나누는 수를 자연수로 바꾸면 계산하기 쉬워요. 나머지가 있을 때는 원래 소수점을 되돌려야 합니다.",it:[
+ {q:"4.8÷0.6=?",a:"8",w:"4.8과 0.6에 10을 곱하면 48÷6=8이에요. 답은 같습니다."},
+ {q:"12.75÷1.5=?",a:"8.5",w:"127.5÷15로 바꾸어 계산하면 8.5입니다."},
+ {q:"밀가루 8.4kg을 0.65kg씩 봉지에 담을 때 완전히 채운 봉지 수와 남은 양은?",a:"12봉지, 0.6kg",w:"8.4÷0.65=12이고 0.6이 남아요. 0.65×12=7.8kg이니 8.4-7.8=0.6kg입니다."}]},
+{g:6,m:2,s:"수학",n:"4. 비례식과 비례배분",b:"비례식은 비율이 같다는 뜻임을 알려 주세요. 비례배분은 전체를 비의 합으로 나누어 나눕니다.",it:[
+ {q:"2:3=8:□ 에 알맞은 수는?",a:"12",w:"2가 8이 되려면 4배예요. 3도 4배하면 12입니다."},
+ {q:"84를 3:4로 비례배분하세요.",a:"36, 48",w:"3+4=7이니 84÷7=12예요. 3×12=36, 4×12=48입니다."},
+ {q:"상금 180만원을 A와 B는 2:3, B와 C는 3:5의 비로 나누면 각각 얼마인가요?",a:"36만원, 54만원, 90만원",w:"A:B=2:3, B:C=3:5이므로 A:B:C=2:3:5예요. 180÷10=18이니 36, 54, 90만원입니다."}]},
+{g:6,m:2,s:"수학",n:"5. 원의 둘레와 넓이",b:"원주율 3.14를 쓰는 연습을 해 주세요. 둘레는 지름×3.14, 넓이는 반지름×반지름×3.14입니다.",it:[
+ {q:"반지름 5cm인 원의 넓이는?",a:"78.5cm²",w:"5×5×3.14=78.5cm²입니다."},
+ {q:"지름 14cm인 원의 둘레는?",a:"43.96cm",w:"둘레는 지름×3.14예요. 14×3.14=43.96cm입니다."},
+ {q:"반지름 10cm인 원에서 중심이 같은 반지름 6cm의 원을 잘라 냈을 때 남은 넓이는?",a:"200.96cm²",w:"큰 원 314cm²에서 작은 원 113.04cm²를 빼요. 200.96cm²입니다."}]},
+{g:6,m:2,s:"수학",n:"6. 원기둥, 원뿔, 구",b:"원기둥 옆면을 펼치면 직사각형이 된다는 점을 직접 확인하게 해 주세요. 가로는 밑면의 둘레입니다.",it:[
+ {q:"원기둥의 밑면은 몇 개인가요?",a:"2개",w:"원기둥은 위와 아래에 동그란 밑면이 하나씩 있어요. 모두 2개입니다."},
+ {q:"밑면 반지름이 4cm인 원기둥의 전개도에서 옆면의 가로 길이는?",a:"25.12cm",w:"옆면의 가로는 밑면의 둘레예요. 4×2×3.14=25.12cm입니다."},
+ {q:"밑면 반지름이 5cm이고 높이가 12cm인 원기둥의 옆면을 펼친 직사각형의 넓이는?",a:"376.8cm²",w:"가로 5×2×3.14=31.4cm, 세로 12cm예요. 31.4×12=376.8cm²입니다."}]}
+);
+
+/* 초1 국어·과학·영어·사회 (2022 개정 · 통합교과 기초 포함 · 100% 창작 문항) */
+(window.WOOD_LEARN_UNITS = window.WOOD_LEARN_UNITS || []).push(
+/* ───── 초1 국어 ───── */
+{g:1,m:1,s:"국어",n:"1. 소리와 글자",b:"글자를 소리 내어 읽으며 자음과 모음을 구분하는지 봐 주세요. 손가락으로 글자를 써 보게 하면 더 오래 기억합니다.",it:[
+ {q:"다음 중 첫소리가 'ㄱ'인 낱말은?",o:["개","나비","다리","모자"],a:0,w:"'개'는 입을 열고 'ㄱ' 소리로 시작해요. 나비는 ㄴ, 다리는 ㄷ, 모자는 ㅁ으로 시작합니다."},
+ {q:"'ㅏ, ㅓ, ㅗ, ㅜ'처럼 소리 내어 읽을 수 있는 글자를 무엇이라고 하나요?",o:["자음","모음","받침","문장"],a:1,w:"혼자서도 소리 낼 수 있는 글자를 모음이라고 해요. 'ㄱ, ㄴ'처럼 혼자 소리 내기 어려운 글자는 자음입니다."},
+ {q:"'ㄱ'과 'ㅏ'를 합쳐 만든 글자는?",o:["가","거","고","구"],a:0,w:"자음과 모음을 나란히 놓으면 한 글자가 돼요. 'ㄱ+ㅏ'는 '가'입니다."}]},
+{g:1,m:1,s:"국어",n:"2. 낱말 익히기",b:"낱말의 뜻을 아이 말로 설명하게 해 주세요. 비슷한 말·반대말 놀이를 하면 어휘가 금방 늘어납니다.",it:[
+ {q:"'예쁘다'와 뜻이 비슷한 낱말은?",o:["밉다","곱다","크다","낡다"],a:1,w:"'곱다'는 예쁘고 고운 모습을 뜻해요. 그래서 '예쁘다'와 뜻이 비슷합니다."},
+ {q:"다음 중 사람을 나타내는 낱말은?",o:["연필","엄마","사과","집"],a:1,w:"'엄마'는 사람을 나타내는 낱말이에요. 연필과 사과는 물건, 집은 장소를 나타냅니다."},
+ {q:"다음 낱말 중 뜻이 나머지 셋과 다른 하나는?",o:["기쁘다","즐겁다","슬프다","행복하다"],a:2,w:"기쁘다·즐겁다·행복하다는 모두 좋은 마음이에요. 슬프다만 마음이 좋지 않은 상태를 나타냅니다."}]},
+{g:1,m:1,s:"국어",n:"3. 바르게 듣고 말하기",b:"대화할 때 눈을 맞추고 끝까지 듣는지 살펴봐 주세요. 가족 대화에서 차례를 지키는 연습을 해 보세요.",it:[
+ {q:"친구의 말을 들을 때 알맞은 행동은?",o:["눈을 감고 듣는다","말하는 사람을 바라본다","큰 소리로 따라 말한다","자리에서 일어난다"],a:1,w:"말하는 사람을 바라보면 '듣고 있어요'라는 마음이 전해져요."},
+ {q:"여러 사람 앞에서 말할 때 알맞은 목소리는?",o:["아주 작은 목소리","잘 들리는 크기의 목소리","아주 큰 목소리","속삭이는 목소리"],a:1,w:"너무 작으면 들리지 않고, 너무 크면 놀랄 수 있어요. 잘 들리는 크기로 말합니다."},
+ {q:"친구의 말을 알아듣지 못했을 때 바르게 말한 것은?",o:["다시 말해 줄래?","네 말은 틀렸어.","빨리빨리 말해.","안 들려도 괜찮아."],a:0,w:"알아듣지 못했으면 정중하게 다시 말해 달라고 부탁해요. '다시 말해 줄래?'가 알맞습니다."}]},
+{g:1,m:2,s:"국어",n:"1. 문장으로 말해요",b:"말이 끝까지 이어지도록 문장을 완성해 보게 해 주세요. '누가 무엇을 어찌했다' 틀을 함께 만들어 주세요.",it:[
+ {q:"'나는 밥을' 뒤에 이어져 문장이 되는 것은?",o:["먹어요.","예뻐요.","많아요.","빨라요."],a:0,w:"'나는 밥을 먹어요'처럼 앞말과 자연스럽게 이어져야 문장이 됩니다."},
+ {q:"다음 중 문장이 되는 것은?",o:["사과 맛있","동생이 웃어요.","학교 그리고","노란 연필"],a:1,w:"'동생이 웃어요.'는 누가 무엇을 하는지 다 들어 있어요. 나머지는 말이 끝나지 않았습니다."},
+ {q:"'누가 + 무엇을 + 어찌하다' 순서로 바르게 쓴 문장은?",o:["공을 나는 찼다.","나는 공을 찼다.","찼다 나는 공을.","공을 나는."],a:1,w:"'나는(누가) 공을(무엇을) 찼다(어찌하다)' 순서가 바른 문장이에요."}]},
+{g:1,m:2,s:"국어",n:"2. 짧은 글 읽기",b:"짧은 글을 소리 내어 띄어 읽게 해 주세요. 읽은 뒤 '누가 무엇을 했는지' 물어보면 이해를 확인할 수 있습니다.",it:[
+ {q:"짧은 글을 읽을 때 좋은 습관은?",o:["한 번에 빨리 읽기","뜻이 끊기는 곳에서 띄어 읽기","끝 글자만 읽기","손으로 가리며 소리만 내기"],a:1,w:"띄어 읽으면 뜻이 잘 통해서 내용을 이해하기 쉬워요."},
+ {q:"'민수는 아침에 우유를 마셨습니다.' 민수가 마신 것은?",o:["물","우유","주스","차"],a:1,w:"글에 '우유를 마셨습니다'라고 쓰여 있어요. 답은 우유입니다."},
+ {q:"'지수가 상장을 받고 입이 귀에 걸렸다.'에서 지수의 기분을 알 수 있는 부분은?",o:["상장을","지수가","입이 귀에 걸렸다","받고"],a:2,w:"'입이 귀에 걸렸다'는 아주 기뻐서 웃는 모습을 나타내는 말이에요."}]},
+{g:1,m:2,s:"국어",n:"3. 느낌을 담아 쓰기",b:"그림일기에 날짜·있었던 일·느낌이 들어 있는지 봐 주세요. 맞춤법보다 '하고 싶은 말을 다 썼는지'를 먼저 칭찬해 주세요.",it:[
+ {q:"그림일기에 꼭 들어가야 하는 것은?",o:["오늘 날짜와 있었던 일","친구 이름만","그림만","숫자"],a:0,w:"그림일기에는 언제 있었던 일인지(날짜)와 무엇을 했는지가 들어가야 해요."},
+ {q:"일기 끝에 자신의 느낌을 쓰는 까닭은?",o:["글자를 예쁘게 쓰려고","그날의 마음을 남기려고","점수를 받으려고","그림을 그리려고"],a:1,w:"일기는 그날의 마음을 남기는 글이에요. 느낌을 쓰면 나중에 읽을 때도 마음이 떠올라요."},
+ {q:"일기에 알맞은 문장은?",o:["오늘은 소풍을 가서 즐거웠다.","소풍은 내일 갈 예정이다.","소풍 장소는 공원이다.","소풍은 10시에 시작한다."],a:0,w:"일기는 이미 있었던 일과 그때의 느낌을 써요. '가서 즐거웠다'가 알맞습니다."}]},
+/* ───── 초1 과학(통합교과 기초) ───── */
+{g:1,m:1,s:"과학",n:"1. 나와 주변 살펴보기",b:"집 안팎의 물건을 눈·코·손으로 살펴보게 해 주세요. '어떻게 알았는지'를 물으면 관찰력을 기를 수 있습니다.",it:[
+ {q:"물건을 눈으로 살펴볼 때 알 수 있는 것은?",o:["냄새","소리","색깔","맛"],a:2,w:"눈으로는 색깔과 모양을 알 수 있어요. 냄새는 코, 소리는 귀로 압니다."},
+ {q:"손으로 만져서 알 수 있는 것은?",o:["차갑고 따뜻함","냄새","글자","소리"],a:0,w:"손으로 만지면 차갑거나 따뜻한 정도, 딱딱한 정도를 알 수 있어요."},
+ {q:"같은 물건을 살펴보는 방법으로 가장 좋은 것은?",o:["한 가지만 본다","여러 감각으로 살펴본다","친구 말만 듣는다","눈을 감고 생각한다"],a:1,w:"눈·코·귀·손을 함께 쓰면 더 많은 것을 알 수 있어요."}]},
+{g:1,m:1,s:"과학",n:"2. 봄에 볼 수 있는 것",b:"집 주변에서 봄의 변화를 찾아보게 해 주세요. 사진을 찍어 두면 계절 변화 비교에 좋습니다.",it:[
+ {q:"봄에 볼 수 있는 것은?",o:["개나리꽃","단풍잎","눈사람","낙엽"],a:0,w:"개나리는 봄에 노란 꽃을 피워요. 단풍과 낙엽은 가을, 눈사람은 겨울입니다."},
+ {q:"봄이 되어 달라지는 것은?",o:["나무에 새잎이 난다","나뭇잎이 다 떨어진다","물이 얼어붙는다","눈이 많이 온다"],a:0,w:"봄에는 따뜻해져서 나무에 새잎과 꽃이 생겨요."},
+ {q:"봄에 개미를 관찰할 때 바른 태도는?",o:["손으로 꾹 눌러 본다","멀리서 조심히 지켜본다","집에 데려가 죽인다","모래로 덮는다"],a:1,w:"살아 있는 생물은 다치지 않게 멀리서 지켜보는 것이 바른 관찰 태도예요."}]},
+{g:1,m:1,s:"과학",n:"3. 식물과 동물 관찰하기",b:"집에서 키우는 식물과 동물을 매일 조금씩 관찰하게 해 주세요. '무엇이 달라졌는지' 한 가지씩 말하게 하면 좋아요.",it:[
+ {q:"식물이 자라려면 꼭 필요한 것은?",o:["물과 햇빛","장난감","소리","그림"],a:0,w:"식물은 물을 먹고 햇빛을 받으며 자라요. 그래서 물과 햇빛이 필요합니다."},
+ {q:"동물과 식물의 같은 점은?",o:["스스로 움직인다","살아 있다","말을 한다","날개가 있다"],a:1,w:"동물과 식물은 모두 자라고 살아 있는 생물이에요."},
+ {q:"식물을 관찰한 내용을 바르게 적은 것은?",o:["잎이 3장이고 줄기가 초록색이다","잎이 맛있다","줄기가 재미있다","잎이 시끄럽다"],a:0,w:"관찰 기록에는 눈으로 본 사실(잎의 수, 색)을 적어야 해요."}]},
+{g:1,m:2,s:"과학",n:"1. 가을의 변화",b:"가을 산책을 하며 낙엽·열매·날씨 변화를 찾아보게 해 주세요. 낙엽을 모아 색과 모양을 비교해도 좋습니다.",it:[
+ {q:"가을에 볼 수 있는 것은?",o:["단풍든 나뭇잎","개나리꽃","벚꽃","수영장"],a:0,w:"가을에는 나뭇잎이 빨갛고 노랗게 물들어요. 이것을 단풍이라고 해요."},
+ {q:"가을 날씨의 특징은?",o:["맑고 시원하다","눈이 많이 온다","아주 덥고 습하다","꽃이 많이 핀다"],a:0,w:"가을은 하늘이 맑고 바람이 시원한 계절이에요."},
+ {q:"가을에 도토리를 보는 까닭은?",a:0,o:["가을에 도토리가 열매로 여물기 때문","봄에만 열리기 때문","겨울에만 보이기 때문","여름에만 자라기 때문"],w:"도토리는 가을에 익어 땅에 떨어져요. 그래서 가을에 자주 볼 수 있습니다."}]},
+{g:1,m:2,s:"과학",n:"2. 물체의 생김새",b:"물건을 굴러가는 것과 굴러가지 않는 것으로 나눠 보게 해 주세요. 모양과 쓰임이 관련 있음을 함께 이야기해 주세요.",it:[
+ {q:"공처럼 잘 굴러가는 물체의 모양은?",o:["둥근 모양","세모 모양","네모 모양","납작한 모양"],a:0,w:"둥글면 어느 쪽으로도 굴러가요. 그래서 공은 잘 굴러갑니다."},
+ {q:"상자처럼 쌓기 좋은 물체의 모양은?",o:["둥근 모양","모서리가 있는 모양","가는 막대 모양","구부러진 모양"],a:1,w:"모서리와 평평한 면이 있으면 잘 쌓을 수 있어요."},
+ {q:"바퀴를 둥글게 만드는 까닭은?",o:["예쁘게 보이려고","잘 굴러가게 하려고","무겁게 하려고","소리가 나게 하려고"],a:1,w:"바퀴가 둥글면 땅과 적게 닿아 힘을 적게 들이고 잘 굴러가요."}]},
+{g:1,m:2,s:"과학",n:"3. 날씨와 우리 생활",b:"아침저녁 날씨를 함께 살펴보고 옷·우산을 정하게 해 주세요. 날씨에 따라 생활이 달라짐을 경험하게 해 주세요.",it:[
+ {q:"비가 올 때 필요한 것은?",o:["우산","부채","선글라스","목도리"],a:0,w:"비가 오면 옷이 젖지 않게 우산을 씁니다."},
+ {q:"맑고 더운 날에 알맞은 옷은?",o:["두꺼운 패딩","반팔 옷","털장갑","목도리"],a:1,w:"더운 날에는 땀이 잘 나지 않게 얇고 시원한 옷을 입어요."},
+ {q:"날씨를 미리 알아 두면 좋은 점은?",o:["옷과 준비물을 미리 정할 수 있다","숙제가 없어진다","시간이 빨리 간다","키가 큰다"],a:0,w:"날씨를 알면 우산이나 겉옷을 챙기는 등 미리 준비할 수 있어요."}]},
+/* ───── 초1 영어(기초) ───── */
+{g:1,m:1,s:"영어",n:"1. 알파벳 대문자",b:"알파벳 노래를 함께 부르며 대문자를 익히게 해 주세요. 손가락으로 공중에 써 보는 놀이가 효과적입니다.",it:[
+ {q:"알파벳의 첫 글자는?",o:["A","B","C","D"],a:0,w:"알파벳은 A로 시작해요. A, B, C, D 순서로 이어집니다."},
+ {q:"'B' 다음에 오는 글자는?",o:["A","C","D","E"],a:1,w:"A, B, C 순서예요. B 다음은 C입니다."},
+ {q:"대문자 'G'와 짝이 되는 소문자는?",o:["g","q","p","c"],a:0,w:"G의 소문자는 g예요. 모양이 비슷해서 함께 익히면 좋아요."}]},
+{g:1,m:1,s:"영어",n:"2. 알파벳 소문자",b:"이름 첫 글자처럼 아이와 관련된 글자부터 익히게 해 주세요. 소리와 글자를 함께 익히면 읽기가 쉬워집니다.",it:[
+ {q:"소문자 'a'와 짝이 되는 대문자는?",o:["A","E","O","U"],a:0,w:"a의 대문자는 A예요. 모양만 다르고 같은 글자입니다."},
+ {q:"다음 중 소문자만 있는 것은?",o:["cat","Cat","CAT","CaT"],a:0,w:"'cat'은 모두 소문자예요. 나머지는 대문자가 섞여 있습니다."},
+ {q:"'dog'의 첫 글자 소리는?",o:["ㄷ(디) 소리","ㄹ 소리","ㅁ 소리","ㅅ 소리"],a:0,w:"d는 'ㄷ'과 비슷한 소리예요. dog는 '독'처럼 들립니다."}]},
+{g:1,m:1,s:"영어",n:"3. Hello! 인사말",b:"아침·저녁에 가족끼리 영어 인사를 해 보게 해 주세요. 짧아도 매일 쓰면 자연스러워집니다.",it:[
+ {q:"친구를 만났을 때 하는 인사는?",o:["Hello!","Goodbye!","Sorry.","Thank you."],a:0,w:"만났을 때는 Hello!라고 인사해요. Goodbye는 헤어질 때 씁니다."},
+ {q:"'고마워'를 영어로 하면?",o:["Thank you.","Hello.","See you.","Good night."],a:0,w:"고마울 때는 Thank you.라고 말해요."},
+ {q:"밤에 자러 갈 때 하는 인사는?",o:["Good morning.","Good night.","Hello.","Nice to meet you."],a:1,w:"밤에 자러 갈 때는 Good night.라고 해요."}]},
+{g:1,m:2,s:"영어",n:"1. 숫자 1~10",b:"계단을 오르며 숫자를 영어로 세어 보게 해 주세요. 손가락으로 개수를 함께 보여 주면 좋습니다.",it:[
+ {q:"'one'은 숫자 몇인가요?",o:["1","2","3","4"],a:0,w:"one은 1이에요. one, two, three 순서로 셉니다."},
+ {q:"숫자 3을 영어로 하면?",o:["two","three","five","ten"],a:1,w:"3은 three예요. th 소리를 함께 익혀 보세요."},
+ {q:"'five' 다음 숫자는?",o:["four","six","seven","nine"],a:1,w:"four, five, six 순서예요. five 다음은 six입니다."}]},
+{g:1,m:2,s:"영어",n:"2. 색깔",b:"집 안 물건의 색을 영어로 말해 보게 해 주세요. 색종이를 골라 이름을 붙이는 놀이도 좋습니다.",it:[
+ {q:"'빨간색'을 영어로 하면?",o:["red","blue","green","black"],a:0,w:"빨간색은 red예요. 사과 색을 떠올리면 기억하기 쉬워요."},
+ {q:"'파란색'을 영어로 하면?",o:["blue","yellow","white","brown"],a:0,w:"파란색은 blue예요. 하늘 색을 떠올려 보세요."},
+ {q:"'yellow'는 무슨 색인가요?",o:["노란색","검은색","초록색","보라색"],a:0,w:"yellow는 노란색이에요. 바나나 색과 같습니다."}]},
+{g:1,m:2,s:"영어",n:"3. 가족과 친구",b:"가족 사진을 보며 'This is my mom.'처럼 말해 보게 해 주세요. 이름을 넣어 연습하면 더 재미있습니다.",it:[
+ {q:"'엄마'를 영어로 하면?",o:["mom","dad","brother","sister"],a:0,w:"엄마는 mom이에요. 아빠는 dad입니다."},
+ {q:"'This is my sister.'는 무슨 뜻인가요?",o:["이것은 내 여동생이에요.","이것은 내 가방이에요.","이곳은 우리 집이에요.","이것은 내 책이에요."],a:0,w:"sister는 여자 형제를 뜻해요. 그래서 '내 여동생(누나)'이라는 뜻입니다."},
+ {q:"친구에게 이름을 물을 때 하는 말은?",o:["What is your name?","How are you?","Thank you.","Good night."],a:0,w:"이름을 물을 때는 What is your name?이라고 해요."}]},
+/* ───── 초1 사회(통합교과 기초) ───── */
+{g:1,m:1,s:"사회",n:"1. 우리 가족",b:"우리 가족의 구성과 각자의 역할을 이야기하게 해 주세요. 다양한 가족 형태를 존중하는 말을 함께 나눠 주세요.",it:[
+ {q:"가족끼리 지켜야 할 일로 알맞은 것은?",o:["서로 도와주기","큰 소리로 다투기","물건을 숨기기","말하지 않기"],a:0,w:"가족은 서로 도와주고 이야기하며 함께 살아요."},
+ {q:"집안일을 함께 하는 까닭은?",o:["혼자 하면 벌을 받아서","모두가 편하게 지내려고","심심해서","돈을 받으려고"],a:1,w:"집안일을 나누어 하면 가족 모두가 편하게 지낼 수 있어요."},
+ {q:"가족마다 다른 점을 대할 때 바른 태도는?",o:["다르면 틀렸다고 말한다","다른 점을 존중한다","같은 가족만 친하다","이야기하지 않는다"],a:1,w:"가족 구성은 집마다 달라요. 다른 점을 존중하는 것이 바른 태도입니다."}]},
+{g:1,m:1,s:"사회",n:"2. 우리 교실과 학교",b:"학교에서 지키는 약속을 함께 정해 보게 해 주세요. 왜 그 약속이 필요한지 이유를 말하게 하면 좋습니다.",it:[
+ {q:"교실에서 지켜야 할 약속은?",o:["복도에서 뛰기","차례 지키기","친구 물건 가져가기","수업 중에 떠들기"],a:1,w:"차례를 지키면 모두가 기분 좋게 생활할 수 있어요."},
+ {q:"학교에서 길을 잃었을 때 물어볼 곳은?",o:["교무실이나 선생님","친구 가방","창고","화장실"],a:0,w:"모르는 일은 선생님이나 교무실에 물어보면 됩니다."},
+ {q:"친구가 넘어졌을 때 바른 행동은?",o:["웃으며 지나간다","괜찮은지 물어보고 도와준다","사진을 찍는다","모른 척한다"],a:1,w:"다친 친구를 먼저 살피고 도와주는 것이 바른 행동이에요."}]},
+{g:1,m:1,s:"사회",n:"3. 우리 동네 사람들",b:"동네에서 만나는 사람들의 일을 알아보게 해 주세요. 가게에 들러 인사하는 경험도 좋은 배움입니다.",it:[
+ {q:"우리 동네에서 빵을 만들어 파는 곳은?",o:["빵집","문구점","병원","도서관"],a:0,w:"빵집에서는 빵을 만들어 팔아요. 가게마다 하는 일이 다릅니다."},
+ {q:"아플 때 가는 곳은?",o:["병원","마트","미용실","은행"],a:0,w:"아플 때는 병원에서 의사 선생님께 진찰을 받아요."},
+ {q:"동네 사람들이 서로 돕는 까닭은?",o:["모두 함께 잘 살기 위해","상을 받기 위해","심심해서","규칙이 없어서"],a:0,w:"이웃이 서로 도우면 살기 좋은 동네가 됩니다."}]},
+{g:1,m:2,s:"사회",n:"1. 이웃과 인사하기",b:"만났을 때 인사하는 습관을 함께 만들어 주세요. 이웃에게 피해를 주지 않는 생활 태도도 이야기해 주세요.",it:[
+ {q:"이웃 어른을 만났을 때 바른 인사는?",o:["모른 척 지나간다","고개 숙여 인사한다","큰 소리로 부른다","뛰어간다"],a:1,w:"웃으며 고개 숙여 인사하면 서로 기분이 좋아요."},
+ {q:"이웃에게 피해를 주는 행동은?",o:["밤늦게 큰 소리로 뛰기","엘리베이터에서 인사하기","쓰레기를 분리배출하기","조용히 걷기"],a:0,w:"밤에 큰 소리를 내면 이웃이 놀라거나 잠을 설치게 됩니다."},
+ {q:"층간 소음을 줄이려면?",o:["방망이로 두드린다","실내에서 조용히 걷는다","문을 세게 닫는다","뛰어 논다"],a:1,w:"실내에서는 조용히 걷고 뛰지 않는 것이 이웃을 배려하는 방법이에요."}]},
+{g:1,m:2,s:"사회",n:"2. 안전한 생활",b:"횡단보도·자전거·놀이터 안전 규칙을 함께 확인해 주세요. 위험한 상황을 그림으로 그려 보게 해도 좋습니다.",it:[
+ {q:"길을 건널 때 바른 방법은?",o:["아무 곳이나 뛰어간다","횡단보도에서 초록불일 때 건넌다","차가 오면 더 빨리 뛴다","눈을 감고 건넌다"],a:1,w:"횡단보도에서 초록불을 확인하고 좌우를 살핀 뒤 건너야 안전해요."},
+ {q:"낯선 사람이 차에 타라고 할 때 바른 행동은?",o:["그냥 타고 간다","가까운 가게나 어른에게 도움을 청한다","같이 놀자고 한다","이름을 알려 준다"],a:1,w:"모르는 사람의 차는 절대 타지 않고, 사람이 많은 곳으로 가서 도움을 청해요."},
+ {q:"위험한 상황을 미리 아는 방법은?",o:["친구에게만 말한다","부모님과 약속을 미리 정한다","혼자 해결한다","아무것도 하지 않는다"],a:1,w:"어디서 만날지, 위험할 때 누구에게 연락할지 미리 약속해 두면 안전해요."}]},
+{g:1,m:2,s:"사회",n:"3. 함께 쓰는 물건",b:"공용 물건을 아껴 쓰는 경험을 만들어 주세요. 쓰고 나서 제자리에 두는 습관을 함께 확인해 주세요.",it:[
+ {q:"도서관에서 책을 볼 때 바른 태도는?",o:["먹으면서 본다","조용히 보고 제자리에 꽂는다","찢어서 표시한다","가지고 집에 간다"],a:1,w:"도서관 책은 모두 함께 보는 물건이에요. 조용히 보고 제자리에 두어야 합니다."},
+ {q:"놀이터 그네를 오래 타고 싶을 때 바른 행동은?",o:["계속 탄다","친구와 순서를 정해 번갈아 탄다","다른 친구를 밀어낸다","그네를 숨긴다"],a:1,w:"여럿이 함께 쓰는 것은 순서를 정해 번갈아 써야 모두 즐거워요."},
+ {q:"공용 물건이 망가졌을 때 바른 행동은?",o:["모른 척한다","숨긴다","어른께 알린다","더 망가뜨린다"],a:2,w:"망가진 것을 그대로 두면 다른 사람이 다칠 수 있어요. 바로 알려야 합니다."}]}
+);
+
+/* 초2 국어·과학·영어·사회 (2022 개정 · 100% 창작 문항) */
+(window.WOOD_LEARN_UNITS = window.WOOD_LEARN_UNITS || []).push(
+/* ───── 초2 국어 ───── */
+{g:2,m:1,s:"국어",n:"1. 낱말의 관계",b:"반대말·비슷한말 놀이를 해 보세요. 높임 표현은 할머니·선생님께 실제로 써 보게 하면 자연스럽게 익힙니다.",it:[
+ {q:"'기쁘다'의 반대말은?",o:["즐겁다","슬프다","신나다","웃다"],a:1,w:"기쁘다는 좋은 마음이에요. 반대인 마음은 슬프다입니다."},
+ {q:"'먹다'를 높여 이르는 말은?",o:["드시다","먹이다","먹히다","먹이다 먹다"],a:0,w:"어른께는 '먹다' 대신 '드시다'를 써요. '할머니께서 진지를 드세요'처럼 말합니다."},
+ {q:"'깊다'의 반대말은?",o:["얕다","높다","길다","무겁다"],a:0,w:"깊다의 반대는 얕다예요. 물이 깊은 곳과 얕은 곳을 떠올려 보세요."}]},
+{g:2,m:1,s:"국어",n:"2. 문장을 바르게",b:"문장 부호(마침표·물음표·느낌표)를 소리 내어 읽으며 익히게 해 주세요. 문장을 완성하는 놀이가 효과적입니다.",it:[
+ {q:"물을 때 끝에 쓰는 문장 부호는?",o:[".","?","!","..."],a:1,w:"물음표(?)는 묻는 문장 끝에 써요. '너는 몇 살이니?'처럼 씁니다."},
+ {q:"'학교에 갑니다'에 알맞은 문장 부호는?",o:[".","?","!","\""],a:0,w:"그냥 알리는 문장은 마침표(.)로 끝내요."},
+ {q:"다음 중 바르게 쓴 문장은?",o:["오늘 날씨가 좋다.","오늘 날씨가 좋다","오늘 날씨가 좋다?","오늘이 날씨가 좋아"],a:0,w:"문장은 마침표로 끝내고, 말이 어색하지 않아야 해요."}]},
+{g:2,m:1,s:"국어",n:"3. 재미있게 읽기",b:"이야기를 읽고 등장인물의 마음을 말하게 해 주세요. '만약 나라면' 질문을 하면 상상력이 자랍니다.",it:[
+ {q:"이야기를 읽을 때 중요한 것은?",o:["글자만 빠르게 읽기","누가 무엇을 했는지 생각하며 읽기","그림만 보기","끝 부분만 읽기"],a:1,w:"인물과 사건을 따라가며 읽으면 이야기를 제대로 이해할 수 있어요."},
+ {q:"이야기 속 인물의 마음을 알려 주는 것은?",o:["글자의 크기","인물의 말과 행동","종이 색","책의 두께"],a:1,w:"인물이 한 말과 행동을 보면 그 마음을 짐작할 수 있어요."},
+ {q:"'토끼가 깡충깡충 뛰어갔어요.'에서 알 수 있는 것은?",o:["토끼가 어디로 갔는지 모른다","토끼가 뛰어서 갔다는 것","토끼가 잠을 잔다는 것","토끼가 화났다는 것"],a:1,w:"'깡충깡충 뛰어갔다'는 움직임을 나타내는 말이에요."}]},
+{g:2,m:2,s:"국어",n:"1. 뜻을 살려 읽기",b:"모르는 낱말은 앞뒤 문장을 보고 뜻을 짐작하게 해 주세요. 사전 찾기를 함께 하면 어휘가 늘어납니다.",it:[
+ {q:"모르는 낱말의 뜻을 알려면?",o:["앞뒤 문장을 살펴본다","그냥 넘어간다","큰 소리로 읽는다","종이를 접는다"],a:0,w:"낱말은 문장 속에서 뜻이 정해져요. 앞뒤 내용을 보면 짐작할 수 있습니다."},
+ {q:"'민수는 걱정이 태산이었다.'에서 걱정의 크기는?",o:["아주 많다","아주 적다","없다","조금 있다"],a:0,w:"태산은 아주 큰 산이에요. 그래서 걱정이 아주 많다는 뜻입니다."},
+ {q:"'수빈이는 얼굴이 활짝 피었다.'에서 수빈이의 마음은?",o:["기쁘다","무섭다","피곤하다","부끄럽다"],a:0,w:"얼굴이 활짝 핀다는 것은 아주 기분이 좋다는 뜻이에요."}]},
+{g:2,m:2,s:"국어",n:"2. 겪은 일 쓰기",b:"있었던 일을 시간 순서대로 말한 뒤 적게 해 주세요. '처음-그다음-마지막' 말머리를 함께 붙여 주세요.",it:[
+ {q:"겪은 일을 쓸 때 순서를 나타내는 말은?",o:["먼저, 그다음, 마지막으로","빨리, 늦게, 자주","크게, 작게, 길게","아마, 혹시, 설마"],a:0,w:"처음·그다음·마지막으로를 쓰면 일이 일어난 순서가 잘 드러나요."},
+ {q:"겪은 일을 쓸 때 꼭 넣을 것은?",o:["있었던 일과 그때의 느낌","친구 이름만","노래 가사","숫자 목록"],a:0,w:"무엇을 했는지와 어떤 마음이었는지를 함께 쓰면 좋은 글이 됩니다."},
+ {q:"'나는 그날 크게 웃었다.'와 알맞은 낱말은?",o:["마지막으로","아마도","혹시","설마"],a:0,w:"일의 끝을 나타낼 때는 '마지막으로'를 써요."}]},
+{g:2,m:2,s:"국어",n:"3. 대화 예절",b:"친구 말에 공감해 주는 말('그랬구나')을 가정에서 써 보게 해 주세요. 끼어들지 않고 듣는 연습이 중요합니다.",it:[
+ {q:"친구가 슬픈 일을 말할 때 알맞은 대답은?",o:["그랬구나, 많이 속상했겠다.","그건 별거 아니야.","빨리 말해.","나도 슬펐어."],a:0,w:"친구의 마음을 알아주는 말이 위로가 됩니다. '그랬구나'로 시작해 보세요."},
+ {q:"대화할 때 끼어들지 않으려면?",o:["말이 끝날 때까지 듣는다","큰 소리로 말한다","손을 흔든다","자리를 뜬다"],a:0,w:"상대의 말이 끝난 뒤에 말해야 서로의 이야기를 다 들을 수 있어요."},
+ {q:"부탁할 때 알맞은 말은?",o:["연필 좀 빌려 줄래?","연필 내놔.","연필 가져와.","연필 빌려."],a:0,w:"부탁할 때는 '~해 줄래?'처럼 정중하게 말해요."}]},
+/* ───── 초2 과학 ───── */
+{g:2,m:1,s:"과학",n:"1. 봄의 날씨와 식물",b:"봄에 피는 꽃의 이름과 생김새를 함께 살펴보게 해 주세요. 꽃잎 수를 세어 보면 관찰이 즐거워집니다.",it:[
+ {q:"봄에 피는 꽃은?",o:["벚꽃","국화","동백꽃","코스모스"],a:0,w:"벚꽃은 봄에 피어요. 국화와 코스모스는 가을 꽃입니다."},
+ {q:"식물의 잎이 하는 일은?",o:["물을 저장만 한다","햇빛을 받아 양분을 만든다","꽃을 피운다","뿌리를 내린다"],a:1,w:"잎은 햇빛을 받아 스스로 양분을 만들어요."},
+ {q:"뿌리가 하는 일은?",o:["물과 양분을 빨아들인다","꽃을 피운다","잎을 만든다","열매를 맺는다"],a:0,w:"뿌리는 땅속에서 물과 양분을 빨아들이고 식물을 단단히 붙잡아 줍니다."}]},
+{g:2,m:1,s:"과학",n:"2. 흙과 돌",b:"흙과 돌을 만져 보고 차이를 말하게 해 주세요. 흙에 물을 부었을 때의 변화도 함께 관찰해 보세요.",it:[
+ {q:"흙과 돌을 비교했을 때 돌의 특징은?",o:["무르고 잘 부서진다","단단하다","물을 잘 빨아들인다","가루가 된다"],a:1,w:"돌은 단단해서 손으로 잘 부서지지 않아요. 흙은 무릅니다."},
+ {q:"흙에 물을 부으면?",o:["물을 빨아들인다","물이 그대로 남는다","돌이 된다","불이 난다"],a:0,w:"흙은 물을 빨아들여 축축해져요. 그래서 식물이 물을 얻을 수 있습니다."},
+ {q:"돌을 이용한 것은?",o:["흙벽돌 집","석탑","종이","비닐봉지"],a:1,w:"석탑은 돌을 쌓아 만든 건축물이에요."}]},
+{g:2,m:1,s:"과학",n:"3. 물체와 무게",b:"같은 크기라도 무게가 다를 수 있음을 경험하게 해 주세요. 양팔저울이나 손저울로 직접 재 보게 하세요.",it:[
+ {q:"무게를 비교할 때 쓰는 도구는?",o:["자","저울","온도계","시계"],a:1,w:"무게는 저울로 재요. 자는 길이를, 온도계는 온도를 잽니다."},
+ {q:"크기가 같아도 무게가 다를 수 있나요?",o:["항상 같다","다를 수 있다","무게는 없다","크면 가볍다"],a:1,w:"솜과 돌은 크기가 같아도 돌이 훨씬 무거워요. 물질마다 무게가 다릅니다."},
+ {q:"손으로 들어 무게를 비교할 때 주의할 점은?",o:["한 손으로만 든다","두 물건을 번갈아 들어 본다","던져 본다","냄새를 맡는다"],a:1,w:"번갈아 들어 보거나 양손에 하나씩 들면 무게 차이를 알기 쉬워요."}]},
+{g:2,m:2,s:"과학",n:"1. 가을 열매와 씨앗",b:"가을 열매를 모아 씨앗을 살펴보게 해 주세요. 씨앗이 퍼지는 방법을 놀이로 이야기해 보세요.",it:[
+ {q:"씨앗이 하는 일은?",o:["새로운 식물이 자라게 한다","꽃을 대신한다","물을 만든다","흙을 만든다"],a:0,w:"씨앗은 조건이 맞으면 싹이 터서 새로운 식물이 됩니다."},
+ {q:"민들레 씨앗이 퍼지는 방법은?",o:["바람을 타고","물에 떠서","동물이 먹어서","사람이 심어서"],a:0,w:"민들레 씨앗에는 솜털이 있어 바람을 타고 멀리 날아가요."},
+ {q:"도토리처럼 동물이 옮겨 주는 씨앗은?",o:["다람쥐가 묻어 두는 도토리","민들레 씨앗","단풍 씨앗","콩 씨앗"],a:0,w:"다람쥐가 도토리를 묻어 두었다가 잊으면 그 자리에서 싹이 트기도 해요."}]},
+{g:2,m:2,s:"과학",n:"2. 그림자와 빛",b:"손전등으로 그림자 놀이를 해 보세요. 빛이 있어야 그림자가 생김을 직접 확인하게 해 주세요.",it:[
+ {q:"그림자가 생기려면 무엇이 필요할까요?",o:["빛과 물체","물과 흙","소리와 공기","바람과 비"],a:0,w:"빛이 물체에 가려지면 그 뒤에 그림자가 생겨요. 그래서 빛과 물체가 필요합니다."},
+ {q:"해가 높이 떠 있을 때 그림자는?",o:["짧아진다","길어진다","없어진다","두 개가 된다"],a:0,w:"해가 높이 있으면 그림자는 짧고, 해가 낮으면 길어져요."},
+ {q:"그림자로 알 수 있는 것은?",o:["물체의 모양과 크기","물체의 맛","물체의 소리","물체의 냄새"],a:0,w:"그림자는 물체의 모양과 크기를 보여 줘요. 그래서 손으로 모양을 만들어 놀이합니다."}]},
+{g:2,m:2,s:"과학",n:"3. 소리",b:"주변 소리를 세어 보게 해 주세요. 큰 소리와 작은 소리를 구분하고, 소리를 내는 물건의 떨림을 관찰해 보세요.",it:[
+ {q:"소리를 내는 물체의 공통점은?",o:["떨리고 있다","차갑다","무겁다","투명하다"],a:0,w:"소리는 물체가 떨리면서 공기를 흔들어 우리 귀에 전달돼요."},
+ {q:"큰 소리와 작은 소리의 차이는?",o:["떨림의 크기가 다르다","색이 다르다","온도가 다르다","무게가 다르다"],a:0,w:"떨림이 크면 큰 소리, 떨림이 작으면 작은 소리가 됩니다."},
+ {q:"시끄러운 소리를 줄이는 방법은?",o:["더 큰 소리로 말한다","문을 닫고 조용히 한다","창문을 연다","TV를 크게 켠다"],a:1,w:"문을 닫으면 소리가 밖으로 잘 나가지 않아요."}]},
+/* ───── 초2 영어 ───── */
+{g:2,m:1,s:"영어",n:"1. 알파벳과 소리",b:"단모음 소리(a·e·i·o·u)를 함께 소리 내어 익히게 해 주세요. 짧은 낱말을 소리로 읽어 보면 좋습니다.",it:[
+ {q:"'cat'의 첫 소리 글자는?",o:["c","t","a","e"],a:0,w:"cat은 c-a-t로 되어 있어요. 첫 글자는 c입니다."},
+ {q:"'bed'에서 가운데 모음 소리는?",o:["e","a","i","o"],a:0,w:"bed는 b-e-d예요. 가운데 글자는 e입니다."},
+ {q:"'dog'와 'dig'에서 다른 글자는?",o:["첫 글자","가운데 글자","마지막 글자","없다"],a:1,w:"dog는 o, dig는 i라서 가운데 모음이 달라요."}]},
+{g:2,m:1,s:"영어",n:"2. 안부 묻기",b:"'How are you?'와 대답을 가족끼리 하루 한 번 주고받게 해 주세요. 표정과 함께 말하면 더 즐겁습니다.",it:[
+ {q:"'How are you?'는 무슨 뜻인가요?",o:["어떻게 지내?","이름이 뭐야?","몇 살이야?","어디 살아?"],a:0,w:"How are you?는 안부를 묻는 말이에요."},
+ {q:"'I'm fine, thank you.'의 뜻은?",o:["잘 지내, 고마워.","배고파.","안녕.","미안해."],a:0,w:"I'm fine은 '나는 잘 지내'라는 뜻이에요."},
+ {q:"헤어질 때 하는 말은?",o:["See you!","Hello!","I like it.","How are you?"],a:0,w:"헤어질 때는 See you! 또는 Goodbye!라고 해요."}]},
+{g:2,m:1,s:"영어",n:"3. 좋아하는 것",b:"'I like ~' 문장으로 좋아하는 음식·놀이를 말하게 해 주세요. 그림에 이름을 붙이는 놀이도 좋습니다.",it:[
+ {q:"'I like apples.'의 뜻은?",o:["나는 사과를 좋아해.","나는 사과를 싫어해.","나는 사과를 먹었어.","나는 사과를 샀어."],a:0,w:"I like는 '나는 ~을 좋아해'라는 뜻이에요."},
+ {q:"'나는 고양이를 좋아해.'를 영어로 하면?",o:["I like cats.","I like dogs.","I see cats.","I have cats."],a:0,w:"고양이는 cat이에요. 여러 마리를 말할 때는 cats라고 합니다."},
+ {q:"좋아하지 않을 때 쓰는 말은?",o:["I don't like it.","I like it.","I'm fine.","See you."],a:0,w:"좋아하지 않으면 I don't like it.이라고 말해요."}]},
+{g:2,m:2,s:"영어",n:"1. 요일",b:"달력으로 오늘 요일을 영어로 말하게 해 주세요. 요일 노래를 함께 부르면 쉽게 외웁니다.",it:[
+ {q:"'Monday'는 무슨 요일인가요?",o:["월요일","화요일","수요일","일요일"],a:0,w:"Monday는 월요일이에요. 요일은 Sunday부터 시작합니다."},
+ {q:"'수요일'을 영어로 하면?",o:["Tuesday","Wednesday","Thursday","Friday"],a:1,w:"수요일은 Wednesday예요. 철자가 길어서 천천히 익혀 보세요."},
+ {q:"'Friday' 다음 날은?",o:["Thursday","Saturday","Sunday","Monday"],a:1,w:"Friday 다음은 Saturday(토요일)입니다."}]},
+{g:2,m:2,s:"영어",n:"2. 날씨",b:"창밖 날씨를 보며 'It's sunny.'처럼 말하게 해 주세요. 날씨 그림을 그려 단어를 붙여도 좋습니다.",it:[
+ {q:"'It's sunny.'는 무슨 뜻인가요?",o:["날씨가 맑아요.","비가 와요.","눈이 와요.","바람이 불어요."],a:0,w:"sunny는 해가 밝게 비치는 날씨를 말해요."},
+ {q:"'비가 와요.'를 영어로 하면?",o:["It's rainy.","It's sunny.","It's snowy.","It's windy."],a:0,w:"비는 rain이에요. 그래서 It's rainy.라고 합니다."},
+ {q:"눈이 올 때 알맞은 말은?",o:["It's snowy.","It's hot.","It's sunny.","It's windy."],a:0,w:"snowy는 눈이 오는 날씨를 말해요."}]},
+{g:2,m:2,s:"영어",n:"3. 몸과 동작",b:"'Clap your hands' 같은 지시를 영어로 듣고 몸으로 따라 하게 해 주세요. 놀이처럼 하면 금방 익힙니다.",it:[
+ {q:"'Clap your hands.'는 무슨 뜻인가요?",o:["손뼉을 쳐요.","손을 들어요.","눈을 감아요.","뛰어요."],a:0,w:"clap은 손뼉 치기예요. hands는 손이라는 뜻입니다."},
+ {q:"'눈을 감아요.'를 영어로 하면?",o:["Close your eyes.","Open your eyes.","Touch your nose.","Wash your hands."],a:0,w:"close는 닫다, eyes는 눈이에요."},
+ {q:"'Touch your nose.'는 무엇을 하라는 말인가요?",o:["코를 만져요.","귀를 만져요.","입을 벌려요.","머리를 만져요."],a:0,w:"nose는 코예요. 그래서 코를 만지라는 말입니다."}]},
+/* ───── 초2 사회 ───── */
+{g:2,m:1,s:"사회",n:"1. 우리 동네의 모습",b:"우리 동네 지도를 함께 그려 보게 해 주세요. 집·학교·가게 위치를 표시하면 공간 감각이 자랍니다.",it:[
+ {q:"우리 동네를 나타낸 지도에서 볼 수 있는 것은?",o:["건물과 길","날씨","기분","소리"],a:0,w:"지도에는 건물, 길, 산, 강처럼 땅 위의 모습을 나타내요."},
+ {q:"동네에서 사람들이 많이 모이는 곳은?",o:["시장","산꼭대기","빈 들판","주차장"],a:0,w:"시장에는 물건을 사러 오는 사람이 많이 모입니다."},
+ {q:"동네 모습이 예전과 달라진 까닭은?",o:["사람들이 새로 살고 길이 생겨서","날씨가 같아서","지도가 없어서","이름이 바뀌어서"],a:0,w:"사람이 늘고 건물과 길이 생기면서 동네 모습이 달라져요."}]},
+{g:2,m:1,s:"사회",n:"2. 동네의 여러 기관",b:"동네 기관을 방문해 무엇을 하는 곳인지 알게 해 주세요. 도서관·우체국·보건소를 함께 이야기해 보세요.",it:[
+ {q:"편지를 보내는 곳은?",o:["우체국","도서관","병원","약국"],a:0,w:"우체국에서 편지를 보내고 소포를 부쳐요."},
+ {q:"건강을 지켜 주는 동네 기관은?",o:["보건소","문구점","세탁소","은행"],a:0,w:"보건소에서는 예방 접종과 건강 상담을 해 줘요."},
+ {q:"도서관에서 할 수 있는 일은?",o:["책을 빌려 읽는다","빵을 산다","옷을 맞춘다","돈을 찾는다"],a:0,w:"도서관은 책을 읽고 빌릴 수 있는 곳이에요."}]},
+{g:2,m:1,s:"사회",n:"3. 교통수단과 안전",b:"버스·지하철을 탈 때의 약속을 함께 정해 주세요. 길을 물을 때 정중히 묻는 말도 연습해 보세요.",it:[
+ {q:"버스를 탈 때 바른 행동은?",o:["차례를 지켜 타기","먼저 타려고 밀기","뛰어오르기","창밖에 손 내밀기"],a:0,w:"차례를 지켜 타면 모두 안전하게 이용할 수 있어요."},
+ {q:"지하철에서 어른께 자리를 양보하는 까닭은?",o:["서 있기 힘들어서","땅을 닦으려고","앉고 싶어서","심심해서"],a:0,w:"오래 서 있기 어려운 분께 자리를 드리면 모두가 편해요."},
+ {q:"길을 잃었을 때 물어볼 사람으로 알맞은 사람은?",o:["경찰관","낯선 아저씨만","혼자 찾아본다","아무에게나 따라간다"],a:0,w:"길을 잃으면 경찰관이나 가게 주인에게 도움을 청해요."}]},
+{g:2,m:2,s:"사회",n:"1. 계절과 생활 모습",b:"계절마다 입는 옷·먹는 음식·하는 일이 다름을 비교해 보게 해 주세요. 사진으로 계절 달력을 만들어도 좋습니다.",it:[
+ {q:"여름에 주로 입는 옷은?",o:["반팔 옷","패딩","목도리","털장갑"],a:0,w:"여름은 더워서 얇은 반팔 옷을 입어요."},
+ {q:"겨울에 많이 먹는 음식은?",o:["어묵과 따뜻한 국","냉면과 수박","빙수","아이스크림"],a:0,w:"겨울에는 몸을 따뜻하게 해 주는 음식을 먹습니다."},
+ {q:"계절에 따라 생활 모습이 달라지는 까닭은?",o:["날씨와 기온이 달라져서","사람이 늘어서","학교가 있어서","지도가 바뀌어서"],a:0,w:"날씨가 달라지면 옷·음식·놀이 방법도 달라져요."}]},
+{g:2,m:2,s:"사회",n:"2. 우리나라의 상징",b:"태극기·애국가·무궁화를 함께 살펴보게 해 주세요. 태극기의 무늬가 무엇을 뜻하는지 이야기해 보세요.",it:[
+ {q:"우리나라 국기는?",o:["태극기","성조기","오성홍기","유니언잭"],a:0,w:"대한민국 국기는 태극기예요. 가운데에 태극 무늬가 있습니다."},
+ {q:"우리나라를 나타내는 꽃은?",o:["무궁화","벚꽃","개나리","장미"],a:0,w:"무궁화는 우리나라를 상징하는 꽃이에요."},
+ {q:"태극 무늬의 뜻으로 알맞은 것은?",o:["서로 조화를 이루며 살아간다는 뜻","날씨가 변한다는 뜻","바다가 넓다는 뜻","산이 많다는 뜻"],a:0,w:"태극은 음과 양이 조화를 이루는 모습을 나타내요."}]},
+{g:2,m:2,s:"사회",n:"3. 물건을 사고파는 곳",b:"시장·마트에서 물건을 살 때 드는 돈의 쓰임을 알게 해 주세요. 간단한 장보기를 함께 해 보면 좋습니다.",it:[
+ {q:"물건을 사려면 무엇이 필요한가요?",o:["돈","책","가방","우산"],a:0,w:"물건을 살 때는 돈을 내고 사요."},
+ {q:"오늘날과 옛날의 시장 모습이 다른 점은?",o:["옛날에는 장이 서는 날이 따로 있었다","옛날에도 인터넷으로 샀다","지금은 시장이 없다","지금은 돈을 쓰지 않는다"],a:0,w:"옛날에는 날짜를 정해 장이 섰어요. 지금은 매일 문을 여는 가게도 많습니다."},
+ {q:"물건을 살 때 바른 행동은?",o:["필요한 것인지 먼저 생각한다","친구 것을 가져간다","돈을 적게 내고 가져간다","충동적으로 산다"],a:0,w:"필요한 것인지 먼저 생각하고 계획대로 사는 것이 좋아요."}]}
+);
+
+/* 초3 국어·과학·영어·사회 (2022 개정 · 학년·학기별 4단원 · 탄탄하게) */
+(window.WOOD_LEARN_UNITS = window.WOOD_LEARN_UNITS || []).push(
+/* ───── 초3 국어 ───── */
+{g:3,m:1,s:"국어",n:"1. 중심 생각 찾기",b:"글을 읽고 '이 글에서 가장 하고 싶은 말'을 아이 말로 말하게 해 주세요. 처음·가운데·끝 문장을 표시하며 읽으면 좋습니다.",it:[
+ {q:"글의 중심 생각은 주로 어디에 드러나나요?",o:["제목과 처음·끝 문장","가운데 숨은 그림","글자의 크기","지은이의 이름"],a:0,w:"중심 생각은 제목이나 처음·끝에 나오는 경우가 많아요. 읽을 때 표시하며 찾아보세요."},
+ {q:"'나는 매일 아침 산책을 한다. 산책을 하면 기분이 좋아진다.' 이 글의 중심 생각은?",o:["산책은 기분을 좋아지게 한다","아침을 먹어야 한다","산책은 힘들다","나는 걸음이 빠르다"],a:0,w:"'산책을 하면 기분이 좋아진다'가 글쓴이가 하고 싶은 말이에요."},
+ {q:"중심 생각을 찾기 어려울 때 좋은 방법은?",o:["중요한 낱말에 밑줄 긋기","빨리 한 번 읽기","그림만 보기","책을 덮기"],a:0,w:"자주 나오거나 중요한 낱말에 밑줄을 그으면 중심 생각이 보여요."}]},
+{g:3,m:1,s:"국어",n:"2. 글쓴이의 마음",b:"글 속 인물의 마음을 말로 표현해 보게 해 주세요. 기분을 나타내는 낱말 목록을 함께 만들어 두면 좋습니다.",it:[
+ {q:"인물의 마음을 알 수 있는 방법은?",o:["인물의 말과 행동을 살핀다","글자의 수를 센다","책의 두께를 본다","그림 색만 본다"],a:0,w:"인물이 한 말과 한 행동에 그 마음이 담겨 있어요."},
+ {q:"'동생은 신발을 뛰어넘으며 웃었다.' 동생의 마음은?",o:["아주 즐겁다","무섭다","억울하다","졸리다"],a:0,w:"'뛰어넘으며 웃었다'는 신나는 마음을 보여 줘요."},
+ {q:"'영수는 한숨을 쉬고 창밖만 바라보았다.' 영수의 마음으로 알맞은 것은?",o:["속상하고 답답하다","아주 신난다","자랑스럽다","부지런하다"],a:0,w:"한숨과 창밖 바라보기는 답답하고 속상한 마음을 나타내요."}]},
+{g:3,m:1,s:"국어",n:"3. 높임 표현",b:"어른께 쓰는 말을 실제 상황에서 연습하게 해 주세요. '주무시다·드시다·계시다'를 놀이로 익히면 좋습니다.",it:[
+ {q:"'할머니께서 집에 ( )'에서 알맞은 말은?",o:["계신다","있다","남는다","앉힌다"],a:0,w:"사람이 있음을 높여 말할 때는 '계시다'를 씁니다."},
+ {q:"'아버지께서 밥을 ( )'에서 알맞은 말은?",o:["드신다","먹는다","잡숭이 친다","먹인다"],a:0,w:"어른이 음식을 먹을 때는 '드시다'로 높여요."},
+ {q:"높임 표현이 바르게 쓰인 문장은?",o:["선생님께서 말씀하셨다.","선생님이 말했다.","선생님께서 말을 했다.","선생님이 말씀했다."],a:0,w:"어른께는 '말씀하시다'로 높여 써요."}]},
+{g:3,m:1,s:"국어",n:"4. 재미있는 말의 세계",b:"동시를 소리 내어 읽고 느낌을 나누게 해 주세요. 비슷한 소리가 반복되는 재미를 찾아보게 하세요.",it:[
+ {q:"'졸졸졸 졸졸졸'처럼 소리를 흉내 낸 말을 무엇이라고 하나요?",o:["흉내말(의성어)","반대말","높임말","줄임말"],a:0,w:"소리를 흉내 낸 말을 의성어라고 해요. 글을 생생하게 만듭니다."},
+ {q:"'산이 하도 아름다워 숨이 멎을 것 같았다.'에 쓰인 표현 방법은?",o:["비유하기","높임하기","정리하기","세어 보기"],a:0,w:"어떤 것을 다른 것에 빗대어 말하는 방법을 비유라고 해요."},
+ {q:"동시를 읽을 때 느낌을 살리는 방법은?",o:["장면을 떠올리며 읽기","눈으로만 훑기","숫자만 세기","제목만 읽기"],a:0,w:"장면을 머리에 그리며 읽으면 시의 느낌이 잘 전해져요."}]},
+{g:3,m:2,s:"국어",n:"1. 사실과 의견",b:"글에서 '확인할 수 있는 것(사실)'과 '생각(의견)'을 나눠 보게 해 주세요. 신문 기사로 연습하면 효과적입니다.",it:[
+ {q:"사실을 담은 문장은?",o:["오늘 비가 20mm 내렸다.","비 오는 날이 제일 좋다.","비는 슬픈 날씨다.","비 오면 우울하다."],a:0,w:"눈으로 확인할 수 있는 내용이 사실이에요. 나머지는 생각(의견)입니다."},
+ {q:"의견을 담은 문장은?",o:["우리 반은 축구가 가장 재미있다.","우리 반에는 24명이 있다.","교실은 3층에 있다.","축구공은 5개다."],a:0,w:"'가장 재미있다'는 사람마다 다를 수 있는 생각이에요."},
+ {q:"사실과 의견을 구분하는 까닭은?",o:["글을 읽으며 생각할 수 있어서","글씨를 예쁘게 쓰려고","책을 빨리 읽으려고","이름을 외우려고"],a:0,w:"사실과 의견을 나누어 읽으면 무엇이 확인된 것인지 판단할 수 있어요."}]},
+{g:3,m:2,s:"국어",n:"2. 겪은 일을 글쓰기",b:"일이 일어난 순서대로 문단을 나누어 쓰게 해 주세요. 겪은 일·느낀 점을 문단으로 나누는 연습이 핵심입니다.",it:[
+ {q:"겪은 일을 쓸 때 문단을 나누면 좋은 점은?",o:["내용이 잘 드러나서","글자가 짧아져서","지우개를 아껴서","보기 좋아서"],a:0,w:"문단을 나누면 같은 내용끼리 묶여 읽는 사람이 이해하기 쉬워요."},
+ {q:"'그날 나는 처음으로 혼자 버스를 탔다.'는 글에서 순서를 나타내는 말은?",o:["처음으로","그날","혼자","버스를"],a:0,w:"'처음으로'는 일의 시작을 알려 주는 말이에요."},
+ {q:"느낀 점이 가장 잘 드러난 문장은?",o:["혼자 버스를 타고 나니 뿌듯했다.","버스는 3번이었다.","버스 요금은 1,500원이다.","버스 정류장에서 기다렸다."],a:0,w:"느낀 점은 마음이 드러나는 문장이에요. 나머지는 사실이에요."}]},
+{g:3,m:2,s:"국어",n:"3. 바르게 대화하기",b:"가족 대화에서 상대 말을 되받아 말해 보게 해 주세요. '그래서 어떻게 했어?'처럼 이어 묻는 연습이 좋습니다.",it:[
+ {q:"상대의 말을 이어 받아 대답하는 말은?",o:["그래서 어떻게 되었어?","됐어요.","몰라요.","그냥요."],a:0,w:"이어 묻는 말을 하면 대화가 자연스럽게 이어집니다."},
+ {q:"대화에서 알맞은 말의 크기는?",o:["상대가 들을 수 있는 크기","아주 큰 소리","거의 들리지 않는 소리","노래하듯이"],a:0,w:"상대가 편하게 들을 수 있는 크기가 좋아요."},
+ {q:"다른 사람의 말에 동의하는 말은?",o:["맞아, 나도 그렇게 생각해.","틀렸어.","상관없어.","너나 잘해."],a:0,w:"동의할 때는 '맞아'처럼 수긍하는 말을 해요."}]},
+{g:3,m:2,s:"국어",n:"4. 자료를 찾아 읽기",b:"책의 차례·색인을 이용해 자료를 찾아보게 해 주세요. 필요한 부분만 골라 읽는 연습을 해 보세요.",it:[
+ {q:"책에서 원하는 내용을 빨리 찾는 방법은?",o:["차례를 먼저 본다","모든 페이지를 다 읽는다","표지만 본다","마지막 장만 본다"],a:0,w:"차례를 보면 어느 부분에 그 내용이 있는지 알 수 있어요."},
+ {q:"설명하는 글을 읽을 때 중요한 것은?",o:["자세한 내용과 까닭을 찾기","감정만 느끼기","그림만 보기","주인공을 찾기"],a:0,w:"설명하는 글은 무엇을, 왜 그런지가 핵심이에요."},
+ {q:"자료를 옮겨 적을 때 지켜야 할 것은?",o:["출처를 밝힌다","글자를 크게 쓴다","다른 말로 바꿔 쓴다","노래로 부른다"],a:0,w:"어디서 가져온 자료인지 밝히는 것이 바른 태도예요."}]},
+/* ───── 초3 과학 ───── */
+{g:3,m:1,s:"과학",n:"1. 물질의 성질",b:"집에 있는 물건을 재료별로 나눠 보게 해 주세요. 같은 물질로 만든 물건을 찾는 놀이가 이해에 좋습니다.",it:[
+ {q:"물질은 무엇으로 알 수 있나요?",o:["눈·코·손으로 살펴본 성질","이름표","가격","색깔만"],a:0,w:"물질은 색·냄새·단단함·무게 같은 성질로 구별해요."},
+ {q:"유리로 만든 물건은?",o:["유리컵","나무젓가락","고무장갑","종이상자"],a:0,w:"유리컵은 유리로 만들어요. 투명하고 단단하지만 잘 깨집니다."},
+ {q:"물체와 물질의 관계로 알맞은 것은?",o:["물체는 물질로 만들어진다","물질은 물체로 만들어진다","둘은 같은 말이다","물체에는 물질이 없다"],a:0,w:"책상(물체)은 나무(물질)로 만들어요. 물체를 만드는 재료가 물질입니다."}]},
+{g:3,m:1,s:"과학",n:"2. 자석의 성질",b:"자석을 여러 물건에 붙여 보게 해 주세요. 붙는 것과 붙지 않는 것의 공통점을 찾게 하면 좋습니다.",it:[
+ {q:"자석에 붙는 물건은?",o:["철못","나무젓가락","유리구슬","고무공"],a:0,w:"자석은 철로 만든 물건에 붙어요. 나무·유리·고무는 붙지 않습니다."},
+ {q:"자석의 같은 극끼리 가까이 하면?",o:["서로 밀어낸다","서로 붙는다","아무 일도 없다","녹는다"],a:0,w:"같은 극은 밀어내고 다른 극은 끌어당겨요."},
+ {q:"자석의 성질을 이용한 물건은?",o:["냉장고 자석","연필","책","이불"],a:0,w:"냉장고 문에 붙는 자석은 자석의 성질을 이용한 물건이에요."}]},
+{g:3,m:1,s:"과학",n:"3. 동물의 생활",b:"동물마다 사는 곳과 먹이가 다름을 비교해 보게 해 주세요. 동물원·연못 관찰 경험을 이야기해 보세요.",it:[
+ {q:"물속에 사는 동물은?",o:["붕어","다람쥐","고양이","참새"],a:0,w:"붕어는 아가미로 숨을 쉬며 물속에서 살아요."},
+ {q:"동물의 몸이 사는 곳에 알맞게 생긴 까닭은?",o:["그곳에서 살아남기 위해","예쁘게 보이려고","사람이 시켜서","노래를 부르려고"],a:0,w:"오리발·지느러미처럼 사는 곳에 맞는 몸 구조로 살아남습니다."},
+ {q:"동물마다 먹이가 다른 까닭은?",o:["사는 곳과 몸 구조가 달라서","이름이 달라서","크기가 같아서","색이 같아서"],a:0,w:"사는 곳에서 구할 수 있는 먹이가 다르고 몸 구조도 달라서 먹이가 달라요."}]},
+{g:3,m:1,s:"과학",n:"4. 지구와 달",b:"낮과 밤이 생기는 이유를 함께 이야기해 보세요. 달이 모양이 바뀌는 것을 달력에 그려 보게 해 주세요.",it:[
+ {q:"낮과 밤이 생기는 까닭은?",o:["지구가 스스로 자전하기 때문","달이 움직이기 때문","해가 지구를 도는 것처럼 보여서","구름이 움직여서"],a:0,w:"지구가 스스로 한 바퀴 도는 것을 자전이라고 해요. 그래서 낮과 밤이 생깁니다."},
+ {q:"달의 모양이 바뀌는 것을 무엇이라고 하나요?",o:["달의 위상 변화","달의 자전","달의 일식","달의 공전"],a:0,w:"달이 지구 둘레를 돌면서 햇빛을 받는 부분이 달라져 모양이 변해요."},
+ {q:"하루에 한 번 낮이 오는 까닭은?",o:["지구가 하루에 한 바퀴 자전해서","해가 하루에 한 번 사라져서","구름이 매일 걷혀서","달이 밝아서"],a:0,w:"지구가 하루에 한 번 자전하기 때문에 낮과 밤이 하루에 한 번씩 옵니다."}]},
+{g:3,m:2,s:"과학",n:"1. 액체와 기체",b:"물·공기의 성질을 비교해 보게 해 주세요. 공기를 비닐봉지에 담아 부피가 있음을 확인하면 좋습니다.",it:[
+ {q:"액체의 특징은?",o:["담은 그릇 모양대로 흐른다","모양이 변하지 않는다","눈에 보이지 않는다","항상 단단하다"],a:0,w:"액체는 흘러서 그릇 모양을 따라가요. 물, 주스, 우유가 액체입니다."},
+ {q:"기체의 특징으로 알맞은 것은?",o:["그릇 가득 퍼진다","스스로 모양을 유지한다","흐르지 않는다","무게가 없다"],a:0,w:"기체는 담은 곳에 가득 퍼져요. 공기에는 무게도 있습니다."},
+ {q:"같은 부피의 물과 기름을 담았을 때 위에 뜨는 것은?",o:["기름","물","둘 다 가라앉는다","둘 다 뜬다"],a:0,w:"물보다 가벼운 기름은 물 위에 뜹니다. 물과 기름은 섞이지 않아요."}]},
+{g:3,m:2,s:"과학",n:"2. 소리의 성질",b:"두드리는 정도에 따라 소리가 다름을 실험해 보게 해 주세요. 소음이 이웃에 미치는 영향도 이야기해 보세요.",it:[
+ {q:"소리가 나는 까닭은?",o:["물체가 떨리기 때문","물체가 차갑기 때문","물체가 무겁기 때문","물체가 투명하기 때문"],a:0,w:"물체가 떨리면 주변 공기를 흔들어 소리가 전달됩니다."},
+ {q:"북을 세게 치면?",o:["소리가 커진다","소리가 작아진다","소리가 없어진다","같은 소리다"],a:0,w:"세게 치면 떨림이 커져서 소리도 커져요."},
+ {q:"소리를 막는 물질로 알맞은 것은?",o:["두꺼운 천","유리창을 열어 둔 방","빈 공터","얇은 종이 한 장"],a:0,w:"두꺼운 천이나 벽은 소리를 잘 막아요. 그래서 소음을 줄일 수 있습니다."}]},
+{g:3,m:2,s:"과학",n:"3. 땅의 모습",b:"산·들·강·바다의 특징을 사진으로 비교해 보게 해 주세요. 우리 지역의 땅 모습을 직접 살펴보면 좋습니다.",it:[
+ {q:"산의 특징은?",o:["높이 솟아 있다","넓고 평평하다","물이 흐른다","모래가 많다"],a:0,w:"산은 땅이 높이 솟은 곳이에요. 들은 평평하고 넓습니다."},
+ {q:"강물이 흘러가는 곳은?",o:["바다","산꼭대기","사막","지붕"],a:0,w:"강물은 높은 곳에서 낮은 곳으로 흘러 결국 바다로 갑니다."},
+ {q:"땅의 모습이 바뀌는 까닭은?",o:["물과 바람이 흙을 깎아서","사람이 이름을 바꿔서","날씨가 같아서","지도가 없어서"],a:0,w:"물과 바람이 오랫동안 흙과 돌을 깎아 땅의 모습이 조금씩 바뀝니다."}]},
+{g:3,m:2,s:"과학",n:"4. 식물의 한살이",b:"씨앗을 심어 자라는 과정을 관찰 일지로 남기게 해 주세요. 일주일에 한 번 그림과 길이를 기록하면 좋습니다.",it:[
+ {q:"식물이 자라는 순서로 알맞은 것은?",o:["씨앗 → 싹 → 잎과 줄기 → 꽃 → 열매","꽃 → 씨앗 → 싹 → 잎","잎 → 씨앗 → 꽃 → 열매","싹 → 씨앗 → 꽃 → 잎"],a:0,w:"씨앗에서 싹이 트고 자라서 꽃이 피고 열매를 맺어 다시 씨앗이 생겨요."},
+ {q:"식물이 잘 자라려면?",o:["물·햇빛·알맞은 온도","소리와 음악","장난감과 책","불과 연기"],a:0,w:"물과 햇빛, 알맞은 온도가 있어야 식물이 잘 자라요."},
+ {q:"관찰 일지를 쓸 때 좋은 점은?",o:["자라는 변화를 비교할 수 있다","글자를 예쁘게 쓸 수 있다","그림을 잘 그릴 수 있다","책을 많이 읽을 수 있다"],a:0,w:"기록이 쌓이면 날짜별 변화를 비교할 수 있어요."}]},
+/* ───── 초3 영어 ───── */
+{g:3,m:1,s:"영어",n:"1. Hello, I'm Jinu.",b:"처음 만난 사람에게 이름·나이를 말하는 연습을 하게 해 주세요. 역할 놀이로 인사를 주고받으면 즐겁습니다.",it:[
+ {q:"'I'm Jinu.'의 뜻은?",o:["나는 지누야.","지누가 좋아.","지누를 만났어.","지누가 왔어."],a:0,w:"I'm은 I am의 줄임말로 '나는 ~야'라는 뜻이에요."},
+ {q:"이름을 물을 때 하는 말은?",o:["What's your name?","How old are you?","Where are you?","What's this?"],a:0,w:"이름을 물을 때는 What's your name?이라고 해요."},
+ {q:"'Nice to meet you.'에 알맞은 대답은?",o:["Nice to meet you, too.","I'm ten.","It's a cat.","Thank you."],a:0,w:"만나서 반갑다는 인사에는 '나도 반가워'로 대답해요."}]},
+{g:3,m:1,s:"영어",n:"2. How old are you?",b:"나이를 묻고 답하는 말을 연습해 주세요. 숫자를 함께 익히면 자연스럽게 연결됩니다.",it:[
+ {q:"'How old are you?'는 무슨 뜻인가요?",o:["몇 살이야?","이름이 뭐야?","어디 살아?","무엇을 좋아해?"],a:0,w:"How old는 나이를 묻는 말이에요."},
+ {q:"'나는 열 살이야.'를 영어로 하면?",o:["I'm ten years old.","I'm ten books.","I have ten.","I like ten."],a:0,w:"'~살이다'는 I'm ... years old.로 말해요."},
+ {q:"'How old are you?'에 대한 알맞은 대답은?",o:["I'm nine.","I'm fine.","It's nine.","Yes, I am."],a:0,w:"나이를 물었으니 숫자로 답해요. I'm nine.이 알맞습니다."}]},
+{g:3,m:1,s:"영어",n:"3. This is my family",b:"가족 사진을 보며 소개하는 말을 연습하게 해 주세요. 'This is ~' 문장을 물건에도 써 보게 하세요.",it:[
+ {q:"'This is my father.'의 뜻은?",o:["이분은 우리 아버지야.","이것은 우리 집이야.","나는 아버지를 좋아해.","아버지가 오셨어."],a:0,w:"This is는 '이것(이 사람)은 ~이야'라는 뜻이에요."},
+ {q:"가족을 소개할 때 알맞은 말은?",o:["This is my mother.","This are my mother.","I is my mother.","My mother are this."],a:0,w:"This is로 시작해 가족을 소개해요."},
+ {q:"'누나/언니'를 영어로 하면?",o:["sister","brother","father","mother"],a:0,w:"여자 형제는 sister, 남자 형제는 brother예요."}]},
+{g:3,m:1,s:"영어",n:"4. I like apples.",b:"좋아하는 음식을 묻고 답하게 해 주세요. 'Do you like ~?' 질문에 Yes/No로 답하는 연습을 해 보세요.",it:[
+ {q:"'Do you like apples?'의 뜻은?",o:["사과 좋아해?","사과 먹을래?","사과가 몇 개야?","사과가 어디 있어?"],a:0,w:"Do you like ~?는 좋아하는지 묻는 말이에요."},
+ {q:"좋아한다고 답할 때는?",o:["Yes, I do.","No, I don't.","Yes, I am.","No, I'm not."],a:0,w:"Do로 물었으니 Yes, I do.로 답해요."},
+ {q:"'나는 사과를 좋아하지 않아.'를 영어로 하면?",o:["I don't like apples.","I like apples.","I'm not apples.","I don't apples."],a:0,w:"좋아하지 않을 때는 don't like를 써요."}]},
+{g:3,m:2,s:"영어",n:"1. What time is it?",b:"시계를 보며 시간을 영어로 말하게 해 주세요. 하루 일과와 연결하면 자연스럽습니다.",it:[
+ {q:"'What time is it?'은 무슨 뜻인가요?",o:["몇 시야?","무슨 요일이야?","얼마야?","어디야?"],a:0,w:"시간을 묻는 말이에요."},
+ {q:"'It's seven o'clock.'의 뜻은?",o:["7시야.","7개야.","7살이야.","7일이야."],a:0,w:"o'clock은 정각을 나타내요. 그래서 7시입니다."},
+ {q:"'나는 8시에 학교에 가.'를 영어로 하면?",o:["I go to school at eight.","I go school eight.","I'm school at eight.","I go to school is eight."],a:0,w:"'~시에'는 at을 써요. at eight이 '8시에'입니다."}]},
+{g:3,m:2,s:"영어",n:"2. It's sunny today",b:"날씨와 계절을 영어로 말하게 해 주세요. 창밖을 보며 매일 한 문장씩 말해 보면 좋습니다.",it:[
+ {q:"'It's cold.'의 뜻은?",o:["추워.","더워.","맑아.","비가 와."],a:0,w:"cold는 추운 날씨를 말해요."},
+ {q:"'여름'을 영어로 하면?",o:["summer","winter","spring","fall"],a:0,w:"여름은 summer예요. 겨울은 winter입니다."},
+ {q:"'How's the weather?'에 알맞은 대답은?",o:["It's windy.","I'm ten.","It's Monday.","I like dogs."],a:0,w:"날씨를 물었으니 날씨로 답해요. It's windy.가 알맞습니다."}]},
+{g:3,m:2,s:"영어",n:"3. I can swim",b:"'I can ~'으로 할 수 있는 일을 말하게 해 주세요. 못하는 것은 'I can't ~'로 표현합니다.",it:[
+ {q:"'I can swim.'의 뜻은?",o:["나는 수영할 수 있어.","나는 수영을 좋아해.","나는 수영을 배워.","나는 수영을 봐."],a:0,w:"can은 '~할 수 있다'는 뜻이에요."},
+ {q:"'나는 피아노를 칠 수 없어.'를 영어로 하면?",o:["I can't play the piano.","I can play the piano.","I don't piano.","I'm not piano."],a:0,w:"할 수 없을 때는 can't를 써요."},
+ {q:"'Can you jump?'에 알맞은 대답은?",o:["Yes, I can.","Yes, I do.","Yes, I am.","Yes, it is."],a:0,w:"Can으로 물었으니 Yes, I can.으로 답해요."}]},
+{g:3,m:2,s:"영어",n:"4. Where is my book?",b:"물건의 위치를 묻고 답하게 해 주세요. on·in·under를 방 안 물건으로 연습하면 좋습니다.",it:[
+ {q:"'Where is my book?'은 무슨 뜻인가요?",o:["내 책이 어디 있어?","이것은 내 책이야?","내 책이 몇 권이야?","내 책을 읽을래?"],a:0,w:"Where는 장소를 묻는 말이에요."},
+ {q:"'책상 위에'를 영어로 하면?",o:["on the desk","in the desk","under the desk","by the desk"],a:0,w:"위에 있으면 on을 써요. on the desk는 '책상 위에'입니다."},
+ {q:"'It's under the chair.'의 뜻은?",o:["의자 아래에 있어.","의자 위에 있어.","의자 옆에 있어.","의자 안에 있어."],a:0,w:"under는 '아래에'라는 뜻이에요."}]},
+/* ───── 초3 사회 ───── */
+{g:3,m:1,s:"사회",n:"1. 우리 고장의 모습",b:"우리 고장 지도를 펴 놓고 주요 장소를 표시하게 해 주세요. 지도 기호를 읽는 연습도 함께 해 주세요.",it:[
+ {q:"지도에서 산이나 하천을 나타내는 것은?",o:["지도 기호","글자 크기","종이 색","책 이름"],a:0,w:"지도에는 약속된 기호로 산·강·도로를 나타내요."},
+ {q:"우리 고장을 조사하는 방법으로 알맞은 것은?",o:["직접 답사하고 인터넷 자료를 찾는다","친구에게만 묻는다","상상해서 쓴다","지도 없이 걷는다"],a:0,w:"직접 가 보거나 자료를 찾으면 정확하게 알 수 있어요."},
+ {q:"고장의 중심지에 주로 있는 것은?",o:["관공서와 가게","논과 밭만","숲만","빈터만"],a:0,w:"사람들이 많이 모이는 곳에는 관공서·가게·역이 모여 있어요."}]},
+{g:3,m:1,s:"사회",n:"2. 우리 고장의 생활 모습",b:"고장 사람들이 하는 일을 조사해 보게 해 주세요. 사는 곳에 따라 일이 다른 이유를 이야기해 보세요.",it:[
+ {q:"바닷가 고장 사람들이 많이 하는 일은?",o:["고기잡이","벌목","광산 채굴","스키장 운영"],a:0,w:"바닷가에서는 바다에서 물고기를 잡아요."},
+ {q:"산이 많은 고장에서 발달한 일은?",o:["과수원과 임업","수산업","염전","조선업"],a:0,w:"산이 많으면 과일을 기르거나 나무를 가꾸는 일이 발달해요."},
+ {q:"고장마다 하는 일이 다른 까닭은?",o:["자연환경이 달라서","사람 이름이 달라서","학교가 달라서","노래가 달라서"],a:0,w:"땅의 생김새와 기후가 다르면 구할 수 있는 자원이 달라져요."}]},
+{g:3,m:1,s:"사회",n:"3. 민주적인 의사 결정",b:"가족 회의를 열어 규칙을 함께 정해 보세요. 투표로 결정하는 경험도 좋습니다.",it:[
+ {q:"여럿이 함께 결정할 때 가장 좋은 방법은?",o:["충분히 이야기하고 투표로 정한다","힘센 사람이 정한다","아무도 말하지 않는다","제비뽑기만 한다"],a:0,w:"서로 의견을 나누고 투표로 정하면 모두가 납득할 수 있어요."},
+ {q:"회의에서 지켜야 할 것은?",o:["다른 사람의 의견을 끝까지 듣기","큰 소리로 말하기","자기 의견만 말하기","휴대전화 하기"],a:0,w:"상대의 의견을 끝까지 들은 뒤 내 생각을 말해야 해요."},
+ {q:"다수결로 정한 규칙에 대해 바른 태도는?",o:["함께 지키려고 노력한다","지키지 않아도 된다","계속 반대만 한다","남에게 미룬다"],a:0,w:"정해진 규칙은 다 같이 지키려고 노력해야 해요."}]},
+{g:3,m:1,s:"사회",n:"4. 교통과 통신",b:"교통·통신 수단이 달라진 점을 비교해 보게 해 주세요. 옛날 편지와 오늘날 메시지를 함께 이야기해 보세요.",it:[
+ {q:"옛날에 소식을 전할 때 쓴 것은?",o:["편지와 봉화","휴대전화","이메일","화상회의"],a:0,w:"옛날에는 편지를 보내거나 봉화·봉수로 소식을 전했어요."},
+ {q:"교통수단이 발달하면 생기는 변화는?",o:["멀리도 빨리 갈 수 있다","이름이 바뀐다","날씨가 변한다","먹을 것이 없어진다"],a:0,w:"기차·비행기가 발달해 먼 곳도 빠르게 갈 수 있게 되었어요."},
+ {q:"통신 수단을 바르게 쓰는 태도는?",o:["바른 말과 존중하는 말을 쓴다","거짓 정보를 퍼뜨린다","남의 사진을 함부로 올린다","욕을 쓴다"],a:0,w:"온라인에서도 존중하는 말을 쓰고 남의 정보를 함부로 다루지 않아야 해요."}]},
+{g:3,m:2,s:"사회",n:"1. 우리 지역의 자연환경",b:"우리 지역의 산·강·기후 조사를 해 보게 해 주세요. 자연환경과 생활의 관계를 함께 이야기해 보세요.",it:[
+ {q:"우리나라 사계절의 특징은?",o:["봄·여름·가을·겨울이 뚜렷하다","일 년 내내 덥다","겨울이 없다","비가 오지 않는다"],a:0,w:"우리나라는 사계절이 뚜렷해서 계절마다 생활 모습이 달라요."},
+ {q:"태풍이 많이 오는 계절은?",o:["여름","겨울","봄","가을 초"],a:0,w:"태풍은 주로 여름에서 초가을에 우리나라에 영향을 줍니다."},
+ {q:"자연환경에 맞춘 생활 모습으로 알맞은 것은?",o:["비가 많은 곳은 지붕을 경사지게 한다","눈이 많은 곳은 지붕을 평평하게 한다","더운 곳은 두꺼운 옷을 입는다","사막에서는 벼농사를 한다"],a:0,w:"비가 많이 오는 지역은 물이 잘 흘러가도록 지붕을 경사지게 만들어요."}]},
+{g:3,m:2,s:"사회",n:"2. 우리나라의 여러 지역",b:"지도를 보며 지역 이름과 위치를 익히게 해 주세요. 가 보고 싶은 지역을 정해 조사해 보면 흥미가 생깁니다.",it:[
+ {q:"우리나라의 수도는?",o:["서울","부산","대전","광주"],a:0,w:"대한민국의 수도는 서울이에요."},
+ {q:"우리나라에서 가장 큰 섬은?",o:["제주도","울릉도","거제도","강화도"],a:0,w:"제주도는 우리나라에서 가장 큰 섬이에요."},
+ {q:"지역을 나누어 조사하면 좋은 점은?",o:["지역의 특징을 비교할 수 있다","이름을 외울 수 있다","지도가 예뻐진다","노래를 배운다"],a:0,w:"지역별 특징을 비교하면 우리나라 전체를 이해하기 쉬워요."}]},
+{g:3,m:2,s:"사회",n:"3. 물건이 오기까지",b:"마트에 있는 물건이 어디서 왔는지 살펴보게 해 주세요. 생산·운송·판매 과정을 그림으로 그려 보게 하세요.",it:[
+ {q:"물건이 우리에게 오는 순서로 알맞은 것은?",o:["생산 → 운송 → 판매","판매 → 생산 → 운송","운송 → 판매 → 생산","생산 → 판매 → 운송"],a:0,w:"농부·공장에서 만들고(생산), 실어 나르고(운송), 가게에서 팔아요(판매)."},
+ {q:"물건을 만드는 사람들의 노력이 필요한 까닭은?",o:["우리가 쓰는 물건을 만들기 위해","심심해서","이름을 알리려고","가격을 올리려고"],a:0,w:"많은 사람의 일이 모여 우리가 쓰는 물건이 완성돼요."},
+ {q:"물건을 아껴 쓰는 방법은?",o:["고장 나면 고쳐 쓴다","한 번 쓰고 버린다","새것만 산다","남의 것을 가져간다"],a:0,w:"고쳐 쓰거나 필요한 만큼만 사는 것이 자원을 아끼는 방법이에요."}]},
+{g:3,m:2,s:"사회",n:"4. 인권과 함께 살기",b:"모두가 소중한 사람임을 이야기하게 해 주세요. 차별을 발견했을 때의 바른 행동을 함께 의논해 보세요.",it:[
+ {q:"모든 사람이 가지는 소중한 권리를 무엇이라고 하나요?",o:["인권","소유권","상표권","특허권"],a:0,w:"사람이 사람답게 살 권리를 인권이라고 해요."},
+ {q:"차별하는 말을 들었을 때 바른 행동은?",o:["차별이라고 알려 주고 말리기","같이 웃기","아무 말 없이 지나가기","더 심하게 말하기"],a:0,w:"차별은 잘못임을 알려 주고 멈추게 하는 것이 바른 행동이에요."},
+ {q:"서로 다름을 존중하려면?",o:["다른 점을 이해하려고 노력한다","같게 만들려고 한다","무시한다","멀리한다"],a:0,w:"다름은 틀림이 아니에요. 이해하려는 마음이 함께 사는 출발점입니다."}]}
+);
+
+/* 초4 국어·과학·영어·사회 (2022 개정 · 학년·학기별 3단원) */
+(window.WOOD_LEARN_UNITS = window.WOOD_LEARN_UNITS || []).push(
+/* ───── 초4 국어 ───── */
+{g:4,m:1,s:"국어",n:"1. 주장하는 글 읽기",b:"글쓴이 주장과 근거를 표시하며 읽게 해 주세요. '왜 그렇게 생각하는지' 근거를 물어보세요.",it:[
+ {q:"주장하는 글에서 근거는 무엇을 하는 역할인가요?",o:["주장이 맞다는 것을 뒷받침한다","글자를 늘린다","감정을 바꾼다","이름을 소개한다"],a:0,w:"근거는 주장을 믿을 만하게 도와주는 자료나 까닭이에요."},
+ {q:"'우리는 일회용 컵을 줄여야 한다.' 이 문장은 그 글의 무엇인가요?",o:["주장","근거","사례","제목"],a:0,w:"마지막에 내가 주장하고 싶은 바이므로 주장에 해당해요."},
+ {q:"근거로 알맞지 않은 것은?",o:["친구가 그렇게 말했다","조사 결과를 확인했다","사용량 통계를 찾았다","공인된 기관 자료다"],a:0,w:"확인되지 않은 친구의 말은 믿을 만한 근거가 되기 어려워요."}]},
+{g:4,m:1,s:"국어",n:"2. 문장의 짜임",b:"주어·서술어·목적어를 찾아 표시하게 해 주세요. 짧은 문장을 만들고 늘리는 놀이도 좋습니다.",it:[
+ {q:"'동생이 만화책을 읽는다.'에서 서술어는?",o:["읽는다","동생이","만화책을","있다"],a:0,w:"서술어는 '무엇을 한다'를 나타내는 부분이에요. 여기서는 읽는다입니다."},
+ {q:"'나는'처럼 '누가'를 나타내는 말을 무엇이라고 하나요?",o:["주어","서술어","목적어","수식어"],a:0,w:"'무엇이/누가'에 해당하는 부분이 주어예요."},
+ {q:"목적어가 필요한 문장은?",o:["나는 책을 샀다.","동생이 웃었다.","꽃이 피었다.","비가 온다."],a:0,w:"'책을'처럼 무엇을 하는 대상이 필요한 문장에는 목적어가 있어요."}]},
+{g:4,m:1,s:"국어",n:"3. 인물의 행동과 변화",b:"인물이 변화하는 계기를 찾아보게 해 주세요. '처음과 달라진 점'을 말로 정리하면 글쓰기에 도움이 됩니다.",it:[
+ {q:"인물의 행동이 바뀌는 계기를 찾으려면?",o:["처음과 나중을 비교한다","책의 두께를 잰다","그림을 색칠한다","글자를 세어 본다"],a:0,w:"인물의 처음 모습과 나중 모습을 비교하면 변한 계기가 보여요."},
+ {q:"'민서는 친구를 피하다가 함께 놀며 웃는 날이 많아졌다.' 민서가 바뀐 까닭은?",o:["함께 노는 즐거움을 알게 되어서","친구가 이사를 가서","시험이 끝나서","날씨가 좋아서"],a:0,w:"함께 놀며 즐거움을 알게 된 것이 변화의 계기예요."},
+ {q:"인물의 행동에서 알 수 있는 것은?",o:["인물의 마음과 생각","책의 가격","지은이의 나이","출판사"],a:0,w:"행동에는 그 사람의 마음과 생각이 담겨 있어요."}]},
+{g:4,m:2,s:"국어",n:"1. 낱말의 여러 뜻",b:"한 낱말이 상황에 따라 다르게 쓰임을 예를 통해 익히게 해 주세요. 사전과 문맥을 함께 보게 하세요.",it:[
+ {q:"'눈'이 다른 뜻으로 쓰인 문장은?",o:["하늘에서 눈이 내린다","내 눈이 반짝인다","그 사람은 눈이 높다","바늘에 실을 꿴다"],a:0,w:"'눈'은 '하늘에서 오는 눈'과 '사람의 눈' 두 뜻이 있어요."},
+ {q:"낱말의 뜻을 문맥으로 짐작할 때 도움이 되는 것은?",o:["앞뒤 문장의 내용","글자 색깔","페이지 수","책의 무게"],a:0,w:"앞뒤 문장이 낱말의 뜻을 정해 줘요."},
+ {q:"비슷한 낱말끼리 묶인 것은?",o:["기쁘다·즐겁다","기쁘다·슬프다","가깝다·멀다","높다·낮다"],a:0,w:"기쁘다와 즐겁다는 비슷한 뜻이에요. 나머지는 반대말입니다."}]},
+{g:4,m:2,s:"국어",n:"2. 이어 주는 말",b:"앞뒤 문장을 이어 주는 말의 쓰임을 익히게 해 주세요. 이유·반대·차례를 나타내는 말을 구분해 보세요.",it:[
+ {q:"'비가 왔다. ( ) 우리는 우산을 썼다.' 빈칸에 알맞은 말은?",o:["그래서","그러나","만약","비록"],a:0,w:"앞의 일이 원인이 되어 뒤의 일이 일어남을 나타낼 때 '그래서'를 써요."},
+ {q:"반대되는 내용을 이을 때 쓰는 말은?",o:["그러나","따라서","왜냐하면","그리고"],a:0,w:"앞 내용과 반대되는 말을 할 때는 '그러나'를 써요."},
+ {q:"까닭을 나타내는 말은?",o:["왜냐하면","그러면","그리고","따라서"],a:0,w:"까닭을 밝힐 때는 '왜냐하면'을 씁니다."}]},
+{g:4,m:2,s:"국어",n:"3. 자료를 활용한 글쓰기",b:"조사한 자료를 어디에 넣을지 함께 정해 보세요. 자료와 내 생각을 구분해 쓰는 연습이 중요합니다.",it:[
+ {q:"자료를 활용해 글을 쓸 때 주의할 점은?",o:["사실과 내 생각을 구분해 쓴다","모든 문장을 똑같이 쓴다","출처를 지운다","그림만 넣는다"],a:0,w:"자료는 사실이고 내 생각은 의견이에요. 둘을 구분하면 글이 분명해집니다."},
+ {q:"글의 처음 부분에 알맞은 내용은?",o:["무엇에 대해 쓸지 알려 주는 내용","갑자기 결론","자료 목록","인사말만"],a:0,w:"처음에는 읽는 사람에게 무엇에 관한 글인지 알려 주어야 해요."},
+ {q:"자료의 출처를 밝히는 까닭은?",o:["믿을 만한 자료임을 알려 주려고","글자를 늘리려고","지면을 채우려고","이름을 알리려고"],a:0,w:"출처를 밝히면 읽는 사람이 믿고 확인할 수 있어요."}]},
+/* ───── 초4 과학 ───── */
+{g:4,m:1,s:"과학",n:"1. 물질의 상태",b:"얼음·물·수증기의 변화를 관찰하게 해 주세요. 상태가 바뀌어도 물질은 같다는 점을 함께 이야기해 주세요.",it:[
+ {q:"물이 얼면 무엇이 되나요?",o:["얼음","수증기","김","구름"],a:0,w:"물은 0°C 아래에서 얼어 얼음이 돼요. 물질은 그대로 물입니다."},
+ {q:"물이 수증기가 되는 현상은?",o:["증발","응결","융해","결빙"],a:0,w:"물이 공기 중으로 날아가 기체가 되는 것을 증발이라고 해요."},
+ {q:"상태가 변해도 변하지 않는 것은?",o:["물질 자체","부피","모양","담는 그릇"],a:0,w:"얼음이 녹아도 물이고, 물이 수증기가 되어도 물이에요. 물질은 변하지 않습니다."}]},
+{g:4,m:1,s:"과학",n:"2. 그림자와 거울",b:"거울에 비친 모습과 그림자 방향을 실험해 보게 해 주세요. 빛의 진행을 화살표로 그려 보면 좋습니다.",it:[
+ {q:"빛이 나아가는 방향을 바꾸는 물건은?",o:["거울","나무판","돌","책"],a:0,w:"거울은 빛을 반사해 방향을 바꿔요."},
+ {q:"거울에 비친 글자를 거울 속에서 보면?",o:["좌우가 뒤집혀 보인다","위아래가 뒤집힌다","똑같이 보인다","보이지 않는다"],a:0,w:"거울은 좌우를 바꾸어 비추기 때문에 글자가 거꾸로 보여요."},
+ {q:"물체와 그림자의 관계로 알맞은 것은?",o:["물체 모양과 비슷한 그림자가 생긴다","그림자는 항상 동그랗다","그림자는 크기가 같다","그림자는 색이 있다"],a:0,w:"그림자는 물체의 모양을 닮아요. 빛의 방향에 따라 위치와 길이가 달라집니다."}]},
+{g:4,m:1,s:"과학",n:"3. 식물의 한살이",b:"씨앗을 심어 관찰 일지를 쓰게 해 주세요. 잎·줄기·꽃·열매가 언제 생기는지 기록하면 좋습니다.",it:[
+ {q:"식물의 한살이 순서로 알맞은 것은?",o:["씨앗 → 싹 → 잎과 줄기 → 꽃 → 열매","씨앗 → 꽃 → 싹 → 열매","꽃 → 잎 → 씨앗 → 싹","싹 → 열매 → 씨앗 → 꽃"],a:0,w:"씨앗에서 싹이 나고 자라 꽃이 피고 열매를 맺어 다시 씨앗이 됩니다."},
+ {q:"식물의 잎이 하는 일은?",o:["햇빛을 받아 양분을 만든다","물을 저장만 한다","꽃을 대신한다","뿌리를 만든다"],a:0,w:"잎은 햇빛을 받아 스스로 양분을 만들어요."},
+ {q:"식물마다 한살이가 다른 예로 알맞은 것은?",o:["한 해에 끝나는 식물과 여러 해 사는 식물이 있다","모두 1년 만에 죽는다","모두 꽃이 없다","모두 씨앗이 없다"],a:0,w:"벼처럼 한 해에 끝나는 식물도 있고, 나무처럼 여러 해 사는 식물도 있어요."}]},
+{g:4,m:2,s:"과학",n:"1. 물의 여행",b:"물이 증발하고 응결하는 과정을 실험해 보게 해 주세요. 컵에 물을 담아 두고 변화를 관찰하면 좋습니다.",it:[
+ {q:"수증기가 식어 물방울이 되는 현상은?",o:["응결","증발","융해","승화"],a:0,w:"수증기가 차가운 곳에서 물방울로 변하는 것을 응결이라고 해요."},
+ {q:"구름이 만들어지는 과정은?",o:["수증기가 응결해 물방울이 된다","물이 얼어 얼음이 된다","흙이 물을 먹는다","바람이 물을 데려간다"],a:0,w:"공기 중의 수증기가 높은 곳에서 식어 작은 물방울이 되면 구름이 돼요."},
+ {q:"빨래가 잘 마르는 조건은?",o:["햇빛이 들고 바람이 잘 통하는 곳","습하고 바람이 없는 곳","그늘지고 축축한 곳","비 오는 날"],a:0,w:"따뜻하고 바람이 잘 통하면 증발이 빨라져 빨래가 잘 마릅니다."}]},
+{g:4,m:2,s:"과학",n:"2. 화산과 지진",b:"화산·지진 자료를 찾아보게 해 주세요. 지진 대피 요령을 가족과 함께 확인해 두면 좋습니다.",it:[
+ {q:"화산이 폭발할 때 나오는 것은?",o:["용암과 화산재","물과 모래","눈과 얼음","구름과 비"],a:0,w:"화산이 폭발하면 뜨거운 용암과 화산재, 화산 가스가 나옵니다."},
+ {q:"지진이 일어나는 까닭은?",o:["땅속 암석이 갑자기 움직여서","바람이 세게 불어서","비가 많이 와서","해가 움직여서"],a:0,w:"땅속에서 힘이 쌓였다가 암석이 끊어지거나 미끄러지면 지진이 발생해요."},
+ {q:"지진이 났을 때 바른 행동은?",o:["튼튼한 탁자 아래로 몸을 피한다","창문을 연다","엘리베이터를 탄다","뛰어 내린다"],a:0,w:"흔들릴 때는 머리를 보호하고 튼튼한 탁자 아래로 피해야 해요."}]},
+{g:4,m:2,s:"과학",n:"3. 동물의 생활",b:"동물의 사는 곳과 몸 구조의 관계를 찾아보게 해 주세요. 서식지가 파괴되면 어떤 일이 생기는지도 이야기해 보세요.",it:[
+ {q:"물속에 사는 동물의 호흡 기관은?",o:["아가미","허파","피부","날개"],a:0,w:"물고기는 아가미로 물속의 산소를 얻어요."},
+ {q:"사는 곳이 사라지면 동물에게 생기는 일은?",o:["살 곳과 먹이를 잃는다","더 잘 자란다","새 몸이 생긴다","노래를 부른다"],a:0,w:"서식지가 사라지면 동물은 살아가기 어려워집니다."},
+ {q:"동물마다 몸 구조가 다른 까닭은?",o:["사는 곳과 먹이에 맞게 적응했기 때문에","이름이 달라서","색이 달라서","크기가 같아서"],a:0,w:"사는 곳과 먹이에 알맞은 몸 구조를 가진 동물이 살아남았어요."}]},
+/* ───── 초4 영어 ───── */
+{g:4,m:1,s:"영어",n:"1. Where are you from?",b:"출신 나라를 묻고 답하는 말을 익히게 해 주세요. 세계 지도와 함께 나라 이름을 익히면 즐겁습니다.",it:[
+ {q:"'Where are you from?'은 무슨 뜻인가요?",o:["어디에서 왔어?","몇 살이야?","어디 살아?","이름이 뭐야?"],a:0,w:"출신을 묻는 말이에요. Where는 장소를 묻습니다."},
+ {q:"'I'm from Korea.'의 뜻은?",o:["나는 한국에서 왔어.","나는 한국어를 해.","나는 한국에 갈 거야.","나는 한국 사람을 좋아해."],a:0,w:"I'm from ~은 '~에서 왔어'라는 뜻이에요."},
+ {q:"나라를 나타내는 말로 알맞은 것은?",o:["China","cat","chair","cook"],a:0,w:"China는 나라이름이에요. 나머지는 다른 낱말입니다."}]},
+{g:4,m:1,s:"영어",n:"2. What do you want?",b:"원하는 물건을 묻고 답하게 해 주세요. 가게 놀이를 하면 자연스럽게 익힙니다.",it:[
+ {q:"'What do you want?'은 무슨 뜻인가요?",o:["무엇을 원해?","무엇을 해?","어디에 있어?","몇 개야?"],a:0,w:"want는 '원하다'라는 뜻이에요."},
+ {q:"'I want a pencil.'의 뜻은?",o:["나는 연필을 원해.","나는 연필을 샀어.","나는 연필이 있어.","나는 연필이 싫어."],a:0,w:"I want ~은 '나는 ~을 원해'입니다."},
+ {q:"물을 원할 때 알맞은 말은?",o:["I want some water.","I want some books.","I see water.","I'm water."],a:0,w:"water는 물이에요. '물을 주세요'는 I want some water.로 말합니다."}]},
+{g:4,m:1,s:"영어",n:"3. I like to read books",b:"좋아하는 활동을 말하게 해 주세요. 'I like to ~'로 문장을 늘려 보는 연습이 좋습니다.",it:[
+ {q:"'I like to read books.'의 뜻은?",o:["나는 책 읽기를 좋아해.","나는 책을 샀어.","나는 책이 많아.","나는 책을 썼어."],a:0,w:"like to 뒤에 좋아하는 활동을 넣어요."},
+ {q:"'나는 축구하는 것을 좋아해.'를 영어로 하면?",o:["I like to play soccer.","I like soccer ball.","I'm playing soccer.","I want soccer."],a:0,w:"축구하다는 play soccer예요."},
+ {q:"'What do you like to do?'에 알맞은 대답은?",o:["I like to draw pictures.","I'm ten years old.","I'm from Korea.","It's Monday."],a:0,w:"무엇을 하는 것을 좋아하는지 묻는 말이에요."}]},
+{g:4,m:2,s:"영어",n:"1. Where is the post office?",b:"길을 묻고 알려 주는 말을 익히게 해 주세요. 지도를 그려 보며 연습하면 좋습니다.",it:[
+ {q:"'Where is the post office?'의 뜻은?",o:["우체국이 어디에 있어?","우체국은 몇 시에 열어?","우체국에 갈래?","우체국은 커?"],a:0,w:"Where is ~?는 장소를 묻는 말이에요."},
+ {q:"'Go straight.'의 뜻은?",o:["곧장 가세요.","멈추세요.","돌아가세요.","뛰세요."],a:0,w:"straight는 '곧장'이라는 뜻이에요."},
+ {q:"길을 알려 줄 때 알맞은 말은?",o:["Turn left at the corner.","I'm from Korea.","I want a book.","It's sunny."],a:0,w:"길 안내에는 Turn left/right, Go straight를 써요."}]},
+{g:4,m:2,s:"영어",n:"2. Don't run, please",b:"규칙과 부탁하는 말을 익히게 해 주세요. 집안 규칙을 영어로 붙여 보면 재미있습니다.",it:[
+ {q:"'Don't run.'의 뜻은?",o:["뛰지 마.","빨리 뛰어.","뛰어도 돼.","뛰자."],a:0,w:"Don't는 '~하지 마'라는 뜻이에요."},
+ {q:"정중하게 부탁하는 말은?",o:["Please be quiet.","Be quiet now!","Quiet!","You quiet."],a:0,w:"please를 붙이면 정중한 부탁이 됩니다."},
+ {q:"'조심하세요.'를 영어로 하면?",o:["Be careful.","Be fast.","Be quiet.","Be happy."],a:0,w:"careful은 조심하는이라는 뜻이에요."}]},
+{g:4,m:2,s:"영어",n:"3. Let's play soccer",b:"함께 하자고 제안하는 말을 익히게 해 주세요. 친구와 놀이를 정할 때 영어로 말해 보게 하세요.",it:[
+ {q:"'Let's play soccer.'의 뜻은?",o:["축구하자.","축구를 봤다.","축구를 잘한다.","축구를 싫어한다."],a:0,w:"Let's는 '~하자'는 제안이에요."},
+ {q:"'같이 영화 보자.'를 영어로 하면?",o:["Let's watch a movie.","Let's make a movie.","Let's movie.","I watch a movie."],a:0,w:"영화를 보다는 watch a movie예요."},
+ {q:"제안에 응할 때 알맞은 말은?",o:["Sounds good!","I'm sorry.","You're welcome.","Never mind."],a:0,w:"좋다고 답할 때는 Sounds good!이라고 해요."}]},
+/* ───── 초4 사회 ───── */
+{g:4,m:1,s:"사회",n:"1. 우리 지역의 자연환경과 생활",b:"우리 지역의 기후와 생활 모습을 조사하게 해 주세요. 기후에 맞춘 집·옷·음식을 찾아보면 좋습니다.",it:[
+ {q:"우리나라가 사계절이 뚜렷한 까닭은?",o:["위도와 지형의 영향으로","바다가 없어서","인구가 많아서","산이 없어서"],a:0,w:"우리나라는 중위도에 있어 사계절이 뚜렷해요."},
+ {q:"기후에 맞춘 생활 모습으로 알맞은 것은?",o:["여름에는 시원한 옷을 입는다","겨울에는 반팔을 입는다","비가 많은 곳은 지붕을 평평하게 한다","눈이 많은 곳은 지붕을 얇게 한다"],a:0,w:"기후에 맞추어 옷과 집의 모양이 달라져요."},
+ {q:"자연환경이 우리 생활에 주는 영향은?",o:["농사·어업·관광 등 일에 영향을 준다","이름에 영향을 준다","노래에만 영향을 준다","학교 수에만 영향을 준다"],a:0,w:"자연환경은 무엇을 만들고 무엇을 기를지 정하는 데 큰 영향을 줘요."}]},
+{g:4,m:1,s:"사회",n:"2. 경제 활동",b:"가정에서 물건을 사는 과정을 함께 살펴보게 해 주세요. 생산·소비·분배의 뜻을 생활 속 예로 알려 주세요.",it:[
+ {q:"물건을 사고파는 일을 무엇이라고 하나요?",o:["경제 활동","문화 활동","정치 활동","교육 활동"],a:0,w:"물건을 만들고 사고파는 일을 경제 활동이라고 해요."},
+ {q:"'소비'의 뜻으로 알맞은 것은?",o:["물건을 사서 쓰는 것","물건을 만드는 것","물건을 나르는 것","물건을 보관하는 것"],a:0,w:"소비는 물건이나 서비스를 사서 쓰는 일이에요."},
+ {q:"합리적인 소비 방법은?",o:["필요한 것을 계획해서 산다","충동적으로 산다","남이 사니까 산다","광고만 보고 산다"],a:0,w:"필요를 먼저 생각하고 계획에 맞게 사는 것이 합리적 소비예요."}]},
+{g:4,m:1,s:"사회",n:"3. 우리 지역의 문제와 해결",b:"우리 지역의 문제를 하나 정해 함께 해결 방법을 찾아보게 해 주세요. 작은 실천을 정해 보면 좋습니다.",it:[
+ {q:"지역의 대표적인 문제로 알맞은 것은?",o:["쓰레기와 교통 혼잡","노래 소리","책의 두께","구름의 모양"],a:0,w:"쓰레기, 교통, 주차, 소음은 지역에서 자주 생기는 문제예요."},
+ {q:"지역 문제를 해결하는 방법으로 알맞은 것은?",o:["주민이 함께 의견을 모은다","혼자 해결한다","문제를 숨긴다","다른 지역으로 민다"],a:0,w:"주민과 지방 자치 단체가 함께 의논할 때 문제가 잘 풀려요."},
+ {q:"내가 할 수 있는 작은 실천은?",o:["쓰레기를 분리배출한다","길에 쓰레기를 버린다","밤에 큰 소리로 논다","주차를 아무 데나 한다"],a:0,w:"작은 실천이 모여 지역 문제를 조금씩 줄일 수 있어요."}]},
+{g:4,m:2,s:"사회",n:"1. 옛날과 오늘날의 생활",b:"옛날 물건 사진을 찾아 비교해 보게 해 주세요. 할머니·할아버지께 옛날 생활을 인터뷰해 보면 좋습니다.",it:[
+ {q:"옛날 사람들이 사용한 물건은?",o:["가마솥","전자레인지","스마트폰","에어컨"],a:0,w:"옛날에는 가마솥으로 밥을 지었어요. 불을 직접 때서 요리했습니다."},
+ {q:"옛날과 오늘날이 달라진 점은?",o:["교통과 통신이 발달했다","날씨가 똑같다","사람이 없어졌다","언어가 없어졌다"],a:0,w:"교통과 통신이 발달해 생활이 편리해졌어요."},
+ {q:"옛날 생활을 알 수 있는 자료는?",o:["옛 사진과 그림, 이야기","오늘날 뉴스만","새 물건 설명서","광고지"],a:0,w:"옛 사진·그림·민요 같은 자료로 옛 생활 모습을 알 수 있어요."}]},
+{g:4,m:2,s:"사회",n:"2. 문화유산",b:"문화유산을 직접 보거나 사진으로 살펴보게 해 주세요. 왜 소중한지 아이 말로 설명하게 하세요.",it:[
+ {q:"문화유산이란?",o:["조상이 남긴 소중한 유산","새로 만든 장난감","오늘 산 물건","인터넷 자료"],a:0,w:"문화유산은 옛사람들이 남긴 건축물·유물·전통 등이에요."},
+ {q:"문화유산을 보호하는 바른 태도는?",o:["함부로 만지거나 훼손하지 않는다","낙서를 한다","가지고 간다","부순다"],a:0,w:"문화유산은 다시 만들 수 없어요. 훼손하지 않는 것이 중요합니다."},
+ {q:"우리나라의 유네스코 세계유산은?",o:["수원 화성","러시아 크렘린","중국 만리장성","이집트 피라미드"],a:0,w:"수원 화성은 우리나라의 세계문화유산이에요."}]},
+{g:4,m:2,s:"사회",n:"3. 민주주의와 시민의 역할",b:"선거와 회의의 뜻을 생활 속에서 찾아보게 해 주세요. 반장 선거 경험을 이야기해 보면 좋습니다.",it:[
+ {q:"여럿의 의견을 모아 결정하는 방법은?",o:["선거와 회의","명령","금지","광고"],a:0,w:"선거로 대표를 뽑고 회의로 의견을 모읍니다."},
+ {q:"민주주의의 기본 정신은?",o:["모든 사람의 의견을 존중한다","힘센 사람이 결정한다","한 사람만 말한다","결정하지 않는다"],a:0,w:"민주주의는 모든 사람이 소중히 여겨지는 사회를 만드는 것입니다."},
+ {q:"시민이 지켜야 할 일은?",o:["법과 규칙을 지킨다","남의 권리를 침해한다","쓰레기를 버린다","거짓 소식을 퍼뜨린다"],a:0,w:"권리를 누리려면 다른 사람의 권리도 존중하고 법을 지켜야 해요."}]}
+);
+
+/* 초5 국어·과학·영어·사회 (2022 개정 · 학년·학기별 3단원) */
+(window.WOOD_LEARN_UNITS = window.WOOD_LEARN_UNITS || []).push(
+/* ───── 초5 국어 ───── */
+{g:5,m:1,s:"국어",n:"1. 글의 구조 파악하기",b:"글의 처음·가운데·끝 역할을 표시하게 해 주세요. 단원 요약 표를 그려 보게 하면 이해가 깊어집니다.",it:[
+ {q:"설명하는 글에서 처음 부분의 역할은?",o:["설명할 내용을 소개한다","구체적인 예를 나열한다","정리한다","느낌을 쓴다"],a:0,w:"처음에서는 무엇을 설명할지 알려 주고, 가운데에서 자세히, 끝에서 정리합니다."},
+ {q:"글의 가운데 부분에서 주로 하는 일은?",o:["자세한 내용과 근거를 제시한다","인사한다","목차를 쓴다","이름을 밝힌다"],a:0,w:"가운데에서는 근거·예시를 들어 내용을 자세히 설명해요."},
+ {q:"글의 구조를 파악하면 좋은 점은?",o:["중심 내용을 빠르게 찾을 수 있다","글자가 예뻐진다","책이 얇아진다","종이를 아낀다"],a:0,w:"구조를 알면 어디에 무엇이 있는지 알 수 있어 빠르게 이해할 수 있어요."}]},
+{g:5,m:1,s:"국어",n:"2. 낱말의 뜻과 어휘",b:"문맥으로 뜻을 짐작하고 사전으로 확인하는 습관을 만들어 주세요. 한자어의 뜻을 나누어 보면 이해가 쉽습니다.",it:[
+ {q:"낱말의 뜻을 정확히 확인하는 방법은?",o:["사전을 찾아본다","넘어간다","크게 읽는다","그림을 그린다"],a:0,w:"사전은 낱말의 뜻과 쓰임을 알려 주는 좋은 도구예요."},
+ {q:"'관찰'의 뜻으로 알맞은 것은?",o:["자세히 살펴봄","빨리 지나감","소리침","숨김"],a:0,w:"관찰은 사물이나 현상을 주의 깊게 살펴보는 것입니다."},
+ {q:"문맥으로 뜻을 짐작했을 때 바른 순서는?",o:["짐작한 뒤 사전에서 확인한다","사전 없이 확정한다","남에게 물어보지 않는다","뜻을 몰라도 넘어간다"],a:0,w:"짐작은 좋은 시작이지만 사전으로 확인하면 정확해져요."}]},
+{g:5,m:1,s:"국어",n:"3. 토론하기",b:"주제를 정해 가족 토론을 해 보게 해 주세요. 주장·근거·반론의 구조를 말로 연습하면 좋습니다.",it:[
+ {q:"토론에서 주장을 펼 때 필요한 것은?",o:["타당한 근거","큰 목소리","긴 문장","재미있는 표정"],a:0,w:"주장에는 근거가 있어야 설득력이 생겨요."},
+ {q:"상대의 반론을 들었을 때 바른 태도는?",o:["끝까지 듣고 답한다","말을 끊는다","무시한다","화를 낸다"],a:0,w:"상대의 의견을 끝까지 듣고 근거를 들어 답해야 합니다."},
+ {q:"토론의 규칙으로 알맞은 것은?",o:["정해진 순서와 시간을 지킨다","한 사람만 계속 말한다","상대를 비난한다","자료를 숨긴다"],a:0,w:"순서와 시간을 지키면 모두가 의견을 말할 수 있어요."}]},
+{g:5,m:2,s:"국어",n:"1. 비유와 상징",b:"시나 이야기에서 비유를 찾아보게 해 주세요. '무엇을 무엇에 빗댔는지' 말로 표현하면 좋습니다.",it:[
+ {q:"'그는 산처럼 든든했다.'에 쓰인 표현 방법은?",o:["비유","반복","높임","인용"],a:0,w:"산에 빗대어 든든함을 나타냈어요. 이것이 비유입니다."},
+ {q:"'그 소식에 마음이 얼어붙었다.'에서 마음은?",o:["몹시 놀랐거나 슬펐다","따뜻했다","기뻤다","졸렸다"],a:0,w:"'얼어붙었다'는 감정이 굳을 만큼 놀라웠다는 뜻이에요."},
+ {q:"비유를 쓰면 좋은 점은?",o:["모습이나 느낌이 생생하게 전달된다","글자 수를 줄인다","어려워진다","숫자가 많아진다"],a:0,w:"비유는 느낌을 생생하게 전해 줘 글을 재미있게 만듭니다."}]},
+{g:5,m:2,s:"국어",n:"2. 겪은 일과 생각 쓰기",b:"오늘 있었던 일을 쓰고 그 일로 든 생각을 덧붙이게 해 주세요. 느낀 점은 따로 문단으로 쓰게 하면 좋습니다.",it:[
+ {q:"글에서 사실과 생각을 구분해 쓰면 좋은 점은?",o:["읽는 사람이 글이 분명하게 느낀다","글이 짧아진다","글자가 커진다","그림을 안 그려도 된다"],a:0,w:"무엇이 있었던 일이고 무엇이 내 생각인지 분명해져요."},
+ {q:"생각을 드러내는 문장은?",o:["나는 이 일을 겪으며 용기를 배웠다.","나는 아침 7시에 일어났다.","비가 왔다.","버스를 탔다."],a:0,w:"'배웠다'처럼 깨달음과 생각을 담은 문장이에요."},
+ {q:"글을 쓸 때 고쳐야 할 부분은?",o:["문장이 어색한 곳","마음에 드는 곳","이미 고친 곳","제목만"],a:0,w:"문장이 어색하면 소리 내어 읽으며 고쳐 씁니다."}]},
+{g:5,m:2,s:"국어",n:"3. 매체 자료 읽기",b:"신문·영상·누리집의 정보를 함께 살펴보게 해 주세요. 같은 내용을 여러 매체에서 비교해 보면 좋습니다.",it:[
+ {q:"매체 자료를 읽을 때 확인할 점은?",o:["출처와 사실 여부","글자 색깔","광고의 수","그림의 수"],a:0,w:"어디서 만든 자료인지, 사실인지 확인하는 것이 중요해요."},
+ {q:"여러 매체가 같은 사건을 다르게 보여 줄 수 있는 까닭은?",o:["보는 관점과 목적이 달라서","날씨가 달라서","글자가 달라서","사람이 없어서"],a:0,w:"매체마다 목적과 관점이 달라서 같은 일도 다르게 표현할 수 있어요."},
+ {q:"광고를 비판적으로 볼 때 좋은 질문은?",o:["이 정보가 사실인가?","이 옷이 예쁜가?","노래가 좋은가?","색이 밝은가?"],a:0,w:"사실인지, 필요한 물건인지 따져 보는 것이 비판적 태도예요."}]},
+/* ───── 초5 과학 ───── */
+{g:5,m:1,s:"과학",n:"1. 온도와 열",b:"온도계를 사용해 직접 재 보게 해 주세요. 열이 이동하는 방향을 화살표로 그려 보도록 하세요.",it:[
+ {q:"온도를 재는 기구는?",o:["온도계","저울","자","시계"],a:0,w:"온도는 온도계로 잽니다. 온도는 섭씨(°C) 단위로 나타내요."},
+ {q:"따뜻한 물과 차가운 물을 섞으면?",o:["열은 따뜻한 곳에서 차가운 곳으로 이동한다","열은 저절로 많아진다","열은 이동하지 않는다","물의 온도가 변하지 않는다"],a:0,w:"열은 온도가 높은 곳에서 낮은 곳으로 이동해요."},
+ {q:"뜨거운 컵을 만졌을 때 뜨거운 까닭은?",o:["컵의 열이 손으로 이동하기 때문","손이 차가워서","컵이 무거워서","공기가 튀어서"],a:0,w:"컵의 열이 손으로 전달되어 뜨겁게 느껴져요."}]},
+{g:5,m:1,s:"과학",n:"2. 태양계와 별",b:"행성의 순서와 크기를 비교해 보게 해 주세요. 밤하늘에서 별자리를 찾아보는 경험도 좋습니다.",it:[
+ {q:"태양계에서 태양의 역할은?",o:["스스로 빛과 열을 내는 항성","행성을 비추는 위성","혜성","소행성"],a:0,w:"태양은 스스로 빛과 열을 내는 항성이에요."},
+ {q:"태양에서 가까운 순서로 바른 것은?",o:["수성, 금성, 지구, 화성","지구, 화성, 금성, 수성","금성, 수성, 지구, 화성","화성, 지구, 수성, 금성"],a:0,w:"태양에서 가까운 행성은 수성, 금성, 지구, 화성 순서예요."},
+ {q:"달이 지구 둘레를 도는 것을 무엇이라고 하나요?",o:["공전","자전","상전","회전"],a:0,w:"다른 천체 둘레를 도는 것을 공전이라고 해요."}]},
+{g:5,m:1,s:"과학",n:"3. 용해와 용액",b:"물에 소금·설탕을 녹여 보게 해 주세요. 온도와 양에 따라 얼마나 녹는지 비교하면 좋습니다.",it:[
+ {q:"물에 소금을 녹였을 때 나타나는 현상은?",o:["소금이 눈에 보이지 않게 섞인다","소금이 사라져 없어진다","물이 얼음이 된다","물이 줄어든다"],a:0,w:"소금은 물에 녹아 눈에 보이지 않지만 물 속에 남아 있어요."},
+ {q:"용액의 진하기를 비교하는 방법은?",o:["단맛·짜기의 정도로 비교한다","색깔만 본다","무게를 버린다","소리를 낸다"],a:0,w:"맛이나 냄새, 물질의 양으로 진하기를 비교할 수 있어요."},
+ {q:"설탕이 더 잘 녹는 조건은?",o:["물의 온도가 높을 때","물의 온도가 낮을 때","물이 얼음일 때","그릇이 작을 때"],a:0,w:"대체로 온도가 높을수록 더 많이 녹습니다."}]},
+{g:5,m:2,s:"과학",n:"1. 물체의 운동",b:"공·수레의 움직임을 관찰해 보게 해 주세요. 위치·속력·방향으로 운동을 표현하는 연습을 하세요.",it:[
+ {q:"물체의 운동을 설명할 때 필요한 것은?",o:["위치와 빠르기, 방향","색깔","냄새","크기만"],a:0,w:"운동은 어디에서 얼마나 빠르게 어느 방향으로 가는지로 설명해요."},
+ {q:"같은 거리를 더 짧은 시간에 갔을 때?",o:["더 빠르다","느리다","같다","멈췄다"],a:0,w:"시간이 짧을수록 빠른 운동이에요."},
+ {q:"경사면에서 공을 놓았을 때 볼 수 있는 것은?",o:["낮은 곳으로 굴러간다","높은 곳으로 간다","제자리에 멈춘다","공중에 뜬다"],a:0,w:"공은 중력 때문에 낮은 쪽으로 굴러가요."}]},
+{g:5,m:2,s:"과학",n:"2. 날씨와 우리 생활",b:"일기 예보를 함께 보고 기록해 보게 해 주세요. 기온·습도·바람을 날짜별로 비교해 보세요.",it:[
+ {q:"일기 예보에서 알려 주는 것은?",o:["기온·강수·바람","책의 목록","교통 요금","숙제"],a:0,w:"일기 예보는 앞으로의 날씨를 알려 줍니다."},
+ {q:"습도가 높으면 느껴지는 것은?",o:["끈적이고 덥게 느껴진다","아주 건조하다","춥다","눈이 온다"],a:0,w:"공기 중 수증기가 많으면 끈적이고 후텁지근하게 느껴져요."},
+ {q:"태풍에 대비하는 방법은?",o:["창문을 단단히 하고 외출을 줄인다","바다에 나간다","산에 오른다","우산만 든다"],a:0,w:"강한 바람에 대비하고 물이 고이지 않도록 미리 준비해요."}]},
+{g:5,m:2,s:"과학",n:"3. 생태계와 환경",b:"숲이나 연못의 생물 관계를 그림으로 그려 보게 해 주세요. 먹이 사슬을 화살표로 표시하면 좋습니다.",it:[
+ {q:"생태계에서 식물의 역할은?",o:["스스로 양분을 만들어 다른 생물의 먹이가 된다","다른 생물을 먹는다","물을 만든다","공기를 없앤다"],a:0,w:"식물은 생산자로서 먹이 사슬의 시작이 됩니다."},
+ {q:"먹이 사슬의 예로 알맞은 것은?",o:["풀 → 메뚜기 → 개구리 → 뱀","돌 → 흙 → 물","해 → 구름 → 비","모래 → 바람 → 나무"],a:0,w:"먹는 관계를 화살표로 이은 것이 먹이 사슬이에요."},
+ {q:"생태계를 보전하는 방법은?",o:["서식지를 지키고 쓰레기를 줄인다","외래종을 마구 들인다","숲을 다 자른다","물을 모두 퍼낸다"],a:0,w:"서식지를 보호하고 오염을 줄이는 것이 생태계 보전입니다."}]},
+/* ───── 초5 영어 ───── */
+{g:5,m:1,s:"영어",n:"1. What are you doing?",b:"지금 하고 있는 일을 묻고 답하게 해 주세요. 집안일이나 놀이를 -ing로 표현하는 연습을 하세요.",it:[
+ {q:"'What are you doing?'의 뜻은?",o:["지금 무엇을 하고 있어?","무엇을 좋아해?","어디에 있어?","몇 시야?"],a:0,w:"지금 하고 있는 일을 묻는 표현이에요."},
+ {q:"'I'm reading a book.'의 뜻은?",o:["나는 책을 읽고 있어.","나는 책을 읽었어.","나는 책을 살 거야.","나는 책을 좋아해."],a:0,w:"be동사+-ing는 지금 하고 있는 일을 나타내요."},
+ {q:"'나는 축구를 하고 있어.'를 영어로 하면?",o:["I'm playing soccer.","I play soccer.","I played soccer.","I like soccer."],a:0,w:"지금 하는 중이면 I'm playing soccer.예요."}]},
+{g:5,m:1,s:"영어",n:"2. How much is it?",b:"값을 묻고 답하는 말을 익히게 해 주세요. 가게 놀이로 가격을 영어로 말해 보면 즐겁습니다.",it:[
+ {q:"'How much is it?'의 뜻은?",o:["얼마예요?","몇 개예요?","어디예요?","무엇이에요?"],a:0,w:"값을 묻는 표현이에요."},
+ {q:"'It's five dollars.'의 뜻은?",o:["5달러예요.","5개예요.","5시예요.","5살이에요."],a:0,w:"dollar는 달러라는 돈의 단위예요."},
+ {q:"물건을 살 때 알맞은 말은?",o:["I'll take it.","I'm ten.","It's snowy.","I came here."],a:0,w:"'이걸로 살게요'는 I'll take it.이라고 해요."}]},
+{g:5,m:1,s:"영어",n:"3. My favorite subject",b:"좋아하는 과목과 그 까닭을 말하게 해 주세요. 'because'로 이유를 말하는 연습이 중요합니다.",it:[
+ {q:"'My favorite subject is science.'의 뜻은?",o:["내가 가장 좋아하는 과목은 과학이야.","나는 과학을 싫어해.","과학은 어려워.","과학 시간이 언제야?"],a:0,w:"favorite은 '가장 좋아하는'이라는 뜻이에요."},
+ {q:"까닭을 말할 때 쓰는 말은?",o:["because","but","and","or"],a:0,w:"because는 '왜냐하면'이라는 뜻으로 이유를 이어 줘요."},
+ {q:"'나는 수학을 좋아해, 왜냐하면 재미있으니까.'를 영어로 하면?",o:["I like math because it's fun.","I like math but it's fun.","I like math and fun.","I like fun because math."],a:0,w:"because 뒤에 이유를 붙입니다."}]},
+{g:5,m:2,s:"영어",n:"1. How was your weekend?",b:"주말에 한 일을 과거형으로 말하게 해 주세요. '-ed'와 불규칙 동사를 함께 익히면 좋습니다.",it:[
+ {q:"'How was your weekend?'의 뜻은?",o:["주말 어땠어?","주말에 뭐 해?","주말에 어디 가?","주말은 언제야?"],a:0,w:"지난 일을 묻는 과거 표현이에요."},
+ {q:"'I visited my grandmother.'의 뜻은?",o:["나는 할머니를 찾아뵀어.","나는 할머니를 만날 거야.","나는 할머니가 좋아.","나는 할머니와 살아."],a:0,w:"visited는 visit의 과거형이에요."},
+ {q:"'나는 영화를 봤어.'를 영어로 하면?",o:["I watched a movie.","I watch a movie.","I will watch a movie.","I'm watching a movie."],a:0,w:"과거에 본 일이면 watched를 써요."}]},
+{g:5,m:2,s:"영어",n:"2. May I help you?",b:"도움을 주고받는 표현을 익히게 해 주세요. 공손하게 부탁하고 응답하는 연습을 하세요.",it:[
+ {q:"'May I help you?'의 뜻은?",o:["도와드릴까요?","도와줄래?","무엇을 원해?","어디 가요?"],a:0,w:"May I ~?는 정중하게 묻는 표현이에요."},
+ {q:"'네, 도와주세요.'를 영어로 하면?",o:["Yes, please.","No, thanks.","I'm fine.","You're welcome."],a:0,w:"부탁을 받아들일 때는 Yes, please.라고 해요."},
+ {q:"도움을 받은 뒤 하는 말은?",o:["Thank you for your help.","Give me help.","I help you.","Help me now."],a:0,w:"도움에 고마움을 표현할 때 Thank you for your help.라고 해요."}]},
+{g:5,m:2,s:"영어",n:"3. Let's protect the Earth",b:"환경을 지키는 행동을 영어로 말하게 해 주세요. 집에서 실천하는 일을 영어 문장으로 붙여 보세요.",it:[
+ {q:"'We should save water.'의 뜻은?",o:["우리는 물을 아껴야 해.","우리는 물을 마셔야 해.","우리는 물이 필요 없어.","우리는 물을 팔아야 해."],a:0,w:"should는 '~해야 한다'는 뜻이에요."},
+ {q:"'쓰레기를 줄여야 해.'를 영어로 하면?",o:["We should reduce trash.","We should make trash.","We reduce should trash.","We should trash."],a:0,w:"reduce는 줄이다, trash는 쓰레기예요."},
+ {q:"환경을 지키는 행동은?",o:["recycle bottles","throw trash on the street","waste water","cut all trees"],a:0,w:"recycle은 재활용하다라는 뜻으로 환경을 지키는 행동이에요."}]},
+/* ───── 초5 사회 ───── */
+{g:5,m:1,s:"사회",n:"1. 우리나라의 지형과 기후",b:"지도를 펴고 산맥과 하천을 찾아보게 해 주세요. 지형이 생활에 어떤 영향을 주는지 함께 이야기해 보세요.",it:[
+ {q:"우리나라 지형의 특징은?",o:["산이 많고 동쪽이 높다","모두 평야다","섬이 없다","사막이 넓다"],a:0,w:"우리나라는 산지가 많고 동쪽이 높아서 하천이 서쪽으로 흐르는 경우가 많아요."},
+ {q:"우리나라 기후의 특징은?",o:["여름은 덥고 비가 많으며 겨울은 춥고 건조하다","일 년 내내 덥다","비가 거의 오지 않는다","겨울이 없다"],a:0,w:"우리나라는 여름에 비가 집중되고 겨울은 춥고 건조해요."},
+ {q:"지형이 생활에 주는 영향으로 알맞은 것은?",o:["평야에서는 벼농사가 발달한다","산에서는 벼농사가 잘 된다","바다에서는 농사를 짓는다","평야에서 고기잡이를 한다"],a:0,w:"넓고 평평한 평야는 농사짓기에 알맞아요."}]},
+{g:5,m:1,s:"사회",n:"2. 인구와 도시",b:"우리 지역 인구 변화를 통계로 살펴보게 해 주세요. 사람이 몰리는 이유와 생기는 문제를 이야기해 보세요.",it:[
+ {q:"도시에 사람이 모이는 까닭은?",o:["일자리와 시설이 많아서","산이 많아서","공기가 맑아서","논밭이 많아서"],a:0,w:"일자리, 학교, 병원 같은 시설이 많은 곳으로 사람이 모여요."},
+ {q:"인구가 줄어드는 지역에서 생기는 문제는?",o:["학교와 가게가 문을 닫는다","교통이 복잡해진다","집값이 오른다","사람이 너무 많다"],a:0,w:"사람이 줄면 학교·병원·가게가 유지되기 어려워져요."},
+ {q:"인구 문제를 해결하려면?",o:["일자리와 생활 여건을 마련한다","모두 수도로 이사한다","학교를 없앤다","농사를 그만둔다"],a:0,w:"지역에 일자리와 돌봄 시설을 마련하면 사람이 다시 모일 수 있어요."}]},
+{g:5,m:1,s:"사회",n:"3. 헌법과 인권",b:"헌법이 국민의 권리를 지켜 준다는 점을 알려 주세요. 가족과 함께 권리와 의무를 이야기해 보세요.",it:[
+ {q:"우리나라 법 중 가장 기본이 되는 법은?",o:["헌법","도로교통법","민법","상법"],a:0,w:"헌법은 나라의 기본 질서와 국민의 권리를 정한 가장 중요한 법이에요."},
+ {q:"헌법이 보장하는 국민의 권리는?",o:["교육받을 권리","남의 것을 가질 권리","규칙을 어길 권리","거짓말할 권리"],a:0,w:"교육·생활·표현의 자유 등이 헌법으로 보장됩니다."},
+ {q:"권리와 함께 지켜야 하는 것은?",o:["의무","비밀","광고","경쟁"],a:0,w:"권리를 누리는 만큼 교육·납세·국방 같은 의무도 지켜야 해요."}]},
+{g:5,m:2,s:"사회",n:"1. 조선의 건국과 발전",b:"조선의 주요 인물과 업적을 연표로 정리하게 해 주세요. 세종 대의 문화를 함께 찾아보세요.",it:[
+ {q:"조선을 세운 사람은?",o:["이성계","왕건","김유신","정약용"],a:0,w:"이성계가 1392년에 조선을 세웠어요."},
+ {q:"세종 대왕의 업적으로 알맞은 것은?",o:["훈민정음 창제","거북선 제작","측우기 발명(장영실)과 함께 문화 발전","고구려 건국"],a:0,w:"세종은 훈민정음(한글)을 만들고 과학과 문화를 크게 발전시켰어요."},
+ {q:"조선 시대 신분 제도에 대한 설명으로 알맞은 것은?",o:["양반과 상민 등 신분이 나뉘어 있었다","모두 평등했다","신분이 없었다","왕만 있었다"],a:0,w:"조선은 양반·중인·상민·노비 등 신분이 나뉘어 있었고, 뒤에 점차 흔들렸어요."}]},
+{g:5,m:2,s:"사회",n:"2. 세계의 여러 나라",b:"세계 지도에서 나라 위치를 찾아보게 해 주세요. 문화와 생활 방식의 차이를 존중하는 태도를 함께 이야기해 주세요.",it:[
+ {q:"세계 여러 나라를 이어 주는 역할을 하는 것은?",o:["무역과 교류","전쟁","폐쇄","경쟁"],a:0,w:"무역과 문화 교류로 나라 사이가 이어져요."},
+ {q:"나라마다 문화가 다른 까닭은?",o:["자연환경과 역사가 달라서","언어가 하나여서","인구가 같아서","지도가 없어서"],a:0,w:"기후와 지형, 역사가 달라 문화와 생활 모습이 다릅니다."},
+ {q:"다른 나라 문화를 대하는 바른 태도는?",o:["차이를 이해하고 존중한다","무조건 비판한다","따라 하지 않는다","무시한다"],a:0,w:"문화는 다르지만 모두 소중해요. 이해하고 존중하는 태도가 필요합니다."}]},
+{g:5,m:2,s:"사회",n:"3. 법과 규칙의 필요성",b:"우리 생활 속 법을 찾아보게 해 주세요. 법이 없을 때 생길 수 있는 일을 상상하게 하면 이해가 쉽습니다.",it:[
+ {q:"법이 필요한 까닭은?",o:["사람들이 지키며 함께 살기 위해","글자를 배우기 위해","돈을 벌기 위해","노래를 만들기 위해"],a:0,w:"법은 사람들 사이의 약속을 정해 서로의 권리를 지켜 줍니다."},
+ {q:"법과 규칙을 지키면 생기는 일은?",o:["생활이 안전해진다","자유가 모두 사라진다","할 수 있는 것이 없어진다","친구가 없어진다"],a:0,w:"규칙을 지키면 서로의 안전과 권리를 지킬 수 있어요."},
+ {q:"법을 잘 지키기 위한 방법은?",o:["법의 내용을 알고 알린다","몰라도 상관없다","남에게만 미룬다","어기고 벌금을 낸다"],a:0,w:"법을 알고 생활에 적용해야 정말 지킬 수 있습니다."}]}
+);
+
+/* 초6 국어·과학·영어·사회 (2022 개정 · 학년·학기별 3단원) */
+(window.WOOD_LEARN_UNITS = window.WOOD_LEARN_UNITS || []).push(
+/* ───── 초6 국어 ───── */
+{g:6,m:1,s:"국어",n:"1. 주장과 근거의 타당성",b:"주장을 뒷받침하는 근거가 타당한지 함께 따져 보세요. 근거를 찾아 표시하며 읽게 하면 좋습니다.",it:[
+ {q:"근거의 타당성을 따질 때 확인할 점은?",o:["사실인지, 주장과 관련 있는지","글자 수가 많은지","색깔이 예쁜지","누가 썼는지 나이"],a:0,w:"근거가 사실이고 주장과 관련이 있어야 설득력이 생깁니다."},
+ {q:"다음 중 타당한 근거는?",o:["보건 기관의 조사 결과 자료","친구가 좋아한다는 말","인터넷 익명 댓글","광고 문구"],a:0,w:"공신력 있는 기관의 조사 결과는 믿을 만한 근거예요."},
+ {q:"반론을 예상하며 글을 쓰면 좋은 점은?",o:["주장을 더 탄탄하게 다듬을 수 있다","글이 짧아진다","글씨가 좋아진다","시간이 없어진다"],a:0,w:"예상 반론에 미리 답하면 주장이 더 설득력 있어집니다."}]},
+{g:6,m:1,s:"국어",n:"2. 문장 다듬기",b:"쓴 글을 소리 내어 읽고 어색한 곳을 고치게 해 주세요. 중복된 말·어순 문제를 찾아보세요.",it:[
+ {q:"문장을 다듬을 때 가장 먼저 할 일은?",o:["소리 내어 읽어 보기","글자를 크게 쓰기","색연필로 색칠하기","종이를 바꾸기"],a:0,w:"소리 내어 읽으면 어색한 곳이 자연스럽게 들립니다."},
+ {q:"'나는 학교에 갔다 왔다.'에서 고칠 부분은?",o:["'갔다 왔다'를 '다녀왔다'로","'나는'을 '내'로","'학교에'를 '학교'로","고칠 곳이 없다"],a:0,w:"비슷한 말이 겹치면 '다녀왔다'처럼 간결하게 다듬어요."},
+ {q:"문장이 어색해지는 까닭으로 알맞은 것은?",o:["어순이 바르지 않아서","주어가 너무 짧아서","글자가 작아서","줄이 길어서"],a:0,w:"어순이 바르지 않으면 뜻이 통하지 않아요."}]},
+{g:6,m:1,s:"국어",n:"3. 문학 작품 감상",b:"작품을 읽고 인물·사건·배경을 정리하게 해 주세요. 인상 깊은 구절과 그 까닭을 말하게 하세요.",it:[
+ {q:"소설의 3요소는?",o:["인물, 사건, 배경","제목, 지은이, 출판사","처음, 가운데, 끝","주어, 목적어, 서술어"],a:0,w:"소설은 인물이 사건을 겪는 배경을 그린 이야기예요."},
+ {q:"감상문에 넣을 내용으로 알맞은 것은?",o:["인상 깊은 장면과 그 까닭","책의 가격","페이지 수","출판 연도"],a:0,w:"감상문은 느낌과 그 까닭을 함께 쓰면 좋아요."},
+ {q:"작품 속 배경이 중요한 까닭은?",o:["인물의 행동과 사건에 영향을 주기 때문","글자 수가 늘어서","종이가 두꺼워서","제목이 길어서"],a:0,w:"배경은 인물의 생각과 사건의 흐름에 영향을 줍니다."}]},
+{g:6,m:2,s:"국어",n:"1. 관점과 표현",b:"같은 사건을 여러 관점에서 쓴 글을 비교해 보게 해 주세요. 누구의 관점인지 표시하게 하면 좋습니다.",it:[
+ {q:"같은 사건을 서로 다르게 표현하는 까닭은?",o:["보는 관점이 달라서","날씨가 달라서","글자가 달라서","종이가 달라서"],a:0,w:"사람마다 처한 위치와 경험이 달라 관점이 다릅니다."},
+ {q:"글의 관점을 파악하려면?",o:["누가 무엇을 강조하는지 살핀다","글자 수를 센다","그림 수를 센다","제목만 본다"],a:0,w:"무엇을 강조하고 무엇을 빼는지 보면 관점이 드러나요."},
+ {q:"다른 관점을 이해하려면?",o:["그 사람의 입장에서 생각해 본다","틀렸다고 말한다","무시한다","바꿔 말한다"],a:0,w:"다른 관점을 이해하려면 그 사람의 처지를 헤아려 보아야 해요."}]},
+{g:6,m:2,s:"국어",n:"2. 글을 쓰고 고치기",b:"개요를 짜고 초고를 쓴 뒤 고쳐 쓰는 과정을 경험하게 해 주세요. 고칠 때 기준을 함께 정해 주세요.",it:[
+ {q:"글을 쓰기 전에 개요를 짜면 좋은 점은?",o:["쓸 내용의 순서를 정할 수 있다","글자가 커진다","시간이 빨리 간다","그림을 안 그려도 된다"],a:0,w:"개요는 글의 뼈대예요. 내용을 빠뜨리지 않고 순서대로 쓸 수 있어요."},
+ {q:"고쳐 쓰기에서 확인할 점으로 알맞은 것은?",o:["주장과 근거가 잘 이어지는지","종이의 두께","글씨 색","연필 길이"],a:0,w:"내용이 이어지고 근거가 알맞은지가 가장 중요합니다."},
+ {q:"초고와 최종고의 차이는?",o:["초고는 처음 쓴 글이고, 최종고는 고쳐 쓴 글","둘 다 같다","초고가 더 좋다","최종고는 필요 없다"],a:0,w:"초고를 여러 번 고쳐 최종고를 완성합니다."}]},
+{g:6,m:2,s:"국어",n:"3. 매체와 정보 윤리",b:"저작권과 개인정보 보호를 함께 이야기해 주세요. 남의 글을 인용할 때 표시하는 방법도 익히게 하세요.",it:[
+ {q:"남의 글을 인용할 때 바른 방법은?",o:["출처를 밝힌다","내 글처럼 쓴다","조금 바꿔서 쓴다","이름만 바꾼다"],a:0,w:"출처를 밝히는 것이 저작권을 지키는 기본이에요."},
+ {q:"개인정보를 지키는 행동은?",o:["비밀번호를 남에게 알리지 않는다","주소를 공개한다","사진을 마음대로 올린다","생일을 널리 알린다"],a:0,w:"개인정보가 새면 위험할 수 있어요. 함부로 알리지 않습니다."},
+ {q:"온라인에서 바른 말쓰기란?",o:["상대를 존중하는 말을 쓴다","익명이니 아무 말이나 쓴다","욕을 써도 된다","거짓 정보를 올린다"],a:0,w:"온라인에서도 상대는 사람이에요. 존중하는 말을 써야 합니다."}]},
+/* ───── 초6 과학 ───── */
+{g:6,m:1,s:"과학",n:"1. 빛과 렌즈",b:"볼록렌즈와 오목렌즈로 글자를 비춰 보게 해 주세요. 그림이 어떻게 보이는지 비교하게 하세요.",it:[
+ {q:"볼록렌즈로 가까운 글자를 보면?",o:["크게 보인다","작게 보인다","거꾸로 보인다","보이지 않는다"],a:0,w:"볼록렌즈는 빛을 모아 가까운 물체를 크게 보이게 해요."},
+ {q:"사물을 작게 보이게 하는 렌즈는?",o:["오목렌즈","볼록렌즈","거울","프리즘"],a:0,w:"오목렌즈는 빛을 퍼뜨려 물체를 작게 보이게 해요."},
+ {q:"우리 눈의 역할을 하는 기관은?",o:["망막과 수정체","귀와 고막","코와 점막","혀와 미각"],a:0,w:"수정체는 볼록렌즈처럼 빛을 모아 망막에 상을 맺습니다."}]},
+{g:6,m:1,s:"과학",n:"2. 전기의 이용",b:"전지·전구·전선으로 회로를 꾸며 보게 해 주세요. 직렬과 병렬의 밝기 차이를 비교하면 좋습니다.",it:[
+ {q:"전구에 불이 켜지려면?",o:["전지에서 전구로 전기가 흐르는 길이 이어져야 한다","전구를 흔들어야 한다","물에 담가야 한다","전선을 끊어야 한다"],a:0,w:"전기가 흐르는 길이 끊기지 않아야 합니다."},
+ {q:"직렬연결에서 전구를 하나 더하면?",o:["전구가 어두워진다","더 밝아진다","그대로다","불이 사라진다"],a:0,w:"직렬은 전기 흐름이 하나이고 저항이 커져 어두워져요."},
+ {q:"전기를 안전하게 쓰는 방법은?",o:["젖은 손으로 플러그를 만지지 않는다","전선을 당겨 뺀다","콘센트에 여러 개를 꽂는다","전기 기구를 물에 담근다"],a:0,w:"물기 있는 손으로 전기 기구를 만지면 감전될 수 있어요."}]},
+{g:6,m:1,s:"과학",n:"3. 여러 가지 기체",b:"산소·이산화탄소·수소의 성질을 실험해 보게 해 주세요. 기체마다 성질이 다름을 비교하세요.",it:[
+ {q:"산소의 성질은?",o:["물질이 타는 것을 도와준다","불을 끈다","냄새가 난다","무겁다"],a:0,w:"산소는 다른 물질이 타도록 돕는 성질이 있어요."},
+ {q:"이산화탄소의 성질은?",o:["불을 끈다","불을 크게 한다","색이 있다","아주 가볍다"],a:0,w:"이산화탄소는 불을 끄는 성질이 있어 소화기에 써요."},
+ {q:"기체를 모을 때 사용하는 방법은?",o:["물을 밀어내며 모은다","손으로 쥔다","땅에 묻는다","종이에 싼다"],a:0,w:"물을 가득 채운 병에 기체를 넣어 물을 밀어내며 모읍니다."}]},
+{g:6,m:2,s:"과학",n:"1. 에너지 전환",b:"에너지가 바뀌는 예를 생활에서 찾아보게 해 주세요. 전기·열·빛·운동 에너지의 전환을 이야기해 보세요.",it:[
+ {q:"전기난로에서 일어나는 에너지 전환은?",o:["전기 에너지 → 열 에너지","열 에너지 → 소리 에너지","빛 → 전기","운동 → 열"],a:0,w:"전기난로는 전기를 열로 바꿔 방을 데웁니다."},
+ {q:"태양광 발전의 에너지 전환은?",o:["빛 에너지 → 전기 에너지","전기 → 빛","열 → 운동","소리 → 빛"],a:0,w:"태양전지는 빛을 전기로 바꿔요."},
+ {q:"에너지를 아끼는 방법은?",o:["사용하지 않는 전등을 끈다","하루 종일 TV를 켠다","냉장고를 자주 연다","전등을 다 켠다"],a:0,w:"쓰지 않는 전기를 끄면 에너지를 아낄 수 있어요."}]},
+{g:6,m:2,s:"과학",n:"2. 지구와 달의 운동",b:"지구의 자전·공전 모형을 만들어 보게 해 주세요. 낮과 밤, 계절이 생기는 이유를 설명하게 하세요.",it:[
+ {q:"지구가 자전하면 나타나는 현상은?",o:["낮과 밤이 바뀐다","계절이 바뀐다","달이 커진다","별이 사라진다"],a:0,w:"자전은 지구가 스스로 한 바퀴 도는 것이고, 낮과 밤이 생깁니다."},
+ {q:"계절이 생기는 까닭은?",o:["지구의 자전축이 기울어진 채 태양 둘레를 돌기 때문","지구가 자전하기 때문","달이 움직이기 때문","별이 반짝이기 때문"],a:0,w:"자전축이 기울어져 있어 태양 빛을 받는 각도가 달라져 계절이 생겨요."},
+ {q:"달이 항상 같은 면만 보이는 까닭은?",o:["자전 주기와 공전 주기가 같기 때문","달이 돌지 않기 때문","지구가 돌지 않기 때문","달이 빛나지 않기 때문"],a:0,w:"달은 자전과 공전 주기가 같아서 늘 같은 면이 보여요."}]},
+{g:6,m:2,s:"과학",n:"3. 생물과 환경의 적응",b:"생물이 환경에 적응한 예를 찾아보게 해 주세요. 사는 곳에 맞는 몸의 특징을 비교해 보세요.",it:[
+ {q:"사막에 사는 식물의 적응 예는?",o:["물을 저장하는 두꺼운 줄기","잎이 아주 큰 나무","물에 뜨는 뿌리","늘 푸른 잎"],a:0,w:"선인장은 줄기에 물을 저장하고 잎을 가시로 바꿔 물이 적은 곳에서 살아요."},
+ {q:"북극곰이 추위를 견디는 특징은?",o:["두꺼운 지방층과 털","큰 귀","긴 다리","얇은 피부"],a:0,w:"북극곰은 두꺼운 지방과 털로 체온을 지켜요."},
+ {q:"환경이 변하면 생물에게 생기는 일은?",o:["적응한 생물은 살아남고 그렇지 못한 생물은 사라진다","모든 생물이 강해진다","생물이 모두 사라진다","아무 변화가 없다"],a:0,w:"환경 변화에 적응한 생물이 살아남습니다."}]},
+/* ───── 초6 영어 ───── */
+{g:6,m:1,s:"영어",n:"1. How can I get there?",b:"교통수단과 길 안내를 익히게 해 주세요. 우리 동네 지도로 길을 말해 보게 하면 좋습니다.",it:[
+ {q:"'How can I get there?'의 뜻은?",o:["거기 어떻게 가요?","거기에서 무엇을 해요?","거기는 얼마예요?","거기에 누가 있어요?"],a:0,w:"가는 방법을 묻는 표현이에요."},
+ {q:"'Take the bus number 3.'의 뜻은?",o:["3번 버스를 타세요.","3시 버스를 타세요.","3번 버스를 만드세요.","3번 버스를 닦으세요."],a:0,w:"Take the bus는 버스를 타라는 뜻이에요."},
+ {q:"지하철을 타라고 알려 줄 때 알맞은 말은?",o:["Take the subway.","Take the taxi.","Ride a bike.","Walk the dog."],a:0,w:"지하철은 subway예요."}]},
+{g:6,m:1,s:"영어",n:"2. What will you do?",b:"앞으로 할 일을 will로 표현하게 해 주세요. 계획을 영어로 말해 보는 연습이 좋습니다.",it:[
+ {q:"'What will you do this weekend?'의 뜻은?",o:["이번 주말에 무엇을 할 거야?","이번 주말에 무엇을 했어?","이번 주말에 무엇을 좋아해?","이번 주말은 언제야?"],a:0,w:"will은 앞으로의 일을 묻고 말할 때 써요."},
+ {q:"'나는 도서관에 갈 거야.'를 영어로 하면?",o:["I will go to the library.","I went to the library.","I go to the library.","I'm going library."],a:0,w:"미래의 뜻은 will go로 표현해요."},
+ {q:"'I will help you.'의 뜻은?",o:["내가 도와줄게.","나는 도움을 받았어.","나는 너를 봤어.","나는 도움이 필요해."],a:0,w:"will help는 '도와줄 것이다'라는 뜻이에요."}]},
+{g:6,m:1,s:"영어",n:"3. I have a headache",b:"몸 상태와 아픈 곳을 말하게 해 주세요. 병원에서 쓰는 표현도 함께 익히면 좋습니다.",it:[
+ {q:"'I have a headache.'의 뜻은?",o:["머리가 아파요.","배가 아파요.","이빨이 아파요.","다리가 아파요."],a:0,w:"headache는 머리 아픔이에요. have a ~ache로 아픈 곳을 말해요."},
+ {q:"'What's the matter?'의 뜻은?",o:["무슨 일이야?","무엇을 먹을래?","어디가 좋아?","몇 개야?"],a:0,w:"상태를 물을 때 쓰는 표현이에요."},
+ {q:"'배가 아파요.'를 영어로 하면?",o:["I have a stomachache.","I have a headache.","I have a toothache.","I have a cold."],a:0,w:"배는 stomach이에요. 그래서 stomachache입니다."}]},
+{g:6,m:2,s:"영어",n:"1. I'm going to visit my aunt",b:"be going to로 계획을 말하게 해 주세요. will과의 차이를 함께 이야기해 보세요.",it:[
+ {q:"'I'm going to visit my aunt.'의 뜻은?",o:["나는 이모를 방문할 예정이야.","나는 이모를 방문했어.","나는 이모를 좋아해.","나는 이모와 살아."],a:0,w:"be going to는 미리 정한 계획을 나타내요."},
+ {q:"'우리는 내일 소풍을 갈 거야.'를 영어로 하면?",o:["We are going to have a picnic tomorrow.","We had a picnic tomorrow.","We have a picnic.","We are picnic tomorrow."],a:0,w:"미리 정한 계획은 be going to로 말해요."},
+ {q:"계획을 묻는 말은?",o:["What are you going to do?","What did you do?","What do you like?","What time is it?"],a:0,w:"앞으로의 계획을 묻는 표현이에요."}]},
+{g:6,m:2,s:"영어",n:"2. How was your trip?",b:"여행이나 경험을 묻고 답하게 해 주세요. 감정 형용사(fun, great)를 함께 익히면 좋습니다.",it:[
+ {q:"'How was your trip?'의 뜻은?",o:["여행 어땠어?","여행 어디 갔어?","여행 언제 가?","여행 얼마였어?"],a:0,w:"지난 경험의 느낌을 묻는 표현이에요."},
+ {q:"'It was great!'의 뜻은?",o:["아주 좋았어!","아주 나빴어!","아주 짧았어!","아주 비쌌어!"],a:0,w:"great는 '아주 좋은'이라는 뜻이에요."},
+ {q:"'나는 바다에서 수영했어.'를 영어로 하면?",o:["I swam in the sea.","I swim in the sea.","I will swim in the sea.","I'm swimming in the sea."],a:0,w:"swim의 과거형은 swam이에요."}]},
+{g:6,m:2,s:"영어",n:"3. What do you think?",b:"의견을 묻고 답하게 해 주세요. I think ~, In my opinion을 함께 익히면 좋습니다.",it:[
+ {q:"'What do you think?'의 뜻은?",o:["어떻게 생각해?","무엇을 봤어?","무엇을 했어?","무엇을 먹어?"],a:0,w:"의견을 묻는 표현이에요."},
+ {q:"'I think it's a good idea.'의 뜻은?",o:["좋은 생각이라고 생각해.","그건 나쁜 생각이야.","나는 그 생각을 몰라.","그건 내 생각이 아니야."],a:0,w:"I think는 '나는 ~라고 생각해'라는 뜻이에요."},
+ {q:"의견을 말할 때 알맞은 표현은?",o:["In my opinion, we should walk.","I walked yesterday.","It is a desk.","I'm ten."],a:0,w:"In my opinion은 '내 생각에는'이라는 뜻이에요."}]},
+/* ───── 초6 사회 ───── */
+{g:6,m:1,s:"사회",n:"1. 세계의 기후와 생활",b:"세계 기후 지도를 보며 생활 모습을 비교하게 해 주세요. 기후와 집·옷·음식의 관계를 함께 찾아보세요.",it:[
+ {q:"열대 기후 지역의 생활 모습으로 알맞은 것은?",o:["얇은 옷을 입고 더위를 피한다","두꺼운 털옷을 입는다","눈집에서 산다","겨울이 길다"],a:0,w:"열대는 일 년 내내 더워서 얇고 통풍이 잘되는 옷을 입어요."},
+ {q:"건조 기후 지역의 특징은?",o:["비가 적고 물이 귀하다","비가 아주 많다","눈이 많이 온다","숲이 넓다"],a:0,w:"건조 기후는 비가 적어 물을 아껴 써야 해요."},
+ {q:"기후와 주거의 관계로 알맞은 것은?",o:["비가 많은 곳은 지붕을 경사지게 만든다","눈이 많은 곳은 지붕을 평평하게 만든다","더운 곳은 벽을 두껍게만 만든다","사막은 흙집을 짓지 않는다"],a:0,w:"환경에 맞게 집의 모양과 재료를 달리해요."}]},
+{g:6,m:1,s:"사회",n:"2. 세계의 인구와 도시",b:"인구 분포 지도를 함께 보세요. 사람이 몰리는 곳의 공통점을 찾게 하면 좋습니다.",it:[
+ {q:"세계 인구가 많이 모인 지역의 공통점은?",o:["평야가 넓고 교통이 편리하다","산꼭대기이다","사막 한가운데다","얼음 지대다"],a:0,w:"평야와 물이 풍부하고 교통이 편리한 곳에 사람이 모입니다."},
+ {q:"도시화로 생기는 문제는?",o:["주택 부족과 환경 오염","인구가 모두 사라짐","농사가 너무 많아짐","학교가 없어짐"],a:0,w:"도시로 사람이 몰리면 주택·교통·환경 문제가 생겨요."},
+ {q:"지속 가능한 도시를 만드는 방법은?",o:["대중교통과 녹지를 늘린다","모든 숲을 없앤다","자동차를 더 늘린다","쓰레기를 태운다"],a:0,w:"대중교통과 녹지를 늘리면 환경 부담이 줄어요."}]},
+{g:6,m:1,s:"사회",n:"3. 우리나라의 민주 정치",b:"삼권분립(입법·행정·사법)을 생활 예와 연결해 보세요. 국회·정부·법원의 역할을 정리하게 하면 좋습니다.",it:[
+ {q:"법을 만드는 기관은?",o:["국회","정부청사","법원","경찰청"],a:0,w:"국회는 국민의 대표가 모여 법을 만드는 입법 기관이에요."},
+ {q:"나라의 살림을 하는 곳은?",o:["정부(행정부)","법원","국회","시장"],a:0,w:"행정부는 정책을 만들어 나라를 운영해요."},
+ {q:"법에 따라 다툼을 해결하는 곳은?",o:["법원","국회","청와대","방송국"],a:0,w:"법원은 법에 따라 재판하는 사법 기관이에요."}]},
+{g:6,m:2,s:"사회",n:"1. 세계의 교류와 평화",b:"국제 기구와 교류 사례를 찾아보게 해 주세요. 세계 문제를 해결하는 데 협력이 필요한 이유를 이야기해 보세요.",it:[
+ {q:"세계 평화를 위해 일하는 국제기구는?",o:["유엔(UN)","한국은행","한국전력","국립공원"],a:0,w:"유엔은 세계 평화와 협력을 위해 만들어진 국제기구예요."},
+ {q:"나라 사이의 갈등을 줄이는 방법은?",o:["대화와 협력","무력 사용","경쟁만 하기","교류 중단"],a:0,w:"대화와 협력으로 문제를 풀 때 평화를 지킬 수 있어요."},
+ {q:"기후 변화 문제에 국제 협력이 필요한 까닭은?",o:["영향이 여러 나라에 함께 미치기 때문","한 나라만 영향받기 때문","문제가 없기 때문","국기 때문"],a:0,w:"기후 변화는 국경을 넘어 영향을 주므로 함께 대응해야 해요."}]},
+{g:6,m:2,s:"사회",n:"2. 경제 주체의 역할",b:"가계·기업·정부의 역할을 생활 속에서 찾아보게 해 주세요. 세금이 어떻게 쓰이는지도 이야기해 보세요.",it:[
+ {q:"가계의 역할은?",o:["물건을 사서 소비하고 일을 한다","법을 만든다","공장을 세운다","세금을 걷는다"],a:0,w:"가계는 일을 해 소득을 얻고 물건을 사서 써요."},
+ {q:"기업의 역할은?",o:["물건과 서비스를 만들어 판매한다","학교를 운영한다","법을 만든다","재판한다"],a:0,w:"기업은 생산을 담당해 물건과 서비스를 공급해요."},
+ {q:"세금은 어디에 쓰이나요?",o:["학교·도로·복지 같은 공공 서비스","개인의 용돈","기업의 이윤","외국 은행"],a:0,w:"세금은 도로·학교·의료 같은 공공 서비스를 만드는 데 쓰여요."}]},
+{g:6,m:2,s:"사회",n:"3. 인권과 세계 시민",b:"세계 시민으로서 할 수 있는 일을 정해 보게 해 주세요. 어린이 권리(유엔 아동권리협약)도 함께 알아보세요.",it:[
+ {q:"어린이의 권리를 정한 국제 약속은?",o:["유엔 아동권리협약","헌법 제1조","도로교통법","노동법"],a:0,w:"유엔 아동권리협약은 어린이가 누려야 할 권리를 정했어요."},
+ {q:"세계 시민으로서 할 수 있는 일은?",o:["공정무역 제품을 이용한다","쓰레기를 아무 데나 버린다","동물을 괴롭힌다","물을 낭비한다"],a:0,w:"작은 소비 선택도 세계의 사람과 환경에 영향을 줍니다."},
+ {q:"인권을 침해하는 상황에서 바른 행동은?",o:["알리고 도움을 요청한다","모른 척한다","웃는다","더 괴롭힌다"],a:0,w:"인권 침해를 알게 되면 어른이나 기관에 알려 도움을 줘야 합니다."}]}
+);
+
+</script>
+<script id="wood-v36-learn">/* ===== 우드 라이브러리 v3.6.0 · 📝 학습 (초1~6 · 5과목 단원 형성평가 + 문제 변형) ===== */
+(() => {
+'use strict';
+const UNITS = window.WOOD_LEARN_UNITS || [];
+const GRADES = [1, 2, 3, 4, 5, 6];
+const SUBJECTS = ['수학', '국어', '과학', '영어', '사회'];
+const SUBJ_ICON = { '수학': '➗', '국어': '📖', '과학': '🔬', '영어': '🔤', '사회': '🌏' };
+const DIFF = ['쉬움', '중간', '심화'];
+const DIFF_HINT = ['기초 개념을 확인해요', '배운 것을 문제에 써 봐요', '조건을 따져 생각해요'];
+const KEY = 'woodLearnV1';
+const read2 = (k, d) => { try { const r = typeof read === 'function' ? read(k, d) : null; return r == null ? d : r; } catch (e) { return d; } };
+const save = () => { try { if (typeof write === 'function') write(KEY, L); } catch (e) { /* noop */ } };
+const L = Object.assign({ page: 'list', g: 3, m: 2, s: '수학', u: 0, qi: 0, pick: null, revealed: false, ans: [], res: {},
+  mb: { stage: 'setup', type: 'wrong', pick: 0, input: '', prompt: '', paste: '', items: [], i: 0, ans: [], pick2: null, revealed2: false, note: '' } }, read2(KEY, {}));
+if (!L.mb || typeof L.mb !== 'object') L.mb = { stage: 'setup', type: 'wrong', pick: 0, input: '', prompt: '', paste: '', items: [], i: 0, ans: [], pick2: null, revealed2: false, note: '' };
+if (!L.res || typeof L.res !== 'object') L.res = {};
+const T = s => (typeof esc === 'function' ? esc(s) : String(s == null ? '' : s));
+
+function unitsFor(g, m, s) { return UNITS.filter(u => u.g === g && u.m === m && u.s === s); }
+function subjAvail(g) { return SUBJECTS.filter(s => unitsFor(g, 1, s).length || unitsFor(g, 2, s).length); }
+function curList() { return unitsFor(L.g, L.m, L.s); }
+function curUnit() { const list = curList(); return list[Math.min(L.u, Math.max(0, list.length - 1))] || null; }
+function unitKey(u) { return u.g + '-' + u.m + '-' + u.s + '-' + u.n; }
+function unitAnswers(u) { const r = L.res[unitKey(u)]; return r && Array.isArray(r.ok) ? r.ok : []; }
+function firstUnitIndex() {
+  const list = curList();
+  if (!list.length) return 0;
+  const done = list.findIndex(u => !L.res[unitKey(u)]);
+  return done < 0 ? 0 : done;
+}
+
+/* ---------- 화면: 단원 고르기 ---------- */
+function chips(list, active, key) {
+  return list.map(v => `<button type="button" class="ln-chip${String(v) === String(active) ? ' on' : ''}" data-ln="${key}:${T(v)}">${T(v)}</button>`).join('');
+}
+function unitRows() {
+  const list = curList();
+  if (!list.length) return `<p class="rc-muted">이 학년·학기에 등록된 단원이 없어요. 다른 학기나 과목을 골라 주세요.</p>`;
+  return `<div class="ln-units">${list.map((u, i) => {
+    const a = unitAnswers(u), tried = a.filter(x => x === true || x === false).length;
+    const marks = a.length ? a.map(x => x === true ? '○' : x === false ? '×' : '–').join('') : '';
+    return `<button type="button" class="ln-unit${i === L.u ? ' on' : ''}" data-ln="u:${i}">
+      <b>${T(u.n)}</b>
+      <small>${tried ? '푼 기록 ' + marks : '쉬움·중간·심화 3문항'}</small>
+      <span class="ln-go">${tried ? '다시' : '시작'} ›</span></button>`;
+  }).join('')}</div>`;
+}
+function listView() {
+  const subs = subjAvail(L.g);
+  if (!subs.includes(L.s)) L.s = subs[0] || '수학';
+  const u = curUnit();
+  return `<section class="card ln-head">
+    <div class="ln-top"><h2>📝 학습</h2><span class="ln-badge">초1~6 · 5과목 · ${UNITS.reduce((n, x) => n + x.it.length, 0)}문항</span></div>
+    <div class="ln-row"><span class="ln-lb">학년</span>${GRADES.map(g => `<button type="button" class="ln-chip${g === L.g ? ' on' : ''}" data-ln="g:${g}">초${g}</button>`).join('')}</div>
+    <div class="ln-row"><span class="ln-lb">학기</span>${chips([1, 2], L.m, 'm').replace(/>(\d)</g, '>$1학기<')}</div>
+    <div class="ln-row"><span class="ln-lb">과목</span>${subs.map(s => `<button type="button" class="ln-chip${s === L.s ? ' on' : ''}" data-ln="s:${s}">${SUBJ_ICON[s] || ''} ${s}</button>`).join('')}</div>
+  </section>
+  <section class="card">
+    <div class="ln-sec"><h2>${T(L.g)}학년 ${T(L.m)}학기 ${SUBJ_ICON[L.s] || ''} ${T(L.s)} 단원</h2><span class="ln-mini">단원을 고르면 3문항</span></div>
+    ${unitRows()}
+    <div class="rc-acts"><button type="button" class="btn primary" data-ln="start"${u ? '' : ' disabled'}>${u && unitAnswers(u).length ? '이 단원 다시 풀기' : '이 단원 풀기'}</button></div>
+  </section>
+  <section class="card ln-mb">
+    <div class="ln-sec"><h2>🔁 문제 변형 (구글 AI)</h2><span class="ln-mini">같은 난이도 1 · 더 쉬운 1 · 더 어려운 1</span></div>
+    <p class="rc-muted">틀린 문제나 직접 적은 문제를 바탕으로 변형 문제 3개를 만들어 풀어요.</p>
+    <div class="rc-acts"><button type="button" class="btn" data-ln="mb:setup">문제 변형 열기 ›</button></div>
+  </section>`;
+}
+
+/* ---------- 화면: 단원 풀이 ---------- */
+function quizView() {
+  const u = curUnit();
+  if (!u) { L.page = 'list'; return listView(); }
+  const it = u.it[L.qi] || u.it[0];
+  const isChoice = !!(it.o && it.o.length);
+  const answered = L.pick !== null;
+  const okHere = answered && (isChoice ? L.pick === it.a : L.pick === 1);
+  const bars = DIFF.map((d, i) => {
+    const a = L.ans[i];
+    const cls = a === true ? 'ok' : a === false ? 'no' : (i === L.qi ? 'now' : '');
+    return `<span class="ln-d ${cls}">${DIFF[i]}<b>${a === true ? '○' : a === false ? '×' : '·'}</b></span>`;
+  }).join('');
+  let body = '';
+  if (isChoice) {
+    body = `<div class="ln-ch">${it.o.map((o, i) => {
+      const cls = answered ? (i === it.a ? 'right' : (i === L.pick ? 'wrong' : 'off')) : '';
+      return `<button type="button" class="${cls}" data-ln="opt:${i}"${answered ? ' disabled' : ''}>${'①②③④'[i]} ${T(o)}</button>`;
+    }).join('')}</div>`;
+  }
+  let fb = '';
+  if (answered) {
+    fb = `<div class="rc-fb ${okHere ? 'ok' : 'no'}"><b>${okHere ? '정답이에요! 아주 잘했어요 👏' : '괜찮아요. 해설을 보면 바로 알 수 있어요'}</b>
+      <div><span class="ans">정답 ${isChoice ? '①' + '' : ''}${isChoice ? T(it.o[it.a]) : T(it.a)}</span></div>
+      <div style="margin-top:5px">${T(it.w)}</div></div>
+      <div class="rc-acts"><button type="button" class="btn primary" data-ln="next">${L.qi + 1 >= u.it.length ? '결과 보기' : '다음 문제'}</button></div>`;
+  } else if (!isChoice) {
+    fb = `<div class="rc-acts"><button type="button" class="btn" data-ln="reveal">${L.revealed ? '정답 숨기기' : '정답 보기'}</button></div>
+      ${L.revealed ? `<div class="rc-fb"><b>정답</b><div><span class="ans">${T(it.a)}</span></div><div style="margin-top:5px">${T(it.w)}</div></div>
+      <div class="rc-acts"><button type="button" class="btn primary" data-ln="self:1">맞았어요</button><button type="button" class="btn ghost" data-ln="self:0">틀렸어요</button></div>` : ''}`;
+  } else {
+    fb = `<p class="rc-muted">보기를 하나 골라 주세요.</p>`;
+  }
+  return `<section class="card">
+    <div class="ln-top"><button type="button" class="rc-back" data-ln="list">‹ 단원</button><span class="ln-mini">${T(u.n)}</span><span class="ln-badge">${L.qi + 1} / ${u.it.length}</span></div>
+    <div class="ln-diffs">${bars}</div>
+    <div class="ln-lab">${DIFF[L.qi]} · ${DIFF_HINT[L.qi]}</div>
+    <p class="ln-q">${T(it.q)}</p>
+    ${body}${fb}
+    <p class="ln-care">모르는 문제는 건너뛰어도 괜찮아요. 시간 제한은 없어요.</p>
+    <div class="rc-acts"><button type="button" class="btn ghost" data-ln="skip">건너뛰기</button>${L.qi > 0 ? `<button type="button" class="btn ghost" data-ln="prev">‹ 이전</button>` : ''}</div>
+  </section>`;
+}
+
+/* ---------- 화면: 결과 ---------- */
+function verdict(ok) {
+  const o = [0, 1, 2].map(i => ok[i] === true);
+  if (o[0] && o[1] && o[2]) return { t: '심화 학습에 도전해도 좋아요.', c: 'ok' };
+  if (o[0] && o[1]) return { t: '응용·심화 연습이 조금 더 필요해요.', c: 'mid' };
+  if (o[0]) return { t: '기본 개념을 문제에 적용하는 연습이 필요해요.', c: 'mid' };
+  return { t: '기초 개념부터 차근차근 다시 해 보아요.', c: 'no' };
+}
+function resultView() {
+  const u = curUnit();
+  if (!u) { L.page = 'list'; return listView(); }
+  const ok = unitAnswers(u), v = verdict(ok);
+  const wrong = [0, 1, 2].filter(i => ok[i] === false);
+  return `<section class="card">
+    <div class="ln-top"><button type="button" class="rc-back" data-ln="list">‹ 단원</button><h2>${T(u.n)}</h2></div>
+    <div class="ln-res">${[0, 1, 2].map(i => `<div class="${ok[i] === true ? 'ok' : ok[i] === false ? 'no' : ''}"><small>${DIFF[i]}</small><b>${ok[i] === true ? '○' : ok[i] === false ? '×' : '–'}</b></div>`).join('')}</div>
+    <p class="ln-verdict ${v.c}">${v.t}</p>
+    <div class="ln-guide"><b>보호자 안내</b><p>${T(u.b)}</p></div>
+    <div class="rc-acts"><button type="button" class="btn" data-ln="again">다시 풀기</button><button type="button" class="btn ghost" data-ln="list">다른 단원</button></div>
+    <div class="rc-acts"><button type="button" class="btn primary" data-ln="mb:wrong">${wrong.length ? '틀린 문제로 변형 문제 만들기' : '이 단원 문제로 변형 문제 만들기'}</button></div>
+    <p class="ln-care">한 문제로 실력을 정하지 않아요. 다른 문제로 한 번 더 확인해 보세요.</p>
+  </section>`;
+}
+
+/* ---------- 모드 B: 변형 문제 ---------- */
+const SUBJ_GUIDE = {
+  '수학': '계산 과정을 한 줄씩 보여 주고, 숫자는 이 학년 수준으로 쓰세요. 답에는 단위를 꼭 붙이세요.',
+  '국어': '지문이 필요하면 3문장 이내로 짧게 쓰고, 어려운 낱말은 쉬운 말로 풀어 주세요.',
+  '과학': '관찰·실험 상황으로 내고, 안전에 유의할 점을 풀이에 한 줄 넣어 주세요.',
+  '영어': '영어 문장과 우리말 해석을 함께 쓰고, 이 학년 수준의 쉬운 낱말만 쓰세요.',
+  '사회': '생활 속 사례나 자료를 활용하고, 왜 그런지 생각하게 하는 문제로 내세요.'
+};
+function mbQuestion() {
+  const u = curUnit(); if (!u) return null;
+  if (L.mb.type === 'input') return { q: String(L.mb.input || '').trim(), a: '', w: '', d: '직접 입력' };
+  const idx = L.mb.type === 'wrong'
+    ? ([0, 1, 2].find(i => unitAnswers(u)[i] === false) ?? L.mb.pick)
+    : L.mb.pick;
+  const it = u.it[idx] || u.it[0];
+  const isC = !!(it.o && it.o.length);
+  return { q: it.q, a: isC ? it.o[it.a] : it.a, w: it.w, d: DIFF[idx] || '쉬움', idx };
+}
+function mbPrompt() {
+  const u = curUnit(), q = mbQuestion();
+  if (!u || !q) return '';
+  return `초등학교 ${L.g}학년 ${L.m}학기 ${L.s} '${u.n}' 단원의 문제를 바탕으로 변형 문제 3개를 만들어 주세요.
+
+[원래 문제]
+${q.q}
+[원래 정답] ${q.a || '(없음)'}
+[원래 난이도] ${q.d}
+
+[만들 문제]
+1. 같은 난이도의 문제 1개 (같은 개념, 숫자나 상황만 바꿔서)
+2. 한 단계 쉬운 문제 1개 (기초 개념만 확인하는 문제)
+3. 한 단계 어려운 문제 1개 (조건이 하나 더 붙은 문제)
+
+[과목별 지침]
+- ${SUBJ_GUIDE[L.s] || ''}
+- 아이가 읽기 쉬운 말로 쓰고, 문제마다 정답과 눈높이 풀이를 꼭 붙여 주세요.
+- 아이의 이름·학교 같은 개인 정보는 쓰지 마세요.
+
+[답변은 꼭 이 형식으로]
+1. 문제
+① 보기 ② 보기 ③ 보기 ④ 보기
+정답: ②
+풀이: 쉬운 풀이
+
+2. 문제
+① 보기 ② 보기 ③ 보기 ④ 보기
+정답: ④
+풀이: 쉬운 풀이
+
+3. 문제
+① 보기 ② 보기 ③ 보기 ④ 보기
+정답: ①
+풀이: 쉬운 풀이`;
+}
+function mbView() {
+  const u = curUnit();
+  if (!u) { L.page = 'list'; return listView(); }
+  const q = mbQuestion();
+  const it = L.mb.items[L.mb.i];
+  if (L.mb.stage === 'quiz' && it) {
+    const answered = L.mb.pick2 !== null, ok = answered && L.mb.pick2 === it.a;
+    return `<section class="card">
+      <div class="ln-top"><button type="button" class="rc-back" data-ln="mb:setup">‹ 변형</button><span class="ln-mini">변형 문제</span><span class="ln-badge">${L.mb.i + 1} / ${L.mb.items.length}</span></div>
+      <p class="ln-q">${T(it.q)}</p>
+      <div class="ln-ch">${it.ch.map((c, i) => `<button type="button" class="${answered ? (i === it.a ? 'right' : (i === L.mb.pick2 ? 'wrong' : 'off')) : ''}" data-ln="mbopt:${i}"${answered ? ' disabled' : ''}>${'①②③④'[i]} ${T(c)}</button>`).join('')}</div>
+      ${answered ? `<div class="rc-fb ${ok ? 'ok' : 'no'}"><b>${ok ? '정답이에요! 👏' : '아쉬워요, 풀이를 읽어 보세요'}</b><div><span class="ans">정답 ${'①②③④'[it.a]} ${T(it.ch[it.a])}</span></div>${it.why ? `<div style="margin-top:5px">${T(it.why)}</div>` : ''}</div>
+        <div class="rc-acts"><button type="button" class="btn primary" data-ln="mbnext">${L.mb.i + 1 >= L.mb.items.length ? '변형 문제 마치기' : '다음 변형 문제'}</button></div>` : ''}
+    </section>`;
+  }
+  if (L.mb.stage === 'done') {
+    const okc = L.mb.ans.filter(x => x === true).length;
+    return `<section class="card"><div class="ln-top"><button type="button" class="rc-back" data-ln="list">‹ 단원</button><h2>변형 문제 결과</h2></div>
+      <p class="ln-verdict ok">${L.mb.items.length}문제 중 ${okc}문제를 맞혔어요.</p>
+      <div class="rc-acts"><button type="button" class="btn primary" data-ln="mb:setup">다른 문제로 변형</button><button type="button" class="btn ghost" data-ln="list">단원으로</button></div></section>`;
+  }
+  return `<section class="card">
+    <div class="ln-top"><button type="button" class="rc-back" data-ln="list">‹ 단원</button><h2>🔁 문제 변형</h2></div>
+    <div class="ln-row"><span class="ln-lb">바탕 문제</span>
+      <button type="button" class="ln-chip${L.mb.type === 'wrong' ? ' on' : ''}" data-ln="mbsrc:wrong">틀린 문제</button>
+      <button type="button" class="ln-chip${L.mb.type === 'pick' ? ' on' : ''}" data-ln="mbsrc:pick">문제 고르기</button>
+      <button type="button" class="ln-chip${L.mb.type === 'input' ? ' on' : ''}" data-ln="mbsrc:input">직접 입력</button></div>
+    ${L.mb.type === 'pick' ? `<div class="ln-row">${u.it.map((x, i) => `<button type="button" class="ln-chip${L.mb.pick === i ? ' on' : ''}" data-ln="mbpick:${i}">${DIFF[i]}</button>`).join('')}</div>` : ''}
+    ${L.mb.type === 'input' ? `<textarea id="lnInput" class="aq-paste" rows="3" placeholder="원래 문제를 적어 주세요" aria-label="원래 문제">${T(L.mb.input)}</textarea>` : ''}
+    ${q && q.q ? `<div class="ln-src"><small>${T(q.d)} · ${T(u.n)}</small><b>${T(q.q)}</b>${q.a ? `<span>정답 ${T(q.a)}</span>` : ''}</div>` : `<p class="rc-muted">바탕 문제를 골라 주세요.</p>`}
+    <div class="rc-acts"><button type="button" class="btn" data-ln="mbprompt">프롬프트 만들기</button></div>
+    ${L.mb.prompt ? `<label class="lbl" for="lnPrompt">보낼 프롬프트</label><textarea id="lnPrompt" class="aq-prompt" spellcheck="false" aria-label="보낼 프롬프트">${T(L.mb.prompt)}</textarea>
+    <div class="rc-acts"><button type="button" class="btn primary" data-ln="mbgoogle">🔍 구글 AI 모드 열기</button><button type="button" class="btn" data-ln="mbcopy">📋 복사</button></div>
+    <label class="lbl" for="lnPaste">받은 답변 붙여넣기</label>
+    <textarea id="lnPaste" class="aq-paste" spellcheck="false" placeholder="구글 AI 답변을 붙여넣기" aria-label="답변 붙여넣기">${T(L.mb.paste)}</textarea>
+    ${L.mb.note ? `<div class="aq-warn">${T(L.mb.note)}</div>` : ''}
+    <div class="rc-acts"><button type="button" class="btn primary" data-ln="mbparse">▶ 변형 문제 3개 풀기</button></div>` : ''}
+  </section>`;
+}
+
+function view() {
+  if (L.page === 'quiz') return quizView();
+  if (L.page === 'result') return resultView();
+  if (L.page === 'mb') return mbView();
+  return listView();
+}
+views.learn = view;
+
+/* ---------- 동작 ---------- */
+function go(page) { L.page = page; save(); render(); window.scrollTo(0, 0); }
+function record(ok) { L.ans[L.qi] = ok; }
+function nextQ() {
+  const u = curUnit(); if (!u) return;
+  if (L.qi + 1 >= u.it.length) {
+    L.res[unitKey(u)] = { ok: L.ans.slice(0, u.it.length), at: new Date().toISOString() };
+    L.page = 'result'; save(); render(); window.scrollTo(0, 0); return;
+  }
+  L.qi++; L.pick = null; L.revealed = false; save(); render(); window.scrollTo(0, 0);
+}
+function startUnit() {
+  const u = curUnit(); if (!u) return;
+  L.qi = 0; L.pick = null; L.revealed = false; L.ans = [];
+  go('quiz');
+}
+function openLearn() { if (state.page !== 'learn') L.page = L.page || 'list'; if (L.page === 'quiz' && !curUnit()) L.page = 'list'; state.page = 'learn'; render(); window.scrollTo(0, 0); }
+window.woodLearnOpen = openLearn;
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-ln]');
+  if (!t) return;
+  const raw = t.dataset.ln, [k, v] = raw.split(':');
+  if (k === 'g') { L.g = Number(v); L.u = firstUnitIndex(); L.ans = []; L.pick = null; L.revealed = false; if (L.page !== 'list') L.page = 'list'; save(); render(); return; }
+  if (k === 'm') { L.m = Number(v); L.u = firstUnitIndex(); save(); render(); return; }
+  if (k === 's') { L.s = v; L.u = firstUnitIndex(); L.mb = Object.assign({}, L.mb, { stage: 'setup', prompt: '', paste: '', items: [] }); save(); render(); return; }
+  if (k === 'u') { L.u = Number(v); save(); render(); return; }
+  if (k === 'start') { startUnit(); return; }
+  if (k === 'list') { go('list'); return; }
+  if (k === 'again') { startUnit(); return; }
+  if (k === 'opt') { if (L.pick !== null) return; L.pick = Number(v); L.revealed = true; record(L.pick === (curUnit().it[L.qi].a)); save(); render(); return; }
+  if (k === 'reveal') { L.revealed = !L.revealed; save(); render(); return; }
+  if (k === 'self') { L.pick = Number(v); record(Number(v) === 1); save(); render(); return; }
+  if (k === 'skip') { L.pick = null; L.ans[L.qi] = null; nextQ(); return; }
+  if (k === 'next') { nextQ(); return; }
+  if (k === 'prev') { L.qi = Math.max(0, L.qi - 1); L.pick = L.ans[L.qi] === undefined ? null : null; L.revealed = false; save(); render(); return; }
+  if (k === 'mb') {
+    if (v === 'setup') { L.mb.stage = 'setup'; go('mb'); return; }
+    if (v === 'wrong') {
+      const u = curUnit(), w = [0, 1, 2].find(i => unitAnswers(u)[i] === false);
+      L.mb.type = 'wrong'; L.mb.pick = w === undefined ? 0 : w;
+      L.mb.prompt = ''; L.mb.paste = ''; L.mb.note = ''; L.mb.items = [];
+      go('mb'); return;
+    }
+  }
+  if (k === 'mbsrc') { L.mb.type = v; L.mb.prompt = ''; L.mb.note = ''; if (v === 'wrong') { const u = curUnit(), w = [0, 1, 2].find(i => unitAnswers(u)[i] === false); L.mb.pick = w === undefined ? L.mb.pick : w; } save(); render(); return; }
+  if (k === 'mbpick') { L.mb.pick = Number(v); L.mb.prompt = ''; save(); render(); return; }
+  if (k === 'mbprompt') {
+    const input = document.getElementById('lnInput');
+    if (input) L.mb.input = input.value;
+    L.mb.prompt = mbPrompt(); L.mb.note = ''; save(); render(); return;
+  }
+  if (k === 'mbcopy') {
+    const box = document.getElementById('lnPrompt'); if (box) L.mb.prompt = box.value;
+    const txt = L.mb.prompt || mbPrompt();
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt);
+      else { const b = document.createElement('textarea'); b.value = txt; document.body.appendChild(b); b.select(); document.execCommand('copy'); b.remove(); }
+      if (typeof toast === 'function') toast('프롬프트를 복사했어요');
+    } catch (err) { if (typeof toast === 'function') toast('복사가 안 되면 프롬프트 칸을 길게 눌러 복사해 주세요'); }
+    save(); return;
+  }
+  if (k === 'mbgoogle') {
+    const box = document.getElementById('lnPrompt'); if (box) L.mb.prompt = box.value;
+    const txt = L.mb.prompt || mbPrompt();
+    save();
+    try {
+      const w = window.woodAiQuiz;
+      const url = (w && w.googleAiUrl) ? w.googleAiUrl(txt) : ('https://www.google.com/search?udm=50&q=' + encodeURIComponent(txt));
+      if (w && w.copy) w.copy(txt);
+      if (w && w.openExternal) w.openExternal(url); else window.open(url, '_blank');
+      if (typeof toast === 'function') toast('프롬프트를 복사했어요 · 구글 AI 모드를 엽니다');
+    } catch (err) { /* noop */ }
+    return;
+  }
+  if (k === 'mbparse') {
+    const box = document.getElementById('lnPaste'); if (box) L.mb.paste = box.value;
+    const input = document.getElementById('lnInput'); if (input) L.mb.input = input.value;
+    const w = window.woodAiQuiz;
+    let items = [];
+    try { items = (w && w.parseQuiz) ? (w.parseQuiz(L.mb.paste).items || []) : []; } catch (err) { items = []; }
+    if (!items.length) {
+      L.mb.note = /\[답변은 꼭 이 형식으로\]/.test(L.mb.paste)
+        ? "구글 AI 모드가 만들어 준 '답변'을 복사해서 붙여넣어 주세요! (지금은 프롬프트가 그대로 붙여넣어졌어요)"
+        : '문제를 찾지 못했어요. 답변의 1번부터 3번까지 전체를 복사해 붙여넣어 주세요.';
+      save(); render(); return;
+    }
+    L.mb.items = items.slice(0, 3); L.mb.i = 0; L.mb.ans = []; L.mb.pick2 = null; L.mb.note = '';
+    L.mb.stage = 'quiz'; save(); render(); window.scrollTo(0, 0); return;
+  }
+  if (k === 'mbopt') { if (L.mb.pick2 !== null) return; L.mb.pick2 = Number(v); L.mb.ans[L.mb.i] = L.mb.pick2 === L.mb.items[L.mb.i].a; save(); render(); return; }
+  if (k === 'mbnext') {
+    if (L.mb.i + 1 >= L.mb.items.length) { L.mb.stage = 'done'; save(); render(); window.scrollTo(0, 0); return; }
+    L.mb.i++; L.mb.pick2 = null; save(); render(); window.scrollTo(0, 0); return;
+  }
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (!t) return;
+  if (t.id === 'lnInput') { L.mb.input = t.value; L.mb.prompt = ''; }
+  else if (t.id === 'lnPrompt') L.mb.prompt = t.value;
+  else if (t.id === 'lnPaste') L.mb.paste = t.value;
+});
+
+/* 폰 뒤로가기: 학습 화면 안에서 한 단계씩 */
+const prevBack = window.__androidBack;
+window.__androidBack = function () {
+  try {
+    if (state.page === 'learn') {
+      if (L.page === 'quiz') { if (L.pick !== null || L.revealed) { L.pick = null; L.revealed = false; save(); render(); return true; } L.page = 'list'; save(); render(); return true; }
+      if (L.page === 'result' || L.page === 'mb') { L.page = 'list'; save(); render(); return true; }
+      state.page = 'home'; render(); return true;
+    }
+  } catch (e) { /* noop */ }
+  return prevBack ? prevBack() : false;
+};
+
+/* ---------- 상단 헤더 버튼 (학교 옆 · 선명한 칩) ---------- */
+function addHeaderButtons() {
+  const hd = document.querySelector('header');
+  if (!hd) return;
+  if (!document.getElementById('woodHeaderEval')) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.id = 'woodHeaderEval'; b.className = 'wood-hdr-btn';
+    b.innerHTML = '<span aria-hidden="true">📖</span>평가';
+    b.setAttribute('aria-label', '평가 · 독해 역량 탐색과 읽은 책 퀴즈');
+    b.onclick = () => {
+      try { state.page = 'reading'; window.woodAiQuiz && window.woodAiQuiz.setTab('aiq'); } catch (e) { state.page = 'reading'; }
+      render(); window.scrollTo(0, 0);
+    };
+    hd.append(b);
+  }
+  if (!document.getElementById('woodHeaderLearn')) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.id = 'woodHeaderLearn'; b.className = 'wood-hdr-btn learn';
+    b.innerHTML = '<span aria-hidden="true">📝</span>학습';
+    b.setAttribute('aria-label', '학습 · 초1~6 5과목 단원 형성평가');
+    b.onclick = () => openLearn();
+    hd.append(b);
+  }
+}
+addHeaderButtons();
+const prevRender = render;
+render = function () { prevRender(); try { addHeaderButtons(); } catch (e) { /* noop */ } };
+})();
+
+</script>
 </body>
 </html>
