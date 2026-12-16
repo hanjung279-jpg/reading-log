@@ -1412,10 +1412,10 @@ const $ = id => document.getElementById(id);
 const KEY_BOOK='jamsuneStyleBooks', KEY_DAY='jamsuneStyleDays', KEY_PROFILE='readingProfile',
       KEY_ICONS='readingIcons', KEY_NL='readingNlKey', KEY_DRAFT='readingFormDraft';
 const BASE_CATS = [
-  {key:'영어책읽기', label:'영어책', reading:true,  icon:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHRleHQgeD0iMzIiIHk9IjUwIiBmb250LXNpemU9IjQ5IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj7wn4e68J+HuDwvdGV4dD48L3N2Zz4='},
-  {key:'한글책읽기', label:'한글책', reading:true,  icon:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHRleHQgeD0iMzIiIHk9IjUwIiBmb250LXNpemU9IjQ5IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj7wn4ew8J+HtzwvdGV4dD48L3N2Zz4='},
-  {key:'집중듣기',   label:'집중듣기', reading:false, icon:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHRleHQgeD0iMzIiIHk9IjUwIiBmb250LXNpemU9IjQ5IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj7wn46nPC90ZXh0Pjwvc3ZnPg=='},
-  {key:'흘려듣기',   label:'흘려듣기', reading:false, icon:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHRleHQgeD0iMzIiIHk9IjUwIiBmb250LXNpemU9IjQ5IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj7ilrbvuI88L3RleHQ+PC9zdmc+'}
+  {key:'영어책읽기', label:'영어책', reading:true,  icon:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjODc3MDQ0IiBzdHJva2Utd2lkdGg9IjEuNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTYgOC42Yy0yLjQtMi01LjctMi44LTkuNi0ydjEzLjZjMy45LS44IDcuMiAwIDkuNiAyIDIuNC0yIDUuNy0yLjggOS42LTJWNi42Yy0zLjktLjgtNy4yIDAtOS42IDJaIi8+PHBhdGggZD0iTTE2IDguNnYxMy42Ii8+PHRleHQgeD0iMTYiIHk9IjI4LjYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzeXN0ZW0tdWksc2Fucy1zZXJpZiIgZm9udC1zaXplPSI2IiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjODc3MDQ0IiBzdHJva2U9Im5vbmUiPkFCQzwvdGV4dD48L3N2Zz4='},
+  {key:'한글책읽기', label:'한글책', reading:true,  icon:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNjA3NjUzIiBzdHJva2Utd2lkdGg9IjEuNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTYgOC42Yy0yLjQtMi01LjctMi44LTkuNi0ydjEzLjZjMy45LS44IDcuMiAwIDkuNiAyIDIuNC0yIDUuNy0yLjggOS42LTJWNi42Yy0zLjktLjgtNy4yIDAtOS42IDJaIi8+PHBhdGggZD0iTTE2IDguNnYxMy42Ii8+PHRleHQgeD0iMTYiIHk9IjI4LjQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzeXN0ZW0tdWksc2Fucy1zZXJpZiIgZm9udC1zaXplPSI1LjQiIGZvbnQtd2VpZ2h0PSI2MDAiIGZpbGw9IiM2MDc2NTMiIHN0cm9rZT0ibm9uZSI+6rCA64KY64ukPC90ZXh0Pjwvc3ZnPg=='},
+  {key:'집중듣기',   label:'집중듣기', reading:false, icon:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNUE3NzdBIiBzdHJva2Utd2lkdGg9IjEuNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNi4yIDIxLjR2LTUuNmE5LjggOS44IDAgMCAxIDE5LjYgMHY1LjYiLz48cmVjdCB4PSI0LjQiIHk9IjE5LjIiIHdpZHRoPSI1LjIiIGhlaWdodD0iOC4yIiByeD0iMi42Ii8+PHJlY3QgeD0iMjIuNCIgeT0iMTkuMiIgd2lkdGg9IjUuMiIgaGVpZ2h0PSI4LjIiIHJ4PSIyLjYiLz48L3N2Zz4='},
+  {key:'흘려듣기',   label:'흘려듣기', reading:false, icon:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjODU3MzVDIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTcuNSAxMi4ydjcuNk0xMyA4LjJ2MTUuNk0xOC41IDUuNnYyMC44TTI0IDEwLjZ2MTAuOCIvPjwvc3ZnPg=='}
 ];
 let CATS = BASE_CATS.slice(); // 기본 분류 + 마이에서 만든 기록 항목 (rebuildCats로 갱신)
 const ICON_SLOTS = [...CATS.map(c => ({key:c.key, label:c.label, def:c.icon})), {key:'stats', label:'독서통계', def:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHRleHQgeD0iMzIiIHk9IjUwIiBmb250LXNpemU9IjQ5IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj7wn5OKPC90ZXh0Pjwvc3ZnPg=='}];
@@ -1796,7 +1796,7 @@ function viewHome() {
       <button type="button" class="btn tiny ghost" data-act="go" data-arg="records">기록 입력</button>
     </div>
     <div class="tile-grid">
-      ${CATS.map(c => `<button type="button" class="tile" data-act="cat" data-arg="${esc(c.key)}">${iconSrc(c.key) ? menuIconHtml(c.key, '', 'width:26px;height:26px;object-fit:contain') : ''}<span class="tile-lb">${esc(TILE_LABEL[c.key] || c.label)}</span>${tile(c)}</button>`).join('')}
+      ${CATS.map(c => `<button type="button" class="tile" data-act="cat" data-arg="${esc(c.key)}">${iconSrc(c.key) ? menuIconHtml(c.key, '', 'width:34px;height:34px;object-fit:contain') : ''}<span class="tile-lb">${esc(TILE_LABEL[c.key] || c.label)}</span>${tile(c)}</button>`).join('')}
     </div>
     ${dayMins ? timeSummary(selDay) : ''}
     ${(() => {
@@ -1937,7 +1937,7 @@ function viewRecord() {
     <button type="button" class="icon-btn" data-act="shift" data-arg="1" aria-label="다음 날">›</button>
   </section>
   <div class="cat-pills">
-    ${CATS.map(c => `<button type="button" class="cat-pill${c.key === sel.key ? ' on' : ''}" data-act="recCat" data-arg="${esc(c.key)}">${iconSrc(c.key) ? menuIconHtml(c.key, '', 'width:20px;height:20px;object-fit:contain') : ''}<span>${esc(c.label)}</span>${has(c) ? '<i class="dot"></i>' : ''}</button>`).join('')}
+    ${CATS.map(c => `<button type="button" class="cat-pill${c.key === sel.key ? ' on' : ''}" data-act="recCat" data-arg="${esc(c.key)}">${iconSrc(c.key) ? menuIconHtml(c.key, '', 'width:22px;height:22px;object-fit:contain') : ''}<span>${esc(c.label)}</span>${has(c) ? '<i class="dot"></i>' : ''}</button>`).join('')}
   </div>
   <section class="card">
     <div class="entry-head"><h2>${esc(sel.label)}</h2><button type="button" class="link" data-act="registerCategory" data-arg="${esc(sel.key)}">＋ 책 등록</button></div>
@@ -2000,7 +2000,7 @@ function viewSearchInput() {
   return `
   <section class="card">
     <div class="cat-chips">
-      ${cats.map(c => `<button type="button" class="chip-pill${c.key === state.searchCat ? ' on' : ''}" data-act="registerCategory" data-arg="${esc(c.key)}">${iconSrc(c.key) ? menuIconHtml(c.key, '', 'width:18px;height:18px;object-fit:contain') : ''}${esc(c.label)}</button>`).join('')}
+      ${cats.map(c => `<button type="button" class="chip-pill${c.key === state.searchCat ? ' on' : ''}" data-act="registerCategory" data-arg="${esc(c.key)}">${iconSrc(c.key) ? menuIconHtml(c.key, '', 'width:20px;height:20px;object-fit:contain') : ''}${esc(c.label)}</button>`).join('')}
     </div>
     <div class="search-bar">
       <input id="sQ" class="search-input" value="${esc(state.q)}" placeholder="책 제목 또는 ISBN" aria-label="책 제목 또는 ISBN">
@@ -2587,6 +2587,7 @@ function viewBooks() {
   const rows = page.items.map(b => `<div class="brow"><input type="checkbox" style="width:20px;height:20px" data-to-shelf="${esc(b.id)}" aria-label="${esc(b.title)} 책장에 추가 선택" ${sel.includes(b.id) ? 'checked' : ''}>${coverImage(b)}<div class="bt"><b>${esc(b.title)}</b>${wood23Badge(b)}<small>${esc(catOf(b.cat)?.label || '')} · ${esc(b.date || '')}${b.domain ? ' · ' + esc(b.domain) : ''}${b.pages ? ' · ' + b.pages + '쪽' : ''}${b.score ? ' · ' + b.score + '점' : ''}</small>${b.memo ? `<small>${esc(b.memo)}</small>` : ''}</div>${ytIcon(b.title)}<div class="row tight" style="flex-direction:column;gap:4px"><button type="button" class="btn tiny" data-act="editBook" data-arg="${esc(b.id)}">수정</button><button type="button" class="btn tiny danger" data-act="delBook" data-arg="${esc(b.id)}">삭제</button></div></div>`).join('') || empty;
   const cards = page.items.map(b => `<div class="book-card"><label class="pick"><input type="checkbox" data-to-shelf="${esc(b.id)}" aria-label="${esc(b.title)} 책장에 추가 선택" ${sel.includes(b.id) ? 'checked' : ''}></label><button type="button" class="book-open" data-act="editBook" data-arg="${esc(b.id)}">${coverImage(b)}<b>${esc(b.title)}</b>${wood23Badge(b)}<small>${esc(catOf(b.cat)?.label || '')}${b.domain ? ' · ' + esc(b.domain) : ''}${b.pages ? ' · ' + b.pages + '쪽' : ''}</small></button></div>`).join('') || empty;
   return `${libraryNav()}
+  ${typeof snLangSeg === 'function' ? snLangSeg('books') : ''}
   <div class="chips">${['전체', ...CATS.map(c => c.key)].map(k => `<button type="button" class="chip ${state.filterCat === k ? 'on' : ''}" data-act="cat" data-arg="${esc(k)}">${k === '전체' ? '전체' : esc(catOf(k).label)}</button>`).join('')}</div>
   ${wood23Stats("books")}
   <section class="card wood23-list">
@@ -2873,7 +2874,7 @@ function viewStatsOverview() {
   </section>
   <section class="card" style="background:var(--accent-soft);text-align:center"><div class="muted">${BANNER_LABEL[p]}</div><b style="font-size:24px;color:var(--accent)">총 ${cur.readPages.toLocaleString()}쪽</b><span class="muted" style="margin-left:6px">${cur.readBooks}권</span></section>
   <section class="card"><div class="tile-grid">
-    ${CATS.map(c => `<div class="tile">${iconSrc(c.key) ? menuIconHtml(c.key, '', 'width:26px;height:26px;object-fit:contain') : ''}<span class="tile-lb">${esc(TILE_LABEL[c.key] || c.label)}</span>${c.reading ? `<b>${(cur.pages[c.key] || 0).toLocaleString()}쪽</b><span class="tile-sub">${cur.cnt[c.key]}권</span>` : `<b>${fmtMin(cur.cnt[c.key])}</b>`}</div>`).join('')}
+    ${CATS.map(c => `<div class="tile">${iconSrc(c.key) ? menuIconHtml(c.key, '', 'width:30px;height:30px;object-fit:contain') : ''}<span class="tile-lb">${esc(TILE_LABEL[c.key] || c.label)}</span>${c.reading ? `<b>${(cur.pages[c.key] || 0).toLocaleString()}쪽</b><span class="tile-sub">${cur.cnt[c.key]}권</span>` : `<b>${fmtMin(cur.cnt[c.key])}</b>`}</div>`).join('')}
   </div></section>
   <section class="card" style="display:grid;grid-template-columns:1fr 1fr;gap:7.2px;text-align:center">
     <div><div class="muted">일평균 독서시간</div><b style="font-size:19.55px">${fmtMin(cur.avgMin)}</b><div class="muted">(${pl} 대비 ${dm >= 0 ? '+' : ''}${dm}분)</div></div>
@@ -2996,9 +2997,9 @@ const NAV_DEF = {
 /* 화면마다 하나씩만 있는 선 아이콘 (그림 파일 없이도 선명하게 보입니다) */
 const NAV_SVG = {
   home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.7 12 3.8l8.5 6.9"/><path d="M5.6 9.6V20h12.8V9.6"/><path d="M9.8 20v-5.4h4.4V20"/></svg>',
-  records:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.6A1.6 1.6 0 0 1 5.6 4H19v16H5.6A1.6 1.6 0 0 1 4 18.4Z"/><path d="M8 8.5h7M8 12.5h7M8 16.5h4"/></svg>',
-  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m20 20-4.4-4.4"/></svg>',
-  shelf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5h4.6V19H4z"/><path d="M10.2 4.5h4.6V19h-4.6z"/><path d="m16.6 5.6 3.3 1.2-3 12.2-3.2-1.1z"/></svg>',
+  records:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.8" y="5.2" width="16.4" height="15" rx="2.4"/><path d="M8 3.4v3.6M16 3.4v3.6M3.8 9.4h16.4"/><path d="m9 14.4 2.1 2.1 3.9-4.2"/></svg>',
+  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.8 4.8h11.4a1.6 1.6 0 0 1 1.6 1.6v13H6.4a1.6 1.6 0 0 1-1.6-1.6z"/><path d="M7.6 4.8v14.6"/><path d="M13.4 9.6v6.4M10.2 12.8h6.4"/></svg>',
+  shelf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.4h3.4V18H4zM10.3 5.4h3.4V18h-3.4zM16.6 5.4H20V18h-3.4z"/><path d="M3 20.4h18"/></svg>',
   books:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.6A1.6 1.6 0 0 1 5.6 4H19v16H5.6A1.6 1.6 0 0 1 4 18.4Z"/><path d="M8.4 4v16"/></svg>',
   stats:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V11"/><path d="M10 19.5V4.5"/><path d="M16 19.5v-6"/><path d="M21.5 19.5h-19"/></svg>',
   settings:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.2" r="3.7"/><path d="M4.8 20c1.1-3.4 3.9-5.1 7.2-5.1s6.1 1.7 7.2 5.1"/></svg>'
@@ -3015,7 +3016,7 @@ function renderNav() {
           ? `<img src="${esc(x.icon)}" alt="">`
           : `<span class="ni">${esc(x.icon)}</span>`)
       : (NAV_SVG[k] || NAV_SVG.home);
-    const dot = k === 'settings' && backupDue() ? '<i class="dot" aria-hidden="true"></i>' : '';
+    const dot = '';
     return `<button type="button" data-act="go" data-arg="${k}" data-nav="${k}" aria-label="${esc(label || NAV_DEF[k].label)}" class="${state.page === k ? 'on' : ''} ${label ? '' : 'icon-only'}">${icon}${label ? `<span class="nav-label">${esc(label)}</span>` : ''}${dot}</button>`;
   }).join('');
   requestAnimationFrame(syncMenuSpacing);
@@ -3898,6 +3899,7 @@ async function importBackupText(rawText){
   if(Array.isArray(incoming.studyTemplates)){const templates=new Map(studyTemplates().map(x=>[x.id,x]));for(const t of incoming.studyTemplates)if(t&&t.id)templates.set(t.id,{...templates.get(t.id),...t});entries.push([STUDY_TEMPLATES,[...templates.values()]]);}
   // Import settings only into an empty installation; never overwrite existing preferences.
   for(const [k,v]of [[KEY_PROFILE,incoming.profile],[KEY_NAV,incoming.nav],[KEY_ICONS,incoming.icons],[KEY_PHOTO,incoming.photos],[KEY_MENU,incoming.menus],['readingBenchmarks',incoming.benchmarks]])if(v!==undefined&&userStorage.getItem(k)===null)entries.push([k,v]);
+  if(incoming.growth&&typeof incoming.growth==='object'){const mine=read('woodGrowthV38',null)||{};const merged={...incoming.growth,...mine};const saved=[...(mine.saved||[]),...(incoming.growth.saved||[])];const seen=new Set();merged.saved=saved.filter(x=>{const k=x&&(x.id||x.from+'~'+x.to+'~'+String(x.at||'').slice(0,10));if(!x||seen.has(k))return false;seen.add(k);return true;}).sort((a,b)=>String(b.at||'').localeCompare(String(a.at||''))).slice(0,24);merged.goals={...(incoming.growth.goals||{}),...(mine.goals||{})};merged.coach={...(incoming.growth.coach||{}),...(mine.coach||{})};entries.push(['woodGrowthV38',merged]);}
   const previous=entries.map(([k])=>[k,userStorage.getItem(k)]);
   // Persist an undo copy before touching records, so a failed merge cannot silently erase data.
   beforeMergeMemory=JSON.stringify(current);
@@ -4644,7 +4646,7 @@ function notifySaved() {
 function backupSnapshot() {
   return {userId:ACTIVE_USER,createdAt:new Date().toISOString(), books:loadBooks(), days:loadDays(),
     profile:profile(), icons:read(KEY_ICONS,{}), photos:readPhotos(), menus:loadMenus(),
-    studyTemplates:studyTemplates(),inputRecovery:read('readingInputRecovery',{}),shelf:loadShelf(),nav:read(KEY_NAV,{}),benchmarks:read('readingBenchmarks',{}),draft:read(KEY_DRAFT,null)};
+    studyTemplates:studyTemplates(),inputRecovery:read('readingInputRecovery',{}),shelf:loadShelf(),nav:read(KEY_NAV,{}),benchmarks:read('readingBenchmarks',{}),draft:read(KEY_DRAFT,null),growth:read('woodGrowthV38',null)};
 }
 function folderStore(mode, value) {
   return new Promise((resolve,reject)=>{
@@ -6731,6 +6733,7 @@ function viewReadingResult() {
     </div>
     <div class="rc-acts"><button type="button" class="btn ghost" data-act="rcQuit">그만하기</button></div>
   </section>
+  <section class="card"><b style="font-size:13.5px">이번 평가도 성장 리포트에 들어갔어요</b><p class="muted" style="margin:4px 0 8px;font-size:11.5px">독서량·교과 평가와 함께 영역별 역량과 다음 학습 목표를 볼 수 있어요.</p><button type="button" class="btn primary" style="width:100%" data-act="openGrowth">성장 리포트 보기</button></section>
   <section class="card"><h2>문제별 풀이</h2>${review}</section>`;
 }
 
@@ -7746,6 +7749,7 @@ function viewAiResult(){
     </div>
     <div class="rc-acts"><button type="button" class="btn ghost" data-act="aqDone">그만하기</button></div>
   </section>
+  <section class="card"><b style="font-size:13.5px">이번 책 퀴즈도 성장 리포트에 들어갔어요</b><p class="muted" style="margin:4px 0 8px;font-size:11.5px">영어·한글 독해력과 다음 학습 목표를 함께 볼 수 있어요.</p><button type="button" class="btn primary" style="width:100%" data-act="openGrowth">성장 리포트 보기</button></section>
   <section class="card"><h2>문제별 풀이</h2>${review}</section>`;
 }
 
@@ -9167,6 +9171,7 @@ function listView() {
     ${unitRows()}
     <div class="rc-acts"><button type="button" class="btn primary" data-ln="start"${u ? '' : ' disabled'}>${u && unitAnswers(u).length ? '이 단원 다시 풀기' : '이 단원 풀기'}</button></div>
   </section>
+  <section class="card"><div class="ln-sec"><h2>성장 리포트</h2><span class="ln-mini">취약 영역 · 다음 목표</span></div><p class="rc-muted">단원평가·독서 기록을 모아 영역별 역량과 다음 학습 목표를 보여 줘요.</p><div class="rc-acts"><button type="button" class="btn" data-act="openGrowth">성장 리포트 보기 ›</button></div></section>
   <section class="card ln-mb">
     <div class="ln-sec"><h2 class="ic-h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5A8 8 0 0 1 18.5 6"/><path d="M19.5 3.5V8H15"/><path d="M20 14.5A8 8 0 0 1 5.5 18"/><path d="M4.5 20.5V16H9"/></svg>문제 변형 (구글 AI)</h2><span class="ln-mini">같은 난이도 1 · 더 쉬운 1 · 더 어려운 1</span></div>
     <p class="rc-muted">틀린 문제나 직접 적은 문제를 바탕으로 변형 문제 3개를 만들어 풀어요.</p>
@@ -9238,6 +9243,7 @@ function resultView() {
     <div class="ln-guide"><b>보호자 안내</b><p>${T(u.b)}</p></div>
     <div class="rc-acts"><button type="button" class="btn" data-ln="again">다시 풀기</button><button type="button" class="btn ghost" data-ln="list">다른 단원</button></div>
     <div class="rc-acts"><button type="button" class="btn primary" data-ln="mb:wrong">${wrong.length ? '틀린 문제로 변형 문제 만들기' : '이 단원 문제로 변형 문제 만들기'}</button></div>
+    <div class="rc-acts"><button type="button" class="btn ghost" data-act="openGrowth">성장 리포트 보기</button></div>
     <p class="ln-care">한 문제로 실력을 정하지 않아요. 다른 문제로 한 번 더 확인해 보세요.</p>
   </section>`;
 }
@@ -9509,5 +9515,1561 @@ try { syncHeaderButtons(); } catch (e) { /* noop */ }
 })();
 
 </script>
+<style id="wood-v38-growth-css">
+/* ===== 우드 라이브러리 v3.8.0 · AI 성장 리포트 ===== */
+.gw-wrap{display:flex;flex-direction:column;gap:10px;padding-bottom:8px;min-width:0}
+.gw-card{background:var(--card,#f3ece0);border:1px solid var(--line,#d5c9b7);border-radius:8px;padding:14px;min-width:0;box-sizing:border-box}
+.gw-hero{background:#e4d6be;border-color:#c9b795;padding:16px}
+.gw-kicker{font-size:9.5px;font-weight:750;letter-spacing:.14em;color:#7b6c55}
+.gw-hero h1{font-family:'Noto Serif KR','Batang',serif;font-size:22px;font-weight:750;letter-spacing:-.03em;margin:5px 0 4px;color:#463f34}
+.gw-who{margin:0;font-size:12px;color:#6b6152}
+.gw-hero-acts{display:flex;gap:6px;margin-top:11px;flex-wrap:wrap}
+.gw-tabs{display:flex;gap:6px;overflow-x:auto;padding:1px 1px 3px;-webkit-overflow-scrolling:touch}
+.gw-tab{flex:none;border:1px solid var(--line,#d5c9b7);background:#efe7d9;color:#5d5445;border-radius:6px;padding:7px 11px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.gw-tab.on{background:#52664b;border-color:#52664b;color:#f8f5ed}
+.gw-range{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:9px;font-size:11.5px;color:#6f6656}
+.gw-custom{display:none;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center}
+.gw-custom.on{display:flex}
+.gw-custom input{flex:1 1 118px;min-width:0;min-height:38px}
+.gw-kpi{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gw-kpi>div{background:#f7f1e5;border:1px solid #ded2bf;border-radius:7px;padding:11px;min-width:0}
+.gw-kpi h3{margin:0;font-size:12px;font-weight:700;color:#6b6152}
+.gw-kpi b{display:block;font-size:21px;font-weight:800;letter-spacing:-.03em;color:#52664b;margin:5px 0 2px;font-variant-numeric:tabular-nums}
+.gw-kpi b small{font-size:.55em;font-weight:700;margin-left:2px;color:#6b7355}
+.gw-kpi .gw-sub{font-size:11px;color:#7a7060;line-height:1.45;display:block}
+.gw-kpi .up{color:#3f6b3c;font-weight:700}
+.gw-kpi .down{color:#9a5c48;font-weight:700}
+.gw-sec-h{display:flex;align-items:center;gap:6px;margin:0 0 5px;font-size:13px;font-weight:750;color:#52664b}
+.gw-sec-h svg{width:17px;height:17px;flex:none}
+.gw-note{font-size:11px;color:#7a7060;margin:3px 0 0;line-height:1.5}
+.gw-axis-list{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;margin-top:10px}
+.gw-axis{display:flex;justify-content:space-between;gap:6px;font-size:11.5px;padding:4px 0;border-bottom:1px dotted #d9cfbd}
+.gw-axis span{color:#6b6152;min-width:0}
+.gw-axis b{font-variant-numeric:tabular-nums}
+.gw-axis.none b{color:#9a9080;font-weight:600}
+.gw-chart{width:100%;height:auto;display:block;max-width:100%}
+.gw-coach ul{margin:5px 0 0;padding-left:18px;font-size:13px;line-height:1.62;color:#3f3a31}
+.gw-coach li{margin:3px 0}
+.gw-badge{display:inline-block;background:#e2ecdd;color:#3f6b3c;border-radius:5px;padding:2px 7px;font-size:11px;font-weight:750}
+.gw-goal{display:flex;align-items:flex-start;gap:8px;padding:8px 0;border-bottom:1px dotted #d9cfbd}
+.gw-goal:last-child{border-bottom:0}
+.gw-goal input[type=checkbox]{width:19px;height:19px;flex:none;margin-top:1px;accent-color:#52664b}
+.gw-goal .t{flex:1;min-width:0;font-size:13px;line-height:1.5}
+.gw-goal.done .t{color:#8a8171;text-decoration:line-through}
+.gw-goal .more{flex:none;border:1px solid var(--line,#d5c9b7);background:#efe7d9;color:#5d5445;border-radius:5px;padding:3px 7px;font:inherit;font-size:10.5px;font-weight:700;cursor:pointer}
+.gw-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.gw-btn{border:1px solid var(--line,#d5c9b7);background:#e5dccd;color:#403d35;border-radius:6px;padding:8px 11px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.gw-btn.primary{background:#52664b;border-color:#52664b;color:#f8f5ed}
+.gw-btn.ghost{background:transparent}
+.gw-btn.sm{padding:6px 9px;font-size:11.5px}
+.gw-details{border:1px solid var(--line,#d5c9b7);border-radius:8px;background:var(--card,#f3ece0);padding:0 14px;min-width:0;box-sizing:border-box}
+.gw-details>summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:46px;cursor:pointer;font-size:13.5px;font-weight:750;color:#403d35}
+.gw-details>summary::-webkit-details-marker{display:none}
+.gw-details>summary:after{content:'⌄';margin-left:auto;color:#7a7060}
+.gw-details[open]>summary:after{content:'⌃'}
+.gw-details .gw-body{padding:2px 0 14px}
+.gw-mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:9px 0}
+.gw-mini>div{background:var(--accent-soft,#eee9dc);border-radius:6px;padding:8px;text-align:center;min-width:0}
+.gw-mini small{display:block;font-size:10.5px;color:#6f6656}
+.gw-mini b{font-size:15px;font-variant-numeric:tabular-nums}
+.gw-bars{display:flex;flex-direction:column;gap:5px;margin:9px 0}
+.gw-bar{display:grid;grid-template-columns:74px 1fr 34px;align-items:center;gap:7px;font-size:11.5px}
+.gw-bar>small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#5d5445}
+.gw-bar .track{height:10px;background:#e3d9c8;border-radius:4px;overflow:hidden}
+.gw-bar .track i{display:block;height:100%;background:#8fa383;border-radius:4px}
+.gw-bar.muted .track i{background:#c6b79a}
+.gw-bar b{text-align:right;font-variant-numeric:tabular-nums}
+.gw-tbl{width:100%;border-collapse:collapse;font-size:11.5px}
+.gw-tbl th,.gw-tbl td{border-bottom:1px solid #ded2bf;padding:5px 4px;text-align:right;font-variant-numeric:tabular-nums}
+.gw-tbl th:first-child,.gw-tbl td:first-child{text-align:left}
+.gw-tbl th{color:#6b6152;font-weight:750}
+.gw-textarea{width:100%;min-height:74px;font:inherit;font-size:12.5px;line-height:1.55;border:1px solid var(--line-strong,#c3b49d);border-radius:6px;background:#f7f1e5;color:#3f3a31;padding:9px;box-sizing:border-box;resize:vertical}
+.gw-label{display:block;font-size:11.5px;font-weight:750;color:#52664b;margin:10px 0 4px}
+.gw-entry{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:#e4d6be;border:1px solid #c9b795;border-radius:8px;padding:13px 14px;font:inherit;cursor:pointer;margin-bottom:10px;box-sizing:border-box}
+.gw-entry .ic{width:42px;height:42px;flex:none;border-radius:10px;background:#dbe4d3;display:grid;place-items:center;color:#52664b}
+.gw-entry .ic svg{width:24px;height:24px}
+.gw-entry .tx{flex:1;min-width:0}
+.gw-entry .tx b{display:block;font-size:14.5px;color:#3f3a31;letter-spacing:-.02em}
+.gw-entry .tx span{display:block;font-size:11.5px;color:#6b6152;margin-top:2px}
+.gw-entry .cta{flex:none;color:#52664b;font-size:12px;font-weight:750}
+.gw-home{background:#e7dbc5;border:1px solid #cbb898;border-radius:8px;padding:12px 13px;margin-bottom:10px;width:100%;text-align:left;font:inherit;cursor:pointer;display:block;box-sizing:border-box}
+.gw-home .h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.gw-home .h b{font-size:13.5px;color:#3f3a31}
+.gw-home .h span{font-size:11px;color:#6b6152}
+.gw-home .rows{margin-top:8px;display:grid;gap:6px}
+.gw-home .r{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#4a4439}
+.gw-home .r span{color:#6b6152;flex:none}
+.gw-home .r b{color:#52664b;font-variant-numeric:tabular-nums;text-align:right;min-width:0}
+.gw-saved{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dotted #d9cfbd;font-size:12px}
+.gw-saved:last-child{border-bottom:0}
+.gw-saved .d{flex:none;color:#6b6152;font-variant-numeric:tabular-nums}
+.gw-saved .m{flex:1;min-width:0;color:#3f3a31}
+html.dk .gw-card,html.dk .gw-details{background:#3d3830;border-color:#675a49}
+html.dk .gw-hero,html.dk .gw-entry,html.dk .gw-home{background:#4a4132;border-color:#675a49}
+html.dk .gw-hero h1,html.dk .gw-home .h b,html.dk .gw-entry .tx b{color:#efe6d6}
+html.dk .gw-kpi>div,html.dk .gw-textarea,html.dk .gw-mini>div{background:#3a352d;border-color:#5e5342;color:#efe6d6}
+html.dk .gw-btn{background:#4a4132;color:#efe6d6;border-color:#675a49}
+html.dk .gw-bar .track{background:#4a4132}
+@media print{
+  body[data-bun-page="growth"] .gw-tabs,body[data-bun-page="growth"] .gw-hero-acts,body[data-bun-page="growth"] .gw-custom{display:none!important}
+}
+/* 인쇄(A4) 문서 */
+#printArea .gwp{font-size:10.5pt;color:#1d1b17}
+#printArea .gwp h1{font-size:16pt;margin:0 0 2px;letter-spacing:-.02em}
+#printArea .gwp .sub{font-size:9pt;color:#555;margin:0 0 10px}
+#printArea .gwp h2{font-size:11.5pt;margin:12px 0 4px;padding-bottom:3px;border-bottom:1px solid #bbb}
+#printArea .gwp .k{display:flex;gap:14px;margin:6px 0 0;flex-wrap:wrap}
+#printArea .gwp .k>div{flex:1 1 40%;border:1px solid #ccc;border-radius:4px;padding:7px 9px}
+#printArea .gwp .k small{display:block;font-size:8.5pt;color:#555}
+#printArea .gwp .k b{font-size:13pt}
+#printArea .gwp ul{margin:3px 0 0;padding-left:16px}
+#printArea .gwp li{font-size:10pt;line-height:1.5;margin:1px 0}
+#printArea .gwp table{width:100%;border-collapse:collapse;font-size:9pt;margin-top:4px}
+#printArea .gwp th,#printArea .gwp td{border:1px solid #ccc;padding:3px 5px;text-align:right}
+#printArea .gwp th:first-child,#printArea .gwp td:first-child{text-align:left}
+#printArea .gwp .rows>div{display:flex;justify-content:space-between;border-bottom:1px dotted #ccc;font-size:9.5pt;padding:2px 0}
+#printArea .gwp .box{border:1px solid #ccc;border-radius:4px;padding:7px 9px;margin-top:6px;font-size:9.5pt;line-height:1.55}
+#printArea .gwp .avoid{break-inside:avoid}
+</style>
+<script id="wood-v38-growth">
+/* ===== 우드 라이브러리 v3.8.0 · AI 성장 리포트 (통합 성장 리포트 + AI 종합 코칭) =====
+ * 마이 → 독서통계 최상단 카드 · 홈 '이번 달 나의 성장' 요약 · 평가/학습 완료 화면 바로가기.
+ * 실제 기록(독서기록·AR·교과 단원평가·독해 평가)만 집계하고, 없는 영역은 미평가로 남깁니다. */
+(() => {
+'use strict';
+const GKEY = 'woodGrowthV38';
+const EN = '영어책읽기', KO = '한글책읽기', FOCUS = '집중듣기', LISTEN = '흘려듣기';
+const DAY = 86400000;
+const PERIODS = [['week','1주',7],['month','1개월',30],['q3','3개월',90],['h6','6개월',180],['year','1년',365],['all','전체',null],['custom','직접',null]];
+const SUBJ = ['수학','국어','과학','영어','사회'];
+const AXES = [['en','영어 독해력'],['ko','한글 독해력'],['math','수학적 사고력'],['sci','과학적 사고력'],['soc','사회 이해력'],['logic','논리적 추론력']];
+const GOAL_OF = {en:{page:'reading',tab:'builtin'},ko:{page:'reading',tab:'builtin'},math:{page:'learn',subject:'수학'},sci:{page:'learn',subject:'과학'},soc:{page:'learn',subject:'사회'},logic:{page:'learn',subject:'국어'}};
+
+let G = null, gPrevPage = null, gCache = null, gCacheAt = 0;
+
+/* ---------- 저장 ---------- */
+function gs(){
+  if (!G) {
+    const raw = read(GKEY, null);
+    G = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+    if (!G.ui || typeof G.ui !== 'object') G.ui = {};
+    if (!G.coach || typeof G.coach !== 'object') G.coach = {};
+    if (!G.goals || typeof G.goals !== 'object') G.goals = {};
+    if (!G.goalDone || typeof G.goalDone !== 'object') G.goalDone = {};
+    if (!Array.isArray(G.saved)) G.saved = [];
+    if (!G.ui.period) G.ui.period = 'month';
+  }
+  return G;
+}
+function gsave(){ try { write(GKEY, G); } catch (e) { /* noop */ } }
+const nf = n => Number(n || 0).toLocaleString('ko-KR');
+const pct = (c, t) => (t ? Math.round((c / t) * 100) : null);
+const one = n => (Math.round(Number(n) * 10) / 10).toFixed(1);
+function gUnitLabel(n){ const t = String(n || '').trim(); const m = t.match(/^(\d+)\s*[.\-)]\s*(.*)$/); return m ? m[1] + '단원 ' + m[2] : t + '단원'; }
+
+/* ---------- 기간 ---------- */
+function gFirstDate(){
+  let min = '';
+  const c = gData();
+  c.books.forEach(b => { const d = c.eff(b); if (d && (!min || d < min)) min = d; });
+  c.days.forEach(d => { if (d.date && (!min || d.date < min)) min = d.date; });
+  return min;
+}
+function gData(){
+  const now = Date.now();
+  if (gCache && now - gCacheAt < 1500) return gCache;
+  const books = loadBooks(), days = loadDays(), m = {};
+  days.forEach(d => CATS.forEach(c => { const x = (d.categories || {})[c.key]; if (x) (x.items || []).forEach(id => { if (!m[id]) m[id] = d.date; }); }));
+  gCache = { books, days, eff: b => b.date || m[b.id] || '' };
+  gCacheAt = now;
+  return gCache;
+}
+const gInvalidate = () => { gCache = null; gCacheAt = 0; };
+function gRange(period, custom){
+  const st = gs().ui, today = todayStr();
+  const p = period || st.period || 'month';
+  let s, e, label;
+  if (p === 'custom') {
+    const c = custom || { s: st.start, e: st.end };
+    const a = /^\d{4}-\d{2}-\d{2}$/.test(c.s || '') ? c.s : today, b = /^\d{4}-\d{2}-\d{2}$/.test(c.e || '') ? c.e : today;
+    s = a <= b ? a : b; e = a <= b ? b : a;
+    label = '직접 지정';
+  } else if (p === 'all') {
+    s = gFirstDate() || today; e = today; label = '전체 기간';
+  } else {
+    const def = PERIODS.find(x => x[0] === p) || PERIODS[1];
+    e = today; s = addDays(today, -(def[2] - 1)); label = '최근 ' + def[1];
+  }
+  const days = Math.round((new Date(e + 'T00:00:00') - new Date(s + 'T00:00:00')) / DAY) + 1;
+  const pe = addDays(s, -1), ps = addDays(pe, -(Math.max(1, days) - 1));
+  return { s, e, days: Math.max(1, days), label, period: p, prev: { s: ps, e: pe } };
+}
+function gMonths(r, limit){
+  const out = []; let d = new Date(r.s.slice(0, 7) + '-01T00:00:00');
+  const last = new Date(r.e.slice(0, 7) + '-01T00:00:00');
+  while (d <= last && out.length < 240) { out.push(d.getFullYear() + '-' + pad(d.getMonth() + 1)); d = new Date(d.getFullYear(), d.getMonth() + 1, 1); }
+  return limit && out.length > limit ? out.slice(-limit) : out;
+}
+
+/* ---------- 집계 ---------- */
+function gCore(r){
+  const c = gData(), books = c.books;
+  const sel = books.filter(b => { const d = c.eff(b); return !!d && d >= r.s && d <= r.e; });
+  const en = sel.filter(b => b.cat === EN), ko = sel.filter(b => b.cat === KO);
+  const days = c.days.filter(d => d.date >= r.s && d.date <= r.e);
+  const cat = {}; [EN, KO, FOCUS, LISTEN].forEach(k => cat[k] = 0);
+  days.forEach(d => [EN, KO, FOCUS, LISTEN].forEach(k => { const x = (d.categories || {})[k]; if (x) cat[k] += (Number(x.hours) || 0) * 60 + (Number(x.minutes) || 0); }));
+  const listenExtra = sel.filter(b => b.cat === FOCUS || b.cat === LISTEN).reduce((t, b) => t + (Number(b.listenMin) || 0), 0);
+  const study = days.reduce((t, d) => t + (d.studies || []).reduce((s, x) => s + (Number(x.hours) || 0) * 60 + (Number(x.minutes) || 0), 0), 0);
+  const arArr = en.map(wood23AR).filter(v => v !== null && v !== undefined);
+  return {
+    range: r, en, ko, days,
+    enCount: en.length, enPages: bookPages(en), enMin: cat[EN],
+    koCount: ko.length, koPages: bookPages(ko), koMin: cat[KO],
+    arSum: arArr.reduce((a, b) => a + b, 0), arN: arArr.length,
+    listenMin: cat[FOCUS] + cat[LISTEN] + listenExtra, focusMin: cat[FOCUS], listenOnly: cat[LISTEN],
+    studyMin: study, activeDays: days.length
+  };
+}
+function gLearnRows(r){
+  const data = read('woodLearnV1', {}), res = (data && data.res) || {}, rows = [];
+  for (const [k, v] of Object.entries(res)) {
+    if (!v || !Array.isArray(v.ok)) continue;
+    const at = String(v.at || '').slice(0, 10);
+    if (!(at >= r.s && at <= r.e)) continue;
+    const p = String(k).split('-'); if (p.length < 4) continue;
+    rows.push({ key: k, g: Number(p[0]), m: Number(p[1]), s: p.slice(2, p.length - 1).join('-'), n: p[p.length - 1], ok: v.ok.slice(0, 3), at });
+  }
+  return rows;
+}
+function gSubjects(rows){
+  const out = {};
+  SUBJ.forEach(s => out[s] = { name: s, c: 0, t: 0, n: 0, diff: [0, 1, 2].map(i => ({ c: 0, t: 0 })), good: [], weak: [] });
+  const units = window.WOOD_LEARN_UNITS || [];
+  rows.forEach(r => {
+    const o = out[r.s]; if (!o) return;
+    o.n++;
+    r.ok.forEach((v, i) => { if (v === true || v === false) { o.t++; o.diff[i].t++; if (v) { o.c++; o.diff[i].c++; } } });
+    const u = units.find(x => x.g === r.g && x.m === r.m && x.s === r.s && String(x.n) === String(r.n)) || { n: r.n, b: '' };
+    const label = r.g + '학년 ' + r.m + '학기 ' + gUnitLabel(u.n);
+    if (r.ok.some(v => v === false)) o.weak.push({ label, name: u.n, guide: u.b || '', g: r.g, m: r.m, s: r.s, n: r.n, ok: r.ok });
+    else if (r.ok.length && r.ok.every(v => v === true)) o.good.push({ label, name: u.n, g: r.g, m: r.m, s: r.s, n: r.n });
+  });
+  return out;
+}
+function gReading(r){
+  const rc = read('readingQuizResultsV1', []), aq = read('woodAiQuizResultsV1', []);
+  const inAt = a => { const d = String(a || '').slice(0, 10); return d >= r.s && d <= r.e; };
+  const out = { en: { c: 0, t: 0, n: 0 }, ko: { c: 0, t: 0, n: 0 } };
+  (Array.isArray(rc) ? rc : []).forEach(x => { if (!inAt(x.at)) return; const k = x.lang === 'en' ? 'en' : 'ko'; out[k].c += Number(x.correct) || 0; out[k].t += Number(x.total) || 0; out[k].n++; });
+  (Array.isArray(aq) ? aq : []).forEach(x => { if (!inAt(x.at)) return; const k = x.lang === 'en' ? 'en' : 'ko'; const t = Number(x.graded != null ? x.graded : x.total) || 0; out[k].c += Number(x.correct) || 0; out[k].t += t; out[k].n++; });
+  return out;
+}
+function gBands(list, pick){
+  const map = new Map();
+  list.forEach(b => { const k = pick(b) || '미분류'; map.set(k, (map.get(k) || 0) + 1); });
+  return [...map.entries()].sort((a, b) => b[1] - a[1]);
+}
+function gArBand(v){ if (v === null || v === undefined) return 'AR 미확인'; return (v >= 7 ? '7.0 이상' : one(Math.floor(v)) + '점대'); }
+
+function gMetrics(r){
+  const cur = gCore(r), prev = gCore(r.prev);
+  const lc = gLearnRows(r), lp = gLearnRows(r.prev);
+  const curSub = gSubjects(lc), prevSub = gSubjects(lp);
+  const reading = gReading(r), prevReading = gReading(r.prev);
+  const P = o => (o && o.t >= 3 ? pct(o.c, o.t) : null);
+  const subP = (o) => (o && o.t >= 3 ? pct(o.c, o.t) : null);
+  const logicOf = (subs) => { let c = 0, t = 0; SUBJ.forEach(s => { c += subs[s].diff[2].c; t += subs[s].diff[2].t; }); return { c, t }; };
+  const lcA = logicOf(curSub), lpA = logicOf(prevSub);
+  const axes = [
+    { key: 'en', label: '영어 독해력', cur: P(reading.en), prev: P(prevReading.en), src: reading.en.t ? '평가 · 독해/책 퀴즈 ' + reading.en.n + '회' : '평가 기록 없음' },
+    { key: 'ko', label: '한글 독해력', cur: P(reading.ko), prev: P(prevReading.ko), src: reading.ko.t ? '평가 · 독해/책 퀴즈 ' + reading.ko.n + '회' : '평가 기록 없음' },
+    { key: 'math', label: '수학적 사고력', cur: subP(curSub['수학']), prev: subP(prevSub['수학']), src: curSub['수학'].n ? '학습 · 수학 단원평가 ' + curSub['수학'].n + '개' : '학습 기록 없음' },
+    { key: 'sci', label: '과학적 사고력', cur: subP(curSub['과학']), prev: subP(prevSub['과학']), src: curSub['과학'].n ? '학습 · 과학 단원평가 ' + curSub['과학'].n + '개' : '학습 기록 없음' },
+    { key: 'soc', label: '사회 이해력', cur: subP(curSub['사회']), prev: subP(prevSub['사회']), src: curSub['사회'].n ? '학습 · 사회 단원평가 ' + curSub['사회'].n + '개' : '학습 기록 없음' },
+    { key: 'logic', label: '논리적 추론력', cur: P(lcA), prev: P(lpA), src: lcA.t ? '학습 · 조건·추론(심화) 문항 ' + lcA.t + '개' : '심화 문항 기록 없음' }
+  ];
+  const evalAll = { c: 0, t: 0 }, evalPrev = { c: 0, t: 0 };
+  SUBJ.forEach(s => { evalAll.c += curSub[s].c; evalAll.t += curSub[s].t; evalPrev.c += prevSub[s].c; evalPrev.t += prevSub[s].t; });
+  const readAll = { c: reading.en.c + reading.ko.c, t: reading.en.t + reading.ko.t };
+  const readPrev = { c: prevReading.en.c + prevReading.ko.c, t: prevReading.en.t + prevReading.ko.t };
+  const months = gMonths(r, 12).map(ym => {
+    const en = cur.en.filter(b => (gData().eff(b) || '').startsWith(ym));
+    const ko = cur.ko.filter(b => (gData().eff(b) || '').startsWith(ym));
+    const ar = en.map(wood23AR).filter(v => v !== null);
+    return { ym, label: Number(ym.slice(5)) + '월', enCount: en.length, koCount: ko.length, koPages: bookPages(ko), ar: ar.length ? ar.reduce((a, b) => a + b, 0) / ar.length : null, arN: ar.length };
+  });
+  const years = [...new Set(gMonths(r).map(ym => ym.slice(0, 4)))].map(y => {
+    const en = cur.en.filter(b => (gData().eff(b) || '').slice(0, 4) === y);
+    const ar = en.map(wood23AR).filter(v => v !== null);
+    return { y, count: en.length, ar: ar.length ? ar.reduce((a, b) => a + b, 0) / ar.length : null, arN: ar.length };
+  });
+  const arArr = cur.en.map(wood23AR).filter(v => v !== null);
+  const arPrev = prev.en.map(wood23AR).filter(v => v !== null);
+  const avg = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+  const today = todayStr();
+  const d30 = cur.en.filter(b => (gData().eff(b) || '') >= addDays(today, -29)).map(wood23AR).filter(v => v !== null);
+  const d90 = cur.en.filter(b => (gData().eff(b) || '') >= addDays(today, -89)).map(wood23AR).filter(v => v !== null);
+  return {
+    range: r, cur, prev, curSub, prevSub, reading, prevReading, axes,
+    avgAR: avg(arArr), avgARPrev: avg(arPrev), arN: arArr.length,
+    ar30: avg(d30), ar30n: d30.length, ar90: avg(d90), ar90n: d90.length,
+    evalPct: pct(evalAll.c, evalAll.t), evalPrevPct: pct(evalPrev.c, evalPrev.t), evalN: evalAll.t, evalCnt: SUBJ.reduce((n, s) => n + curSub[s].n, 0),
+    readPct: pct(readAll.c, readAll.t), readPrevPct: pct(readPrev.c, readPrev.t), readN: readAll.t,
+    months, years, arBands: gBands(cur.en, b => gArBand(wood23AR(b))), jLevels: gBands(cur.en, b => (typeof personalJLevel === 'function' ? personalJLevel(b) : '미분류')),
+    enKinds: gBands(cur.en, b => b.bookKind || '미분류'), koKinds: gBands(cur.ko, b => b.bookKind || '미분류'),
+    koRatings: gBands(cur.ko.filter(b => Number(b.score) > 0), b => Number(b.score) + '점'),
+    koLevels: gBands(cur.ko, b => String(b.level || '').trim() || '미분류'),
+    koDays: new Set(cur.ko.map(b => gData().eff(b)).filter(Boolean)).size,
+    enDays: new Set(cur.en.map(b => gData().eff(b)).filter(Boolean)).size
+  };
+}
+
+/* ---------- AI 코칭 생성 ---------- */
+const growthKey = r => r.s + '~' + r.e;
+function gCoachData(m){
+  const r = m.range, d = { growth: [], strength: [], improve: [], errors: [], student: '', parent: '', goals: [] };
+  const c = m.cur, p = m.prev, name = (profile().name || '아이');
+  const add = (arr, s) => { if (s && !arr.includes(s)) arr.push(s); };
+  /* 성장한 부분 */
+  if (m.avgAR !== null && m.avgARPrev !== null) {
+    const d0 = m.avgAR - m.avgARPrev;
+    if (d0 >= 0.1) add(d.growth, '영어책 평균 AR이 ' + one(m.avgARPrev) + '에서 ' + one(m.avgAR) + '로 ' + one(d0) + ' 올랐어요. (' + m.arN + '권 기준)');
+    else if (d0 <= -0.1) add(d.growth, '영어책 평균 AR은 ' + one(m.avgAR) + '로 지난 기간(' + one(m.avgARPrev) + ')보다 조금 낮지만, 다양한 난이도의 책을 읽고 있어요.');
+  } else if (m.avgAR !== null) add(d.growth, '영어책 평균 AR ' + one(m.avgAR) + '권을 기록했어요. 이전 기간 기록이 없어 비교는 다음 리포트부터 보여 드려요.');
+  if (c.enCount && p.enCount) { const d0 = c.enCount - p.enCount; if (d0 > 0) add(d.growth, '영어책을 지난 기간 ' + p.enCount + '권에서 이번 기간 ' + c.enCount + '권으로 ' + d0 + '권 더 읽었어요.'); }
+  if (c.koCount && p.koCount) { const d0 = c.koCount - p.koCount; if (d0 > 0) add(d.growth, '한글책을 지난 기간 ' + p.koCount + '권에서 ' + c.koCount + '권으로 ' + d0 + '권 늘렸어요. (' + nf(c.koPages) + '쪽)'); }
+  if (m.evalPct !== null && m.evalPrevPct !== null && m.evalPct - m.evalPrevPct >= 3) add(d.growth, '교과 단원평가 정답률이 ' + m.evalPrevPct + '%에서 ' + m.evalPct + '%로 올랐어요. (' + m.evalCnt + '개 단원)');
+  if (m.readPct !== null && m.readPrevPct !== null && m.readPct - m.readPrevPct >= 5) add(d.growth, '독해 평가 정답률이 ' + m.readPrevPct + '%에서 ' + m.readPct + '%로 좋아졌어요.');
+  m.axes.forEach(a => { if (a.cur !== null && a.prev !== null && a.cur - a.prev >= 8) add(d.growth, a.label + '이 ' + a.prev + '점에서 ' + a.cur + '점으로 ' + (a.cur - a.prev) + '점 올랐어요.'); });
+  if (c.studyMin && p.studyMin && c.studyMin - p.studyMin >= 30) add(d.growth, '스스로 기록한 공부 시간이 ' + fmtMin(p.studyMin) + '에서 ' + fmtMin(c.studyMin) + '으로 늘었어요.');
+  if (!d.growth.length) d.growth.push('이번 기간에는 비교할 만한 이전 기록이 적어 성장 폭을 계산하기 어려웠어요. 기록이 쌓이면 다음 리포트에서 변화를 보여 드려요.');
+  d.growth = d.growth.slice(0, 4);
+  /* 강점 */
+  const scored = m.axes.filter(a => a.cur !== null).sort((a, b) => b.cur - a.cur);
+  scored.slice(0, 3).forEach(a => { if (a.cur >= 70) add(d.strength, a.label + ' ' + a.cur + '점 · ' + a.src); });
+  if (!d.strength.length && scored.length) scored.slice(0, Math.min(2, scored.length)).forEach(a => add(d.strength, a.label + ' ' + a.cur + '점 · 기록이 있는 영역 중 가장 안정적이에요'));
+  if (!d.strength.length) d.strength.push('아직 평가 기록이 3개 이상 쌓이지 않아 강점 영역을 정하기 어려워요. 평가나 학습을 한 번씩 풀어 보면 바로 보여 드려요.');
+  /* 보완 */
+  const low = m.axes.filter(a => a.cur !== null && a.cur < 70).sort((a, b) => a.cur - b.cur);
+  low.slice(0, 3).forEach(a => add(d.improve, a.label + ' ' + a.cur + '점 · ' + a.src));
+  if (!d.improve.length) {
+    const noData = m.axes.filter(a => a.cur === null).map(a => a.label);
+    if (noData.length) d.improve.push('아직 평가하지 않은 영역: ' + noData.join(', ') + ' — 한 번씩 확인해 보면 좋아요.');
+    else d.improve.push('평가한 영역은 모두 70점 이상이에요. 지금처럼 난이도를 조금씩 올려 보세요.');
+  }
+  d.improve = d.improve.slice(0, 3);
+  /* 오답 */
+  const weak = [];
+  SUBJ.forEach(s => m.curSub[s].weak.forEach(u => weak.push({ s, ...u })));
+  weak.slice(0, 3).forEach(u => {
+    const diff = u.ok.map((v, i) => (v === false ? ['쉬움', '중간', '심화'][i] : null)).filter(Boolean).join('·');
+    const tip = u.s === '수학' ? '문제의 조건에 밑줄을 긋고 식을 한 줄씩 다시 써 보게 해 주세요.'
+      : u.s === '국어' ? '지문을 한 문단씩 나눠 읽고 중심 문장을 찾는 연습을 해 보세요.'
+      : u.s === '과학' ? '실험이나 관찰 상황에서 무엇이 달라졌는지 먼저 말로 설명해 보게 해 주세요.'
+      : u.s === '사회' ? '개념을 실제 생활 사례 하나와 연결해 말해 보게 해 주세요.'
+      : '짧은 문장으로 바꿔 읽고 아는 낱말인지 먼저 확인해 주세요.';
+    add(d.errors, u.s + ' ' + u.g + '학년 ' + u.m + '학기 ' + gUnitLabel(u.name) + ' — ' + diff + ' 문항을 틀렸어요. ' + tip);
+  });
+  if (m.reading.en.c + m.reading.ko.c > 0) {
+    const wrong = (m.reading.en.t + m.reading.ko.t) - (m.reading.en.c + m.reading.ko.c);
+    if (wrong > 0) add(d.errors, '독해·책 퀴즈에서 ' + wrong + '문제를 틀렸어요. 틀린 문제의 풀이를 소리 내어 읽고, 지문에서 답의 근거가 되는 문장을 다시 찾아보게 해 주세요.');
+  }
+  if (!d.errors.length) d.errors.push('이번 기간에는 틀린 단원·퀴즈 기록이 없어 오답 원인은 확인이 필요해요. 오답 유형은 앱에 따로 저장되지 않아 아이와 함께 확인해 주세요.');
+  /* 학생용 */
+  const dis = scored[0], weakAxis = low[0];
+  d.student = (dis ? dis.label + '이 ' + dis.cur + '점으로 가장 좋아요! ' : '') + (c.enCount ? '영어책 ' + c.enCount + '권, ' : '') + (c.koCount ? '한글책 ' + c.koCount + '권을 읽었어요. ' : '') + (weakAxis ? '다음에는 ' + weakAxis.label + ' 문제를 하나 더 풀어 보면 좋겠어요. ' : '') + '틀린 문제도 다시 보면 금방 늘어요. 응원할게요!';
+  /* 보호자용 */
+  const parts = [];
+  parts.push('이번 기간 기록은 영어책 ' + c.enCount + '권 ' + nf(c.enPages) + '쪽, 한글책 ' + c.koCount + '권 ' + nf(c.koPages) + '쪽, 공부 기록 ' + fmtMin(c.studyMin) + '입니다.');
+  if (m.avgAR !== null) parts.push('영어책 평균 AR은 ' + one(m.avgAR) + '이고, AR이 높다는 것만으로 독해력이 늘었다고 단정하지 않았어요. 독해·퀴즈 정답률은 ' + (m.readPct === null ? '기록 없음' : m.readPct + '%') + '입니다.');
+  if (m.evalPct !== null) parts.push('교과 단원평가 정답률은 ' + m.evalPct + '%(' + m.evalCnt + '개 단원)이고, 난이도별로는 쉬움 ' + pct(SUBJ.reduce((n, s) => n + m.curSub[s].diff[0].c, 0), SUBJ.reduce((n, s) => n + m.curSub[s].diff[0].t, 0)) + '% · 중간 ' + (pct(SUBJ.reduce((n, s) => n + m.curSub[s].diff[1].c, 0), SUBJ.reduce((n, s) => n + m.curSub[s].diff[1].t, 0)) ?? '-') + '% · 심화 ' + (pct(SUBJ.reduce((n, s) => n + m.curSub[s].diff[2].c, 0), SUBJ.reduce((n, s) => n + m.curSub[s].diff[2].t, 0)) ?? '-') + '%입니다.');
+  parts.push(weak.length ? '틀린 단원은 ' + weak.slice(0, 2).map(u => u.s + ' ' + u.n + '단원').join(', ') + '입니다. 정답 여부만 확인하기보다 “왜 그렇게 생각했어?”라고 물어 사고 과정을 말하게 해 주세요.'
+    : '정답 여부만 확인하기보다 “왜 그렇게 생각했어?”라는 질문으로 사고 과정을 설명하게 해 주세요.');
+  d.parent = parts.join(' ');
+  /* 목표 */
+  const goals = [];
+  if (weakAxis) goals.push({ text: weakAxis.label + ' 문제를 한 번 더 풀고 근거 문장 찾기', link: GOAL_OF[weakAxis.key] });
+  if (weak[0]) goals.push({ text: weak[0].s + ' ' + gUnitLabel(weak[0].n) + ' ' + (weak[0].ok.some((v, i) => v === false && i === 2) ? '심화' : '틀린') + ' 문제 다시 풀기', link: { page: 'learn', subject: weak[0].s } });
+  const weakKind = [...m.koKinds].sort((a, b) => a[1] - b[1])[0];
+  if (weakKind && m.koKinds.length > 1) goals.push({ text: (weakKind[0] === '미분류' ? '새 분야' : weakKind[0]) + ' 책 한 권 골라 읽기', link: { page: 'shelf' } });
+  const kind = [...m.koKinds].sort((a, b) => b[1] - a[1])[0];
+  if (kind && goals.length < 3) goals.push({ text: (kind[0] === '미분류' ? '좋아하는 분야' : kind[0]) + ' 책을 읽고 핵심 내용 한 문장으로 말하기', link: { page: 'reading', tab: 'builtin' } });
+  if (goals.length < 2) goals.push({ text: '하루 20분 독서 시간을 매일 기록에 남기기', link: { page: 'records' } });
+  if (goals.length < 2) goals.push({ text: '교과 단원평가 1개 풀고 틀린 문제 풀이 읽기', link: { page: 'learn', subject: '수학' } });
+  d.goals = goals.slice(0, 4).map(g => ({ id: uid(), text: g.text, link: g.link, done: false }));
+  return d;
+}
+function gCoachFor(m){
+  const k = growthKey(m.range), s = gs();
+  const saved = s.coach[k];
+  if (saved && Array.isArray(saved.growth)) return saved;
+  return gCoachData(m);
+}
+function gGoalsFor(m){
+  const k = growthKey(m.range), s = gs(), base = gCoachFor(m);
+  const done = s.goalDone || (s.goalDone = {});
+  return (base.goals || []).map((g, i) => ({ ...g, idx: i, done: !!done[k + '|' + g.text] }));
+}
+
+/* ---------- 작은 아이콘 ---------- */
+function gwIcon(k){
+  const p = {
+    brain: '<path d="M12 3.6l1.7 4.2 4.2 1.7-4.2 1.7L12 15.4l-1.7-4.2L6.1 9.5l4.2-1.7Z"/><path d="M17.8 15.2l.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9Z"/>',
+    sprout: '<path d="M12 20.6v-7.4"/><path d="M12 13.2c0-3.1 2.2-5.4 5.6-5.4 0 3.1-2.2 5.4-5.6 5.4Z"/><path d="M12 15.4c0-2.6-1.8-4.4-4.4-4.4 0 2.6 1.8 4.4 4.4 4.4Z"/><path d="M8.6 20.6h6.8"/>',
+    up: '<path d="M3 16.5 9 10l4 4 7-7"/><path d="M15 7h5v5"/>',
+    star: '<path d="m12 4.5 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 10.2l5.4-.8z"/>',
+    target: '<circle cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="1"/>',
+    alert: '<circle cx="12" cy="12" r="8.4"/><path d="M12 8v4.6M12 16h.01"/>',
+    chart: '<path d="M4 19.5V11M10 19.5V4.8M16 19.5v-6M21.4 19.5H3.4"/>'
+  };
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (p[k] || p.chart) + '</svg>';
+}
+
+/* ---------- 그래프 ---------- */
+function gRadarSVG(axes){
+  const W = 330, H = 292, cx = 165, cy = 146, R = 92;
+  const ang = i => (-90 + i * 60) * Math.PI / 180;
+  const pt = (i, v) => { const r = R * Math.max(0, Math.min(100, v)) / 100; return [cx + Math.cos(ang(i)) * r, cy + Math.sin(ang(i)) * r]; };
+  const ring = f => axes.map((_, i) => pt(i, f * 100).map(n => n.toFixed(1)).join(',')).join(' ');
+  const curOk = axes.filter(a => a.cur !== null), prevOk = axes.filter(a => a.prev !== null);
+  let g = '<svg class="gw-chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="영역별 역량 레이더 차트">';
+  [100, 75, 50, 25].forEach(f => { g += '<polygon points="' + ring(f / 100) + '" fill="none" stroke="#dbd1bf" stroke-width="1"/>'; });
+  g += '<polygon points="' + ring(0) + '" fill="none" stroke="#dbd1bf" stroke-width="1"/>';
+  axes.forEach((a, i) => { const p = pt(i, 100); g += '<line x1="' + cx + '" y1="' + cy + '" x2="' + p[0].toFixed(1) + '" y2="' + p[1].toFixed(1) + '" stroke="#e4dbca" stroke-width="1"/>'; });
+  const segPath = key => {
+    let d = '';
+    for (let i = 0; i < axes.length; i++) {
+      const a = axes[i], b = axes[(i + 1) % axes.length];
+      if (a[key] === null || b[key] === null) continue;
+      const p1 = pt(i, a[key]), p2 = pt((i + 1) % axes.length, b[key]);
+      d += 'M' + p1[0].toFixed(1) + ' ' + p1[1].toFixed(1) + 'L' + p2[0].toFixed(1) + ' ' + p2[1].toFixed(1) + ' ';
+    }
+    return d.trim();
+  };
+  if (curOk.length >= 3) {
+    if (curOk.length === axes.length) {
+      const pts = axes.map((a, i) => pt(i, a.cur).map(n => n.toFixed(1)).join(',')).join(' ');
+      g += '<polygon points="' + pts + '" fill="rgba(82,102,75,.16)" stroke="#52664b" stroke-width="2.2" stroke-linejoin="round"/>';
+    } else {
+      const d = segPath('cur');
+      if (d) g += '<path d="' + d + '" fill="none" stroke="#52664b" stroke-width="2.2" stroke-linecap="round"/>';
+    }
+    axes.forEach((a, i) => { if (a.cur === null) return; const p = pt(i, a.cur); g += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="3.1" fill="#52664b"/>'; });
+  }
+  if (prevOk.length >= 2) {
+    const d = segPath('prev');
+    if (d) g += '<path d="' + d + '" fill="none" stroke="#c3ab84" stroke-width="1.6" stroke-dasharray="4 3.4" stroke-linecap="round"/>';
+  }
+  axes.forEach((a, i) => {
+    const p = pt(i, 100), lx = pt(i, 118);
+    const anchor = i === 0 || i === 3 ? 'middle' : i === 1 || i === 2 ? 'start' : 'end';
+    const val = a.cur === null ? '미평가' : a.cur;
+    const dy = i === 3 ? 12 : 0;
+    g += '<text x="' + lx[0].toFixed(1) + '" y="' + (lx[1] + dy).toFixed(1) + '" text-anchor="' + anchor + '" font-size="10.5" fill="#5b5445" font-weight="700">' + esc(a.label) + '</text>';
+    g += '<text x="' + lx[0].toFixed(1) + '" y="' + (lx[1] + dy + 12).toFixed(1) + '" text-anchor="' + anchor + '" font-size="10.5" fill="' + (a.cur === null ? '#a09580' : '#52664b') + '" font-weight="800">' + esc(String(val)) + '</text>';
+  });
+  g += '</svg>';
+  return g;
+}
+function gLineSVG(points, unitLabel){
+  const W = 318, H = 176, pl = 30, pr = 16, pt0 = 16, pb = 28;
+  const vals = points.filter(p => p.v !== null).map(p => p.v);
+  if (vals.length < 2) return '<p class="gw-note">월별 데이터가 2개월 이상 있어야 그래프를 그려요. 이 기간에는 ' + (vals.length ? one(vals[0]) : '—') + ' 한 달만 기록이 있어요.</p>';
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  const span = Math.max(0.4, hi - lo);
+  lo = Math.max(0, Math.floor((lo - span * 0.25) * 10) / 10); hi = Math.ceil((hi + span * 0.25) * 10) / 10;
+  const n = points.length;
+  const X = i => pl + (n <= 1 ? 0 : (W - pl - pr) * i / (n - 1));
+  const Y = v => H - pb - (H - pt0 - pb) * ((v - lo) / (hi - lo || 1));
+  let g = '<svg class="gw-chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="월별 평균 AR 추이">';
+  [0, .25, .5, .75, 1].forEach(f => { const y = H - pb - (H - pt0 - pb) * f; g += '<line x1="' + pl + '" y1="' + y.toFixed(1) + '" x2="' + (W - pr) + '" y2="' + y.toFixed(1) + '" stroke="#e6ddcc" stroke-width="1"/>'; });
+  g += '<text x="' + (pl - 5) + '" y="' + (pt0 + 4) + '" text-anchor="end" font-size="9.5" fill="#8a8171">' + hi.toFixed(1) + '</text>';
+  g += '<text x="' + (pl - 5) + '" y="' + (H - pb + 2) + '" text-anchor="end" font-size="9.5" fill="#8a8171">' + lo.toFixed(1) + '</text>';
+  let path = '';
+  points.forEach((p, i) => { if (p.v === null) return; path += (path ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p.v).toFixed(1) + ' '; });
+  g += '<path d="' + path.trim() + '" fill="none" stroke="#52664b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+  const lastIdx = points.reduce((acc, p, i) => (p.v !== null ? i : acc), -1);
+  points.forEach((p, i) => {
+    if (i % (n > 8 ? 2 : 1) === 0 || i === lastIdx) g += '<text x="' + X(i).toFixed(1) + '" y="' + (H - pb + 15) + '" text-anchor="middle" font-size="9.5" fill="#8a8171">' + esc(p.label) + '</text>';
+    if (p.v === null) return;
+    if (i === lastIdx) {
+      g += '<line x1="' + X(i).toFixed(1) + '" y1="' + pt0 + '" x2="' + X(i).toFixed(1) + '" y2="' + (H - pb) + '" stroke="#bdb2a0" stroke-width="1" stroke-dasharray="3 3"/>';
+      g += '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(p.v).toFixed(1) + '" r="4.2" fill="#52664b"/>';
+    } else g += '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(p.v).toFixed(1) + '" r="2.4" fill="#8fa383"/>';
+  });
+  g += '</svg>';
+  return g;
+}
+function gBarsHTML(rows, total, opt){
+  if (!rows.length) return '<p class="gw-note">' + (opt && opt.empty ? opt.empty : '기록 없음') + '</p>';
+  const max = Math.max(1, ...rows.map(r => r[1]));
+  return '<div class="gw-bars">' + rows.map(r => '<div class="gw-bar' + (opt && opt.muted ? ' muted' : '') + '"><small>' + esc(r[0]) + '</small><div class="track"><i style="width:' + (r[1] / max * 100).toFixed(1) + '%"></i></div><b>' + nf(r[1]) + '</b></div>').join('') + '</div>';
+}
+
+/* ---------- 화면 조각 ---------- */
+const deltaHTML = (cur, prev, fmt, unit) => {
+  if (cur === null || cur === undefined || prev === null || prev === undefined) return '<span class="gw-sub">이전 기간 비교 불가</span>';
+  const d = cur - prev;
+  if (Math.abs(d) < 0.0001) return '<span class="gw-sub">이전 기간과 같아요</span>';
+  return '<span class="' + (d > 0 ? 'up' : 'down') + '">이전 기간 대비 ' + (d > 0 ? '+' : '−') + fmt(Math.abs(d)) + (unit || '') + '</span>';
+};
+function gKPI(m){
+  const c = m.cur, p = m.prev;
+  const box = (title, big, sub, delta) => '<div><h3>' + title + '</h3><b>' + big + '</b>' + sub + delta + '</div>';
+  return '<div class="gw-kpi">' +
+    box('영어책 독서량', c.enCount + '권', '<span class="gw-sub">' + nf(c.enPages) + '쪽 · ' + fmtMin(c.enMin) + '</span>', deltaHTML(c.enCount, p.enCount, n => Math.round(n), '권')) +
+    box('한글책 독서량', c.koCount + '권', '<span class="gw-sub">' + nf(c.koPages) + '쪽 · ' + fmtMin(c.koMin) + '</span>', deltaHTML(c.koCount, p.koCount, n => Math.round(n), '권')) +
+    box('평균 AR 지수', m.avgAR === null ? '—' : one(m.avgAR), '<span class="gw-sub">' + (m.arN ? 'AR 확인 ' + m.arN + '권' : 'AR 확인된 책 없음') + '</span>', deltaHTML(m.avgAR, m.avgARPrev, one, '')) +
+    box('평가 평균', m.evalPct === null ? '—' : m.evalPct + '점', '<span class="gw-sub">교과 ' + (m.evalPct === null ? '미평가' : m.evalPct + '점') + ' · 독해 ' + (m.readPct === null ? '미평가' : m.readPct + '점') + '</span>', deltaHTML(m.evalPct, m.evalPrevPct, n => Math.round(n), '점')) +
+    '</div>';
+}
+function gAxisList(m){
+  return '<div class="gw-axis-list">' + m.axes.map(a => '<div class="gw-axis' + (a.cur === null ? ' none' : '') + '"><span>' + esc(a.label) + '</span><b>' + (a.cur === null ? '미평가' : a.cur + '점') + '</b></div>').join('') + '</div>';
+}
+function gGoalsHTML(m){
+  const goals = gGoalsFor(m);
+  if (!goals.length) return '<p class="gw-note">아직 제안된 목표가 없어요.</p>';
+  return goals.map((g, i) => '<div class="gw-goal' + (g.done ? ' done' : '') + '"><input type="checkbox" data-g-goal="' + i + '"' + (g.done ? ' checked' : '') + ' aria-label="목표 완료"><span class="t">' + esc(g.text) + '</span><button type="button" class="more" data-g="goalDaily" data-arg="' + esc(g.text) + '">매일 기록</button></div>').join('');
+}
+function gCoachHTML(m, coach, editing){
+  const k = growthKey(m.range);
+  const list = (arr) => '<ul>' + arr.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
+  const edit = (key, label, value) => '<label class="gw-label">' + label + ' (한 줄에 하나)</label><textarea class="gw-textarea" data-g-edit="' + key + '">' + esc((value || []).join('\n')) + '</textarea>';
+  const editText = (key, label, value) => '<label class="gw-label">' + label + '</label><textarea class="gw-textarea" data-g-edit="' + key + '">' + esc(value || '') + '</textarea>';
+  const body = editing
+    ? edit('growth', '성장한 부분', coach.growth) + edit('strength', '주요 강점', coach.strength) + edit('improve', '보완할 부분', coach.improve) + edit('errors', '오답 원인 및 해결 방법', coach.errors) + editText('student', '학생용 코칭', coach.student) + editText('parent', '보호자 코칭', coach.parent)
+    : '<div class="gw-sec-h">' + gwIcon('up') + '성장한 부분</div>' + list(coach.growth) +
+      '<div class="gw-sec-h" style="margin-top:12px">' + gwIcon('star') + '주요 강점 <span class="gw-badge">최대 3</span></div>' + list(coach.strength) +
+      '<div class="gw-sec-h" style="margin-top:12px">' + gwIcon('alert') + '보완할 부분 <span class="gw-badge">최대 3</span></div>' + list(coach.improve) +
+      '<details class="gw-details" style="margin-top:12px"><summary>' + gwIcon('alert') + '오답 원인 및 해결 방법</summary><div class="gw-body">' + list(coach.errors) + '</div></details>' +
+      '<details class="gw-details" style="margin-top:8px"><summary>' + gwIcon('brain') + '학생·보호자 코칭</summary><div class="gw-body"><b style="font-size:12.5px;color:#52664b">' + esc((profile().name || '아이')) + '에게</b><p style="margin:4px 0 10px;font-size:13px;line-height:1.65">' + esc(coach.student) + '</p><b style="font-size:12.5px;color:#52664b">보호자에게</b><p style="margin:4px 0 0;font-size:13px;line-height:1.65">' + esc(coach.parent) + '</p></div></details>';
+  return '<section class="gw-card gw-coach">' +
+    '<div style="display:flex;align-items:center;gap:9px"><span style="width:36px;height:36px;flex:none;border-radius:9px;background:#dbe4d3;color:#52664b;display:grid;place-items:center">' + gwIcon('brain') + '</span><div><b style="font-size:15px;color:#3f3a31">AI 종합 코칭</b><div class="gw-note" style="margin:1px 0 0">독서 · 교과 평가 · 학습 습관 분석</div></div></div>' +
+    '<p class="gw-note" style="margin:8px 0 4px">실제 기록에서 자동으로 만든 분석이에요. 아이의 능력을 줄 세우는 점수가 아니라 다음 학습 방향을 찾는 참고 자료입니다.</p>' +
+    (editing ? '' : '<div class="gw-row"><button type="button" class="gw-btn sm" data-g="edit">수정</button><button type="button" class="gw-btn sm" data-g="regen">자동 생성으로 되돌리기</button></div>') +
+    (editing ? '<div class="gw-row"><button type="button" class="gw-btn primary sm" data-g="saveEdit">저장</button><button type="button" class="gw-btn sm ghost" data-g="cancelEdit">취소</button></div>' : '') +
+    body +
+    '<div class="gw-sec-h" style="margin-top:14px">' + gwIcon('target') + '다음 학습 목표 <span class="gw-badge">최대 4</span></div>' + gGoalsHTML(m) +
+    '<div class="gw-row"><button type="button" class="gw-btn sm" data-g="prompt">프롬프트 복사</button><button type="button" class="gw-btn sm" data-g="gai">구글 AI 모드</button><button type="button" class="gw-btn sm ghost" data-g="pasteToggle">AI 답변 붙여넣기</button><button type="button" class="gw-btn sm ghost" data-g="saveReport">리포트 저장</button><button type="button" class="gw-btn sm ghost" data-g="print">인쇄 · PDF</button></div>' +
+    (gs().ui.paste ? '<label class="gw-label">구글 AI 답변 붙여넣기</label><textarea class="gw-textarea" id="gwPaste" placeholder="AI가 만든 답변을 붙여넣고 [적용]을 눌러 주세요">' + esc(gs().ui.pasteText || '') + '</textarea><div class="gw-row"><button type="button" class="gw-btn primary sm" data-g="applyAI">적용</button><button type="button" class="gw-btn sm ghost" data-g="clearPaste">지우기</button></div><p class="gw-note">JSON 또는 제목(성장한 부분·주요 강점·보완할 부분·오답 원인·보호자 코칭) 형식 모두 읽어요.</p>' : '') +
+    '<p class="gw-note">AI API가 연결되어 있지 않아 통계는 실제 기록으로 계산하고, 코칭 문장은 규칙으로 자동 생성합니다. 구글 AI 모드에 붙여 넣으면 더 자세한 문장으로 바꿀 수 있어요.</p>' +
+    '</section>';
+}
+function gRangeTabs(r){
+  const st = gs().ui;
+  const tabs = PERIODS.map(p => '<button type="button" class="gw-tab' + (r.period === p[0] ? ' on' : '') + '" data-g="period" data-arg="' + p[0] + '">' + p[1] + '</button>').join('');
+  return '<div class="gw-tabs">' + tabs + '</div>' +
+    '<div class="gw-range"><span>' + esc(r.s.replace(/-/g, '.')) + ' ~ ' + esc(r.e.replace(/-/g, '.')) + ' · ' + r.days + '일</span><span>비교 ' + esc(r.prev.s.slice(5).replace('-', '.')) + '~' + esc(r.prev.e.slice(5).replace('-', '.')) + '</span></div>' +
+    '<div class="gw-custom' + (r.period === 'custom' ? ' on' : '') + '"><input type="date" data-g-date="start" value="' + esc(r.s) + '" aria-label="시작일"><span>~</span><input type="date" data-g-date="end" value="' + esc(r.e) + '" aria-label="마지막 날"><button type="button" class="gw-btn sm" data-g="applyCustom">적용</button></div>';
+}
+function gEnglishDetail(m){
+  const pts = m.months.map(x => ({ label: x.label, v: x.ar === null ? null : Math.round(x.ar * 10) / 10 }));
+  const kindRows = m.enKinds, jRows = m.jLevels.slice(0, 8), bandRows = m.arBands;
+  return '<h3 style="font-size:12.5px;margin:12px 0 4px;color:#403d35">월별 평균 AR 추이</h3>' +
+    '<div class="gw-mini"><div><small>월별 평균 AR</small><b>' + (m.months.filter(x => x.ar !== null).slice(-1)[0] ? one(m.months.filter(x => x.ar !== null).slice(-1)[0].ar) : '—') + '</b></div><div><small>최근 30일</small><b>' + (m.ar30 === null ? '—' : one(m.ar30)) + '</b></div><div><small>최근 90일</small><b>' + (m.ar90 === null ? '—' : one(m.ar90)) + '</b></div></div>' +
+    gLineSVG(pts) +
+    '<p class="gw-note">평균 AR은 AR이 확인된 영어책만으로 계산해요(확인 ' + m.arN + '권). AR이 높다는 것만으로 독해력이 늘었다고 보지 않습니다.</p>' +
+    '<h3 style="font-size:12.5px;margin:14px 0 4px;color:#403d35">연도별 평균 AR</h3>' +
+    '<table class="gw-tbl"><thead><tr><th>연도</th><th>영어책</th><th>평균 AR</th></tr></thead><tbody>' + m.years.map(y => '<tr><td>' + y.y + '년</td><td>' + y.count + '권</td><td>' + (y.ar === null ? '—' : one(y.ar)) + '</td></tr>').join('') + '</tbody></table>' +
+    '<h3 style="font-size:12.5px;margin:14px 0 4px;color:#403d35">AR 구간 분포</h3>' + gBarsHTML(bandRows) +
+    '<h3 style="font-size:12.5px;margin:14px 0 4px;color:#403d35">J단계 분포</h3>' + gBarsHTML(jRows) +
+    '<h3 style="font-size:12.5px;margin:14px 0 4px;color:#403d35">도서 종류 분포</h3>' + gBarsHTML(kindRows) +
+    '<h3 style="font-size:12.5px;margin:14px 0 4px;color:#403d35">영어 독해 · 책 퀴즈 정답률</h3>' +
+    (m.reading.en.t ? '<div class="gw-mini"><div><small>정답률</small><b>' + pct(m.reading.en.c, m.reading.en.t) + '%</b></div><div><small>맞힌 문제</small><b>' + m.reading.en.c + '</b></div><div><small>푼 문제</small><b>' + m.reading.en.t + '</b></div></div>' : '<p class="gw-note">이 기간에 영어 독해·책 퀴즈 기록이 없어요.</p>');
+}
+function gKoreanDetail(m){
+  const c = m.cur;
+  const monthRows = m.months.map(x => '<tr><td>' + esc(x.label) + '</td><td>' + x.koCount + '권</td><td>' + nf(x.koPages) + '쪽</td></tr>').join('');
+  return '<div class="gw-mini"><div><small>읽은 권수</small><b>' + c.koCount + '권</b></div><div><small>쪽수</small><b>' + nf(c.koPages) + '</b></div><div><small>읽은 날</small><b>' + m.koDays + '일</b></div></div>' +
+    '<h3 style="font-size:12.5px;margin:12px 0 4px;color:#403d35">월별 한글책</h3>' +
+    (monthRows ? '<table class="gw-tbl"><thead><tr><th>월</th><th>권수</th><th>쪽수</th></tr></thead><tbody>' + monthRows + '</tbody></table>' : '<p class="gw-note">기록 없음</p>') +
+    '<h3 style="font-size:12.5px;margin:14px 0 4px;color:#403d35">JK단계 분포</h3>' + gBarsHTML(m.koLevels) +
+    '<h3 style="font-size:12.5px;margin:14px 0 4px;color:#403d35">분야 비율</h3>' + gBarsHTML(m.koKinds) +
+    '<h3 style="font-size:12.5px;margin:14px 0 4px;color:#403d35">평점 분포</h3>' + gBarsHTML(m.koRatings, 0, { muted: true, empty: '평점을 남긴 책이 없어요.' }) +
+    '<h3 style="font-size:12.5px;margin:14px 0 4px;color:#403d35">한글 독해 성취</h3>' +
+    (m.reading.ko.t ? '<div class="gw-mini"><div><small>정답률</small><b>' + pct(m.reading.ko.c, m.reading.ko.t) + '%</b></div><div><small>맞힌 문제</small><b>' + m.reading.ko.c + '</b></div><div><small>푼 문제</small><b>' + m.reading.ko.t + '</b></div></div>' : '<p class="gw-note">이 기간에 한글 독해·책 퀴즈 기록이 없어요.</p>');
+}
+function gSubjectDetail(m){
+  const rows = SUBJ.map(s => {
+    const o = m.curSub[s];
+    return '<tr><td>' + s + '</td><td>' + (o.t ? pct(o.c, o.t) + '%' : '—') + '</td><td>' + o.n + '개</td><td>' + (o.diff[0].t ? pct(o.diff[0].c, o.diff[0].t) + '%' : '—') + '</td><td>' + (o.diff[1].t ? pct(o.diff[1].c, o.diff[1].t) + '%' : '—') + '</td><td>' + (o.diff[2].t ? pct(o.diff[2].c, o.diff[2].t) + '%' : '—') + '</td></tr>';
+  }).join('');
+  const good = [], weak = [];
+  SUBJ.forEach(s => { m.curSub[s].good.forEach(u => good.push(s + ' ' + gUnitLabel(u.n))); m.curSub[s].weak.forEach(u => weak.push(s + ' ' + gUnitLabel(u.n))); });
+  return '<table class="gw-tbl"><thead><tr><th>과목</th><th>평균</th><th>단원</th><th>쉬움</th><th>중간</th><th>심화</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+    '<p class="gw-note">단원평가는 쉬움·중간·심화 3문항으로 채점해요. 학습한 단원만 집계하고, 아직 풀지 않은 단원은 평균에서 빼요.</p>' +
+    '<div class="gw-mini" style="grid-template-columns:1fr 1fr"><div><small>잘 이해한 단원</small><b style="font-size:12.5px">' + (good.length ? esc(good.slice(0, 4).join(', ')) : '—') + '</b></div><div><small>취약 단원</small><b style="font-size:12.5px">' + (weak.length ? esc(weak.slice(0, 4).join(', ')) : '—') + '</b></div></div>';
+}
+function gErrorDetail(m){
+  const weak = [];
+  SUBJ.forEach(s => m.curSub[s].weak.forEach(u => weak.push({ s, ...u })));
+  return (weak.length ? '<div class="gw-bars">' + weak.slice(0, 6).map(u => '<div class="gw-bar muted"><small>' + esc(u.s + ' ' + gUnitLabel(u.n)) + '</small><div class="track"><i style="width:' + (u.ok.filter(v => v === false).length / 3 * 100).toFixed(0) + '%"></i></div><b>' + u.ok.filter(v => v === false).length + '/3</b></div>').join('') + '</div>' : '<p class="gw-note">이 기간에 틀린 문항이 있는 단원이 없어요.</p>') +
+    '<p class="gw-note">오류 유형(개념 이해 부족·조건 누락·계산 실수 등)은 앱에 따로 기록되지 않아 <b>확인 필요</b>로 표시합니다. 복습 전후 비교도 다시 푼 기록이 있어야 계산할 수 있어요.</p>' +
+    '<p class="gw-note">풀이 시간이 길다는 이유만으로 이해력이 낮다고 판단하지 않습니다.</p>';
+}
+function gSavedHTML(){
+  const s = gs(); const list = s.saved || [];
+  if (!list.length) return '<p class="gw-note">저장한 리포트가 없어요. [리포트 저장]을 누르면 오늘 리포트가 남고, 다음 리포트와 비교할 수 있어요.</p>';
+  const rows = list.slice(0, 6).map(r => '<div class="gw-saved"><span class="d">' + esc(String(r.at).slice(5, 10).replace('-', '.')) + '</span><span class="m">' + esc(r.label || '') + ' · 영어 ' + nf(r.kpi.en) + '권 · AR ' + (r.kpi.ar === null ? '—' : one(r.kpi.ar)) + ' · 평가 ' + (r.kpi.ev === null ? '—' : r.kpi.ev + '점') + '</span><button type="button" class="gw-btn sm ghost" data-g="delReport" data-arg="' + esc(r.id) + '">삭제</button></div>').join('');
+  let cmp = '';
+  if (list.length >= 2) {
+    const a = list[1], b = list[0];
+    const d = (x, y) => (x === null || y === null || x === undefined || y === undefined) ? '—' : (y - x > 0 ? '+' : '') + (Math.round((y - x) * 10) / 10).toLocaleString('ko-KR');
+    cmp = '<h3 style="font-size:12.5px;margin:12px 0 4px;color:#403d35">이전 리포트와 비교</h3><table class="gw-tbl"><thead><tr><th>항목</th><th>' + esc(String(a.at).slice(0, 10)) + '</th><th>' + esc(String(b.at).slice(0, 10)) + '</th><th>변화</th></tr></thead><tbody>' +
+      '<tr><td>영어책</td><td>' + a.kpi.en + '권</td><td>' + b.kpi.en + '권</td><td>' + d(a.kpi.en, b.kpi.en) + '</td></tr>' +
+      '<tr><td>한글책</td><td>' + a.kpi.ko + '권</td><td>' + b.kpi.ko + '권</td><td>' + d(a.kpi.ko, b.kpi.ko) + '</td></tr>' +
+      '<tr><td>평균 AR</td><td>' + (a.kpi.ar === null ? '—' : one(a.kpi.ar)) + '</td><td>' + (b.kpi.ar === null ? '—' : one(b.kpi.ar)) + '</td><td>' + d(a.kpi.ar, b.kpi.ar) + '</td></tr>' +
+      '<tr><td>평가 평균</td><td>' + (a.kpi.ev === null ? '—' : a.kpi.ev + '점') + '</td><td>' + (b.kpi.ev === null ? '—' : b.kpi.ev + '점') + '</td><td>' + d(a.kpi.ev, b.kpi.ev) + '</td></tr></tbody></table>';
+  }
+  return rows + cmp;
+}
+function gRecommendHTML(m){
+  const low = m.axes.filter(a => a.cur !== null).sort((a, b) => a.cur - b.cur)[0];
+  const weak = []; SUBJ.forEach(s => m.curSub[s].weak.forEach(u => weak.push({ s, ...u })));
+  const btns = [];
+  if (weak[0]) btns.push('<button type="button" class="gw-btn sm" data-g="go" data-arg="learn|' + esc(weak[0].s) + '">' + esc(weak[0].s + ' ' + gUnitLabel(weak[0].n)) + ' 다시 풀기</button>');
+  btns.push('<button type="button" class="gw-btn sm" data-g="go" data-arg="read|ko">맞춤 한글 독해 문제</button>');
+  btns.push('<button type="button" class="gw-btn sm" data-g="go" data-arg="read|en">맞춤 영어 독해 문제</button>');
+  btns.push('<button type="button" class="gw-btn sm" data-g="go" data-arg="aiq|">읽은 책으로 AI 퀴즈</button>');
+  btns.push('<button type="button" class="gw-btn sm" data-g="go" data-arg="shelf|">관심 분야 책 찾기(책장)</button>');
+  return '<div class="gw-row">' + btns.join('') + '</div>' + (low ? '<p class="gw-note">가장 낮은 영역은 ' + esc(low.label) + ' ' + low.cur + '점이에요. 이 영역부터 한 단계씩 올려 보세요.</p>' : '');
+}
+
+function gHTML(){
+  const r = gRange(), m = gMetrics(r), coach = gCoachFor(m), st = gs().ui;
+  const who = (profile().name || '우리 아이') + (profile().grade ? ' · ' + profile().grade : '');
+  const anyData = m.cur.enCount + m.cur.koCount + m.cur.studyMin + m.cur.listenMin + m.evalN + m.readN;
+  return '<div class="gw-wrap">' +
+    '<div class="my-backrow" style="margin:0 0 2px"><button type="button" class="my-back" data-g="backMine">‹ 마이</button><button type="button" class="my-back" data-g="home" style="margin-left:6px">독서통계 ›</button></div>' +
+    '<section class="gw-card gw-hero"><div class="gw-kicker">PERSONAL LEARNING REPORT</div><h1>나의 학습 성장</h1><p class="gw-who">' + esc(who) + '</p>' +
+      '<div class="gw-hero-acts"><button type="button" class="gw-btn sm primary" data-g="home">독서통계로</button><button type="button" class="gw-btn sm" data-g="saveReport">리포트 저장</button><button type="button" class="gw-btn sm ghost" data-g="print">인쇄 · PDF</button></div></section>' +
+    '<section class="gw-card">' + gRangeTabs(r) + '</section>' +
+    (anyData ? '' : '<section class="gw-card"><p class="gw-note" style="margin:0">이 기간에는 아직 분석할 기록이 없어요. 책을 등록하거나 평가·학습을 풀면 바로 채워집니다.</p></section>') +
+    gKPI(m) +
+    '<section class="gw-card"><div class="gw-sec-h">' + gwIcon('chart') + '영역별 학습 역량</div>' +
+      '<p class="gw-note" style="margin:0 0 2px">현재 기간은 올리브 실선, 이전 기간은 베이지 점선이에요. 실제 평가 기록만 사용하고, 기록이 없는 영역은 미평가로 남깁니다.</p>' +
+      gRadarSVG(m.axes) + gAxisList(m) +
+      '<p class="gw-note" style="margin-top:8px">독서량이나 공부 시간만으로 사고력 점수를 만들지 않습니다.</p></section>' +
+    gCoachHTML(m, coach, !!st.editing) +
+    '<details class="gw-details"><summary>' + gwIcon('up') + '영어 독서 성장 자세히</summary><div class="gw-body">' + gEnglishDetail(m) + '</div></details>' +
+    '<details class="gw-details"><summary>' + gwIcon('up') + '한글 독서 성장 자세히</summary><div class="gw-body">' + gKoreanDetail(m) + '</div></details>' +
+    '<details class="gw-details"><summary>' + gwIcon('chart') + '교과 학습 성취도</summary><div class="gw-body">' + gSubjectDetail(m) + '</div></details>' +
+    '<details class="gw-details"><summary>' + gwIcon('alert') + '오답 · 메타인지 분석</summary><div class="gw-body">' + gErrorDetail(m) + '</div></details>' +
+    '<section class="gw-card"><div class="gw-sec-h">' + gwIcon('target') + '추천 학습 바로가기</div>' + gRecommendHTML(m) + '</section>' +
+    '<details class="gw-details"><summary>' + gwIcon('chart') + '저장한 리포트 · 이전 리포트 비교</summary><div class="gw-body">' + gSavedHTML() + '</div></details>' +
+    '<p class="gw-note" style="text-align:center;margin:4px 0 2px">성장 리포트는 개인의 학습 기록을 정리한 교육 참고 자료이며, 공식 지능·심리·학력 검사를 대신하지 않습니다.</p>' +
+    '</div>';
+}
+
+/* ---------- 홈 · 독서통계 카드 ---------- */
+function gHomeSummary(){
+  const r = gRange('month'), m = gMetrics(r);
+  const c = m.cur, p = m.prev;
+  const today = todayStr();
+  const d = new Date(today + 'T00:00:00');
+  const monthName = (d.getMonth() + 1) + '월';
+  const arNow = m.avgAR, arPrev = m.avgARPrev;
+  let arText = '기록 없음';
+  if (arNow !== null && arPrev !== null) arText = (arNow - arPrev >= 0 ? '+' : '−') + one(Math.abs(arNow - arPrev));
+  else if (arNow !== null) arText = one(arNow) + ' (비교 전)';
+  const scored = m.axes.filter(a => a.cur !== null);
+  let top = '';
+  if (scored.length) {
+    const gains = scored.filter(a => a.prev !== null).sort((a, b) => (b.cur - b.prev) - (a.cur - a.prev))[0];
+    top = gains && gains.cur - gains.prev > 0 ? gains.label + ' +' + (gains.cur - gains.prev) : scored.sort((a, b) => b.cur - a.cur)[0].label;
+  }
+  const goals = gGoalsFor(m);
+  const goal = goals.length ? goals[0].text : '평가·학습을 한 번 풀면 목표를 제안해 드려요';
+  const noData = !(c.enCount + c.koCount + m.evalN + m.readN);
+  return '<button type="button" class="gw-home" data-g="open"><div class="h"><b>이번 달 나의 성장</b><span>' + monthName + ' ›</span></div>' +
+    (noData ? '<div class="rows"><div class="r"><span>아직 성장을 분석할 기록이 없어요</span></div></div>'
+      : '<div class="rows"><div class="r"><span>영어 평균 AR 변화</span><b>' + esc(arText) + '</b></div>' +
+        '<div class="r"><span>가장 성장한 영역</span><b>' + esc(top || '평가 기록 없음') + '</b></div>' +
+        '<div class="r"><span>다음 학습 목표</span><b>' + esc(goal.length > 22 ? goal.slice(0, 21) + '…' : goal) + '</b></div></div>') +
+    '</button>';
+}
+function gEntryCard(){
+  return '<button type="button" class="gw-entry" data-g="open"><span class="ic">' + gwIcon('sprout') + '</span><span class="tx"><b>AI 성장 리포트</b><span>독서와 학습 기록을 종합 분석 · AI 종합 코칭</span></span><span class="cta">열기 ›</span></button>';
+}
+
+/* ---------- 이동 · 동작 ---------- */
+function gOpen(){
+  try { gPrevPage = (state.page !== 'growth' ? state.page : gPrevPage) || 'stats'; } catch (e) { gPrevPage = 'stats'; }
+  gInvalidate();
+  state.page = 'growth'; render(); window.scrollTo(0, 0);
+}
+function gBack(){
+  state.page = gPrevPage || 'stats'; render(); window.scrollTo(0, 0);
+}
+function gGo(arg){
+  const [page, v] = String(arg || '').split('|');
+  try {
+    if (page === 'learn') {
+      state.page = 'learn';
+      const b = document.createElement('button'); b.dataset.ln = 's:' + v; b.style.display = 'none';
+      document.body.appendChild(b); b.click(); b.remove();
+      if (window.woodLearnOpen) window.woodLearnOpen(); else render();
+      window.scrollTo(0, 0); return;
+    }
+    if (page === 'read') { state.page = 'reading'; if (window.woodAiQuiz) window.woodAiQuiz.setTab('builtin'); render(); window.scrollTo(0, 0); return; }
+    if (page === 'aiq') { state.page = 'reading'; if (window.woodAiQuiz) window.woodAiQuiz.setTab('aiq'); render(); window.scrollTo(0, 0); return; }
+    if (page === 'shelf') { state.page = 'shelf'; render(); window.scrollTo(0, 0); return; }
+    if (page === 'records') { state.page = 'records'; render(); window.scrollTo(0, 0); return; }
+  } catch (e) { /* noop */ }
+}
+function gAddGoalDaily(text){
+  const title = String(text || '').trim(); if (!title) return;
+  try {
+    const t = todayStr(), list = studyTemplates();
+    let tpl = list.find(x => x.title === title);
+    if (!tpl) { tpl = { id: uid(), title, start: t, active: true }; list.push(tpl); write(STUDY_TEMPLATES, list); }
+    updateDay(t, d => { d.studies = d.studies || []; if (!d.studies.some(x => x.id === tpl.id)) d.studies.push({ id: tpl.id, title, hours: 0, minutes: 0, memo: '' }); });
+    toast('매일 기록에 목표를 넣었어요');
+  } catch (e) { toast('매일 기록에 넣지 못했어요'); }
+}
+function gToggleGoal(idx, done){
+  const r = gRange(), m = gMetrics(r), s = gs(), k = growthKey(r);
+  const g = gGoalsFor(m)[Number(idx)]; if (!g) return;
+  s.goalDone = s.goalDone || {};
+  if (done) s.goalDone[k + '|' + g.text] = todayStr(); else delete s.goalDone[k + '|' + g.text];
+  gsave(); render();
+}
+function gEditTexts(){
+  const draft = {};
+  ['growth', 'strength', 'improve', 'errors'].forEach(k => { const el = document.querySelector('[data-g-edit="' + k + '"]'); draft[k] = el ? el.value.split('\n').map(x => x.trim()).filter(Boolean) : []; });
+  ['student', 'parent'].forEach(k => { const el = document.querySelector('[data-g-edit="' + k + '"]'); draft[k] = el ? el.value.trim() : ''; });
+  return draft;
+}
+function gPromptFor(m, coach){
+  const r = m.range, p = profile(), c = m.cur;
+  const lines = [];
+  lines.push('너는 초등학생의 독서·교과 학습 기록을 함께 보는 담임 교사이자 독서 코치야. 아래 실제 기록만 근거로 써 줘.');
+  lines.push('아이: ' + (p.name || '이름 미입력') + ' / ' + (p.grade || '학년 미입력'));
+  lines.push('기간: ' + r.s + ' ~ ' + r.e + ' (비교 기간 ' + r.prev.s + ' ~ ' + r.prev.e + ')');
+  lines.push('[실제 기록]');
+  lines.push('- 영어책: ' + c.enCount + '권 ' + c.enPages + '쪽 ' + c.enMin + '분, 평균 AR ' + (m.avgAR === null ? '기록 없음' : one(m.avgAR)) + ' (이전 ' + (m.avgARPrev === null ? '기록 없음' : one(m.avgARPrev)) + ')');
+  lines.push('- 한글책: ' + c.koCount + '권 ' + c.koPages + '쪽 ' + c.koMin + '분');
+  lines.push('- 집중듣기 ' + c.focusMin + '분 · 흘려듣기 ' + c.listenOnly + '분 · 공부 기록 ' + c.studyMin + '분 (기록한 날 ' + c.activeDays + '일)');
+  lines.push('- 교과 단원평가: ' + (m.evalPct === null ? '기록 없음' : m.evalPct + '% (' + m.evalCnt + '개 단원)') + ', 과목별 ' + SUBJ.map(s => s + ' ' + (m.curSub[s].t ? pct(m.curSub[s].c, m.curSub[s].t) + '%' : '-')).join(' · '));
+  lines.push('- 독해·책 퀴즈: ' + (m.readPct === null ? '기록 없음' : m.readPct + '% (' + m.readN + '문항)') + ' (영어 ' + (m.reading.en.t ? pct(m.reading.en.c, m.reading.en.t) + '%' : '-') + ', 한글 ' + (m.reading.ko.t ? pct(m.reading.ko.c, m.reading.ko.t) + '%' : '-') + ')');
+  lines.push('- 영역별 점수: ' + m.axes.map(a => a.label + ' ' + (a.cur === null ? '미평가' : a.cur)).join(' · '));
+  const weak = []; SUBJ.forEach(s => m.curSub[s].weak.forEach(u => weak.push(s + ' ' + u.g + '-' + u.m + ' ' + u.n + '단원')));
+  lines.push('- 틀린 단원: ' + (weak.length ? weak.join(', ') : '없음'));
+  lines.push('[요청]');
+  lines.push('1) 성장한 부분 3~4개(수치 근거 포함) 2) 주요 강점 최대 3개 3) 보완할 부분 최대 3개 4) 오답 원인과 해결 방법 5) 학생에게 하는 짧고 긍정적인 말 6) 보호자 코칭 7) 다음 학습 목표 최대 4개.');
+  lines.push('없는 수치·또래 평균·전국 순위·지능 점수는 절대 만들지 말고, 확인할 수 없으면 "확인 필요"라고 써 줘. 아이를 비교하거나 낙인찍는 표현은 쓰지 마.');
+  lines.push('아래 JSON 형식으로만 답해 줘: {"growth":["..."],"strength":["..."],"improve":["..."],"errors":["..."],"student":"...","parent":"...","goals":["..."]}');
+  return lines.join('\n');
+}
+function gApplyAI(raw){
+  const text = String(raw || '').trim(); if (!text) { toast('붙여넣은 내용이 없어요'); return; }
+  const s = gs(), r = gRange(), k = growthKey(r), m = gMetrics(r);
+  const cur = gCoachFor(m);
+  let data = null;
+  const jm = text.match(/\{[\s\S]*\}/);
+  if (jm) { try { data = JSON.parse(jm[0]); } catch (e) { data = null; } }
+  const norm = a => Array.isArray(a) ? a.map(x => String(x).replace(/^[\s•\-*·\d.]+/, '').trim()).filter(Boolean) : (a ? String(a).split('\n').map(x => x.replace(/^[\s•\-*·\d.]+/, '').trim()).filter(Boolean) : []);
+  if (data && (data.growth || data.strength || data.parent)) {
+    const next = { ...cur };
+    if (data.growth) next.growth = norm(data.growth).slice(0, 4);
+    if (data.strength) next.strength = norm(data.strength).slice(0, 3);
+    if (data.improve) next.improve = norm(data.improve).slice(0, 3);
+    if (data.errors) next.errors = norm(data.errors);
+    if (data.student) next.student = String(data.student);
+    if (data.parent) next.parent = String(data.parent);
+    if (data.goals) next.goals = norm(data.goals).slice(0, 4).map((t, i) => ({ id: uid(), text: t, link: (cur.goals[i] || {}).link || null, done: false }));
+    s.coach[k] = next; gsave(); toast('AI 코칭을 적용했어요'); render(); return;
+  }
+  /* 제목 기반 읽기 */
+  const secs = {}; let curKey = '';
+  text.split('\n').forEach(line => {
+    const t = line.trim();
+    if (!t) return;
+    if (/성장한\s*부분/.test(t)) { curKey = 'growth'; return; }
+    if (/주요\s*강점|강점\s*분석/.test(t)) { curKey = 'strength'; return; }
+    if (/보완할\s*(부분|영역)/.test(t)) { curKey = 'improve'; return; }
+    if (/오답\s*원인|오류\s*유형/.test(t)) { curKey = 'errors'; return; }
+    if (/학생용|아이에게/.test(t)) { curKey = 'student'; return; }
+    if (/보호자용|보호자\s*코칭|부모/.test(t)) { curKey = 'parent'; return; }
+    if (/다음\s*학습\s*목표/.test(t)) { curKey = 'goals'; return; }
+    if (!curKey) return;
+    (secs[curKey] = secs[curKey] || []).push(t.replace(/^[\s•\-*·\d.]+/, '').trim());
+  });
+  if (!Object.keys(secs).length) { toast('형식을 읽지 못했어요. JSON이나 제목을 포함해 붙여넣어 주세요'); return; }
+  const next = { ...cur };
+  ['growth', 'strength', 'improve', 'errors'].forEach(kk => { if (secs[kk] && secs[kk].length) next[kk] = secs[kk]; });
+  if (secs.student) next.student = secs.student.join(' ');
+  if (secs.parent) next.parent = secs.parent.join(' ');
+  if (secs.goals) next.goals = secs.goals.slice(0, 4).map((t, i) => ({ id: uid(), text: t, link: (cur.goals[i] || {}).link || null, done: false }));
+  s.coach[k] = next; gsave(); toast('AI 코칭을 적용했어요'); render();
+}
+function gSaveReport(){
+  const r = gRange(), m = gMetrics(r), coach = gCoachFor(m), goals = gGoalsFor(m), s = gs();
+  const rec = { id: uid(), at: new Date().toISOString(), from: r.s, to: r.e, label: r.label + ' ' + r.s.slice(5).replace('-', '.') + '~' + r.e.slice(5).replace('-', '.'),
+    kpi: { en: m.cur.enCount, ko: m.cur.koCount, ar: m.avgAR, ev: m.evalPct, read: m.readPct },
+    axes: m.axes.map(a => ({ k: a.key, v: a.cur })), coach: JSON.parse(JSON.stringify(coach)), goals: goals.map(g => ({ text: g.text, done: !!g.done })) };
+  s.saved = (s.saved || []).filter(x => !(x.from === rec.from && x.to === rec.to && String(x.at).slice(0, 10) === String(rec.at).slice(0, 10)));
+  s.saved.unshift(rec); s.saved = s.saved.slice(0, 24); gsave(); render();
+  toast('리포트를 저장했어요 · ' + r.s.slice(5).replace('-', '.') + '~' + r.e.slice(5).replace('-', '.'));
+}
+function gPrintDoc(r, m, coach, goals){
+  const p = profile();
+  const li = a => '<ul>' + a.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
+  return '<div class="gwp">' +
+    '<h1>나의 학습 성장 리포트</h1><p class="sub">' + esc(p.name || '우리 아이') + (p.grade ? ' · ' + esc(p.grade) : '') + ' · ' + esc(r.s) + ' ~ ' + esc(r.e) + ' (' + r.days + '일) · 출력 ' + todayStr() + '</p>' +
+    '<div class="k avoid"><div><small>영어책</small><b>' + m.cur.enCount + '권</b> ' + nf(m.cur.enPages) + '쪽 · ' + fmtMin(m.cur.enMin) + '</div><div><small>한글책</small><b>' + m.cur.koCount + '권</b> ' + nf(m.cur.koPages) + '쪽 · ' + fmtMin(m.cur.koMin) + '</div>' +
+    '<div><small>평균 AR</small><b>' + (m.avgAR === null ? '—' : one(m.avgAR)) + '</b> AR 확인 ' + m.arN + '권</div><div><small>평가 평균</small><b>' + (m.evalPct === null ? '—' : m.evalPct + '점') + '</b> 독해 ' + (m.readPct === null ? '미평가' : m.readPct + '점') + '</div></div>' +
+    '<h2>영역별 학습 역량</h2>' + gRadarSVG(m.axes) +
+    '<table><thead><tr><th>영역</th><th>현재</th><th>이전</th><th>근거</th></tr></thead><tbody>' + m.axes.map(a => '<tr><td>' + esc(a.label) + '</td><td>' + (a.cur === null ? '미평가' : a.cur) + '</td><td>' + (a.prev === null ? '—' : a.prev) + '</td><td>' + esc(a.src) + '</td></tr>').join('') + '</tbody></table>' +
+    '<h2>성장한 부분</h2>' + li(coach.growth) +
+    '<h2>주요 강점</h2>' + li(coach.strength) +
+    '<h2>보완할 부분</h2>' + li(coach.improve) +
+    '<h2>오답 원인 및 해결 방법</h2>' + li(coach.errors) +
+    '<h2>다음 학습 목표</h2>' + li(goals.map(g => (g.done ? '☑ ' : '☐ ') + g.text)) +
+    '<div class="box avoid"><b>학생에게</b><br>' + esc(coach.student) + '</div>' +
+    '<div class="box avoid"><b>보호자 코칭</b><br>' + esc(coach.parent) + '</div>' +
+    '<h2>상세 기록</h2>' +
+    '<div class="rows avoid"><div><span>최근 30일 평균 AR</span><span>' + (m.ar30 === null ? '—' : one(m.ar30)) + ' (' + m.ar30n + '권)</span></div>' +
+    '<div><span>최근 90일 평균 AR</span><span>' + (m.ar90 === null ? '—' : one(m.ar90)) + ' (' + m.ar90n + '권)</span></div>' +
+    '<div><span>집중듣기 / 흘려듣기</span><span>' + fmtMin(m.cur.focusMin) + ' / ' + fmtMin(m.cur.listenOnly) + '</span></div>' +
+    '<div><span>공부 기록</span><span>' + fmtMin(m.cur.studyMin) + ' (' + m.cur.activeDays + '일)</span></div></div>' +
+    '<table class="avoid"><thead><tr><th>과목</th><th>정답률</th><th>단원</th><th>쉬움</th><th>중간</th><th>심화</th></tr></thead><tbody>' + SUBJ.map(s => { const o = m.curSub[s]; return '<tr><td>' + s + '</td><td>' + (o.t ? pct(o.c, o.t) + '%' : '—') + '</td><td>' + o.n + '</td><td>' + (o.diff[0].t ? pct(o.diff[0].c, o.diff[0].t) + '%' : '—') + '</td><td>' + (o.diff[1].t ? pct(o.diff[1].c, o.diff[1].t) + '%' : '—') + '</td><td>' + (o.diff[2].t ? pct(o.diff[2].c, o.diff[2].t) + '%' : '—') + '</td></tr>'; }).join('') + '</tbody></table>' +
+    '<p class="sub" style="margin-top:10px">이 리포트는 앱에 기록된 개인 학습 자료를 정리한 교육 참고 자료이며, 공식 지능·심리·학력 검사를 대신하지 않습니다. AI 코칭 문장은 규칙으로 생성되었거나 보호자가 붙여넣은 내용입니다.</p>' +
+    '</div>';
+}
+function gPrint(){
+  try {
+    const r = gRange(), m = gMetrics(r), coach = gCoachFor(m), goals = gGoalsFor(m);
+    const old = document.getElementById('printArea'); if (old) old.remove();
+    const div = document.createElement('div'); div.id = 'printArea'; div.innerHTML = gPrintDoc(r, m, coach, goals);
+    document.body.appendChild(div);
+    document.body.classList.add('printing');
+    setTimeout(() => { try { window.print(); } catch (e) { /* noop */ } }, 250);
+    setTimeout(() => { document.body.classList.remove('printing'); const el = document.getElementById('printArea'); if (el) el.remove(); }, 6000);
+  } catch (e) { toast('인쇄 화면을 만들지 못했어요'); }
+}
+
+/* ---------- 연결 ---------- */
+views.growth = function(){ return gHTML(); };
+const baseStats = views.stats;
+views.stats = function(){ return gEntryCard() + baseStats(); };
+const baseHome = views.home;
+views.home = function(){ return gHomeSummary() + baseHome(); };
+
+const prevRenderG = render;
+render = function(){
+  prevRenderG();
+  try {
+    if (state.page === 'growth') {
+      document.querySelectorAll('nav.bottom [data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === 'settings'));
+    }
+  } catch (e) { /* noop */ }
+};
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-g]'); if (!el) return;
+  const a = el.dataset.g, arg = el.dataset.arg || '';
+  const st = gs().ui;
+  if (a === 'open') { gOpen(); return; }
+  if (a === 'backMine') { gBack(); return; }
+  if (a === 'home') { state.page = 'stats'; gInvalidate(); render(); window.scrollTo(0, 0); return; }
+  if (a === 'period') { st.period = arg; st.editing = false; gsave(); gInvalidate(); render(); window.scrollTo(0, 0); return; }
+  if (a === 'applyCustom') {
+    const s = document.querySelector('[data-g-date="start"]'), en = document.querySelector('[data-g-date="end"]');
+    if (s && en && s.value && en.value) { st.period = 'custom'; st.start = s.value; st.end = en.value; gsave(); render(); }
+    else toast('시작일과 마지막 날을 골라 주세요');
+    return;
+  }
+  if (a === 'edit') { st.editing = true; gsave(); render(); return; }
+  if (a === 'cancelEdit') { st.editing = false; gsave(); render(); return; }
+  if (a === 'saveEdit') {
+    const r = gRange(), k = growthKey(r), s = gs();
+    const d = gEditTexts();
+    s.coach[k] = { ...gCoachFor(gMetrics(r)), ...d, edited: true, at: new Date().toISOString() };
+    st.editing = false; gsave(); render(); toast('코칭을 저장했어요'); return;
+  }
+  if (a === 'regen') {
+    const r = gRange(), s = gs();
+    delete s.coach[growthKey(r)]; s.goalDone = {}; gsave(); render(); toast('기록으로 다시 만들었어요'); return;
+  }
+  if (a === 'goalDaily') { gAddGoalDaily(arg); return; }
+  if (a === 'prompt') {
+    const r = gRange(), m = gMetrics(r), coach = gCoachFor(m);
+    const text = gPromptFor(m, coach);
+    try { copyText(text); toast('프롬프트를 복사했어요 · 구글 AI 모드에 붙여넣으세요'); } catch (e) { toast('복사하지 못했어요'); }
+    return;
+  }
+  if (a === 'gai') {
+    const r = gRange(), m = gMetrics(r);
+    try { copyText(gPromptFor(m, gCoachFor(m))); } catch (e) { /* noop */ }
+    try { openExternal(googleAiUrl(gPromptFor(m, gCoachFor(m)))); } catch (e) { toast('브라우저를 열지 못했어요'); }
+    return;
+  }
+  if (a === 'pasteToggle') { st.paste = !st.paste; gsave(); render(); return; }
+  if (a === 'clearPaste') { st.pasteText = ''; gsave(); render(); return; }
+  if (a === 'applyAI') { const box = document.getElementById('gwPaste'); gApplyAI(box ? box.value : (gs().ui.pasteText || '')); return; }
+  if (a === 'saveReport') { gSaveReport(); return; }
+  if (a === 'print') { gPrint(); return; }
+  if (a === 'delReport') { const s = gs(); s.saved = (s.saved || []).filter(x => x.id !== arg); gsave(); render(); return; }
+  if (a === 'go') { gGo(arg); return; }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t && t.dataset && t.dataset.gGoal) { gToggleGoal(t.dataset.gGoal, t.checked); return; }
+  if (t && t.dataset && t.dataset.gDate) { const st = gs().ui; st.period = 'custom'; st[t.dataset.gDate] = t.value; gsave(); gInvalidate(); render(); }
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t && t.id === 'gwPaste') { const st = gs().ui; st.pasteText = t.value; gsave(); }
+});
+
+const prevBackG = window.__androidBack;
+window.__androidBack = function(){
+  try {
+    if (state.page === 'growth') {
+      if (gs().ui.editing) { gs().ui.editing = false; gsave(); render(); return true; }
+      gBack(); return true;
+    }
+  } catch (e) { /* noop */ }
+  return prevBackG ? prevBackG() : false;
+};
+
+window.woodGrowth = {
+  open: gOpen, range: () => gRange(), metrics: () => gMetrics(gRange()), coach: () => gCoachFor(gMetrics(gRange())),
+  goals: () => gGoalsFor(gMetrics(gRange())), saveReport: gSaveReport, print: gPrint,
+  home: gHomeSummary, entry: gEntryCard, state: () => gs(), invalidate: gInvalidate,
+  setPeriod: p => { gs().ui.period = p; gsave(); gInvalidate(); render(); },
+  prompt: () => { const m = gMetrics(gRange()); return gPromptFor(m, gCoachFor(m)); }
+};
+})();
+</script>
+
+<style id="wood-v38-my-css">
+/* ===== 우드 라이브러리 v3.8.0 · 공통 3색 체계 + 마이 3열 격자 (#3155 · #3164 · #3191) ===== */
+:root{--bg:#F0E9DC;--card:#FCF9F2;--line:#E3DACB;--line-strong:#D5C9B7;--ink:#494437;--sub:#89765C;--faint:#89765C;--brand:#465E43;--brand-ink:#3C5139;--brand-soft:#DFE8D6;--accent:#465E43;--accent-soft:#DFE8D6}
+html.dk{--bg:#262220;--card:#302B26;--line:#463F36;--ink:#F1EADF;--sub:#BBA98F;--faint:#BBA98F;--brand:#7C9169;--accent:#7C9169}
+body,body[data-bun-page]{--bg:#F0E9DC;--card:#FCF9F2;--line:#E3DACB;--line-strong:#D5C9B7;--ink:#494437;--sub:#89765C;--faint:#89765C;--brand:#52664b;--brand-ink:#3C5139;--brand-soft:#DFE8D6;--accent:#52664b;--accent-soft:#DCE3D2;background:#F0E9DC;color:#494437}
+html.dk body,html.dk body[data-bun-page]{--bg:#262220;--card:#302B26;--line:#463F36;--ink:#F1EADF;--sub:#BBA98F;--faint:#BBA98F;--accent:#7C9169;--accent-soft:#3A4535;background:#262220;color:#F1EADF}
+body[data-bun-page]::before{opacity:.1!important}
+body[data-bun-page="settings"]::before,body[data-bun-page="growth"]::before{display:none!important}
+body[data-bun-page="growth"]{background:#F0E9DC}
+body[data-bun-page="settings"]{background:#F0E9DC}
+/* 카드·구분선 */
+body[data-bun-page] .card,body[data-bun-page] .study-card,body[data-bun-page] .my-settings-group,body[data-bun-page] .v26-my .card,body[data-bun-page] .v26-report .card{background:#FCF9F2!important;border-color:#E3DACB!important}
+.v26-my .card,.v26-report .card{background:#FCF9F2!important;border-color:#E3DACB!important}
+/* 상단 메뉴바 */
+header,body[data-bun-page] header{background:#756149!important;background-image:none!important;color:#F8EFDE!important;border:0!important}
+header .hdr-text b{color:#F8EFDE!important}
+header .hdr-text small{color:#E8DAC2!important}
+header .hdr-mark{color:#F8EFDE!important}
+header .wood-hdr-btn,header .school-header{background:transparent!important;border:1.5px solid rgba(248,239,222,.42)!important;color:#F8EFDE!important;border-radius:9px!important;box-shadow:none!important}
+header .wood-hdr-btn.on,header .school-header.on{background:#465E43!important;border-color:#465E43!important;color:#F8EFDE!important}
+header .wood-hdr-btn svg,header .school-header svg{stroke:currentColor}
+/* 하단 메뉴바 */
+nav.bottom,nav.bottom:not(.x){background:#756149!important;background-image:none!important;border-top:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;color:#F8EFDE!important}
+nav.bottom button,nav.bottom button:not(.on){color:#F8EFDE!important;background:none!important;flex:1 1 0;min-width:0;border-radius:8px!important;gap:4px!important;justify-content:center!important;min-height:52px}
+nav.bottom button.on{background:#465E43!important;color:#F8EFDE!important}
+nav.bottom svg{width:26px!important;height:26px!important}
+nav.bottom img{width:26px!important;height:26px!important}
+nav.bottom .nav-label{font-size:10.5px!important;font-weight:700;line-height:1.1}
+html.dk nav.bottom,html.dk body[data-bun-page] nav.bottom{background:#756149!important}
+/* 버튼 색 통일 */
+body[data-bun-page] .btn.primary,body[data-bun-page] .btn.accent,.btn.primary,.btn.accent{background:#52664B!important;border-color:#52664B!important;color:#F8EFDE!important;box-shadow:none!important}
+body[data-bun-page] .btn:not(.primary):not(.accent):not(.danger):not(.yt-btn):not(.ghost),.btn:not(.primary):not(.accent):not(.danger):not(.ghost){background:#F1EADF!important;border-color:#E3DACB!important;color:#494437!important;box-shadow:none!important}
+body[data-bun-page] .btn.ghost,.btn.ghost{background:transparent!important;color:#89765C!important;border-color:#E3DACB!important}
+body[data-bun-page] .tile,body[data-bun-page] .tile:nth-child(4n+1),body[data-bun-page] .tile:nth-child(4n+2),body[data-bun-page] .tile:nth-child(4n+3),body[data-bun-page] .tile:nth-child(4n+4){background:#DFE8D6;border-color:#E3DACB}
+body[data-bun-page] .tile-lb{color:#4F5B45}
+body[data-bun-page] .seg,body[data-bun-page] .mini-seg{background:#EFE7D9}
+body[data-bun-page] .seg button.on,body[data-bun-page] .mini-seg button.on{background:#FCF9F2;color:#52664B}
+body[data-bun-page] .chip.on,html.dk body[data-bun-page] .chip.on{background:#52664B;color:#F8EFDE}
+/* 마이 화면 */
+.my-wrap{display:flex;flex-direction:column;gap:10px;padding-bottom:6px;min-width:0}
+.my-head{display:flex;flex-direction:column;gap:2px;margin:2px 12px 0}
+.my-head h1{font-family:'Noto Serif KR','Batang',serif;font-size:24px;font-weight:750;letter-spacing:-.03em;margin:0;color:#494437}
+.my-status{font-size:11.5px;color:#89765C;min-height:16px;line-height:1.4}
+.my-profile{display:flex;align-items:center;gap:11px;background:#FCF9F2;border:1px solid #E3DACB;border-radius:10px;padding:12px 13px;margin:0 12px}
+.my-profile .av{width:42px;height:42px;flex:none;border-radius:50%;background:#DFE8D6;color:#617855;display:grid;place-items:center}
+.my-profile .av svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.my-profile .tx{flex:1;min-width:0}
+.my-profile .tx b{display:block;font-size:15px;color:#494437;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.my-profile .tx small{display:block;font-size:11.5px;color:#89765C;margin-top:1px}
+.my-profile .btn{flex:none;min-height:34px;padding:0 10px;font-size:11.5px;border-radius:8px}
+.my-grp{font-size:11.5px;font-weight:750;color:#89765C;margin:4px 14px -2px;letter-spacing:.01em}
+.my-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 12px}
+@media(max-width:340px){.my-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.my-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:88px;box-sizing:border-box;border:1px solid #E3DACB;border-radius:10px;background:#FCF9F2;color:#494437;font:inherit;font-size:11.8px;font-weight:700;cursor:pointer;padding:9px 4px;text-align:center;line-height:1.28;word-break:keep-all;box-shadow:none}
+.my-card svg{width:26px;height:26px;flex:none;color:#847056;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.my-card.learn{background:#DFE8D6}
+.my-card.learn svg{color:#617855}
+.my-card:active{transform:scale(.985)}
+.my-subhead{display:flex;align-items:center;gap:9px;margin:2px 12px 0}
+.my-subhead h1{font-family:'Noto Serif KR','Batang',serif;font-size:19px;font-weight:750;margin:0;color:#494437;letter-spacing:-.03em}
+.my-back{border:1px solid #E3DACB;background:#FCF9F2;color:#494437;border-radius:8px;padding:7px 10px;font:inherit;font-size:12px;font-weight:750;cursor:pointer;white-space:nowrap}
+.my-subbody{min-width:0}
+.my-note{font-size:11.5px;color:#89765C;margin:0 14px}
+.my-backrow{display:flex;margin:0 12px 2px}
+/* 성장 리포트 아이콘 크기 보정 */
+.gw-wrap svg{width:17px;height:17px;flex:none;max-width:17px}
+.gw-wrap svg.gw-chart{width:100%;height:auto;max-width:100%}
+.gw-entry .ic svg{width:24px;height:24px;max-width:24px}
+.gw-wrap svg[viewBox="0 0 32 32"]{width:22px;height:22px;max-width:22px}
+</style>
+<script id="wood-v38-my">
+/* ===== 우드 라이브러리 v3.8.0 · 마이 3열 격자 (#3191) ===== */
+(() => {
+'use strict';
+let myScroll = 0;
+
+function myIcon(k){
+  const p = {
+    chart: '<path d="M4.5 20.5V10M10 20.5V5M15.5 20.5v-6M21 20.5V8"/><path d="M3 20.5h18"/>',
+    target: '<circle cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="4.4"/><circle cx="12" cy="12" r="1"/>',
+    sprout: '<path d="M12 20.6v-7.4"/><path d="M12 13.2c0-3.1 2.2-5.4 5.6-5.4 0 3.1-2.2 5.4-5.6 5.4Z"/><path d="M12 15.4c0-2.6-1.8-4.4-4.4-4.4 0 2.6 1.8 4.4 4.4 4.4Z"/><path d="M8.6 20.6h6.8"/>',
+    bookcheck: '<path d="M12 6.6C10 5.1 7.5 4.5 4.6 5.1v12.6c2.9-.6 5.4 0 7.4 1.6 2-1.6 4.5-2.2 7.4-1.6V5.1c-2.9-.6-5.4 0-7.4 1.5Z"/><path d="M12 6.6v12.7"/><path d="m9.4 11.6 1.5 1.5 2.9-3.1"/>',
+    sheet: '<path d="M14 3.4H7.2a1.7 1.7 0 0 0-1.7 1.7v13.8a1.7 1.7 0 0 0 1.7 1.7h9.6a1.7 1.7 0 0 0 1.7-1.7V7.8Z"/><path d="M14 3.4v4.4h4.5"/><path d="M9.2 12.4h5.6M9.2 16h5.6M12 12.4V16"/>',
+    database: '<ellipse cx="12" cy="5.8" rx="7.4" ry="2.8"/><path d="M4.6 5.8v12.4c0 1.6 3.3 2.8 7.4 2.8s7.4-1.2 7.4-2.8V5.8"/><path d="M4.6 12c0 1.6 3.3 2.8 7.4 2.8s7.4-1.2 7.4-2.8"/>',
+    user: '<circle cx="12" cy="8.2" r="3.9"/><path d="M4.8 20.4a7.2 7.2 0 0 1 14.4 0"/>',
+    palette: '<path d="M12 3.2a8.8 8.8 0 1 0 0 17.6c1.4 0 2-.9 2-1.9 0-1.4-1.3-1.7-1.3-2.9 0-1 .8-1.6 1.9-1.6h1.3a3.9 3.9 0 0 0 3.9-3.9c0-3.9-3.9-7.3-8.8-7.3Z"/><circle cx="8.4" cy="10" r=".9"/><circle cx="12" cy="7.6" r=".9"/><circle cx="15.4" cy="10" r=".9"/>',
+    grid: '<rect x="3.6" y="3.6" width="7" height="7" rx="1.5"/><rect x="13.4" y="3.6" width="7" height="7" rx="1.5"/><rect x="3.6" y="13.4" width="7" height="7" rx="1.5"/><rect x="13.4" y="13.4" width="7" height="7" rx="1.5"/>',
+    calcheck: '<rect x="3.8" y="5.2" width="16.4" height="15" rx="2.4"/><path d="M8 3.4v3.6M16 3.4v3.6M3.8 9.4h16.4"/><path d="m9 14.4 2.1 2.1 3.9-4.2"/>',
+    foldercheck: '<path d="M3.6 7.4A1.8 1.8 0 0 1 5.4 5.6h3.7l1.9 2h7.6a1.8 1.8 0 0 1 1.8 1.8v9.4a1.8 1.8 0 0 1-1.8 1.8H5.4a1.8 1.8 0 0 1-1.8-1.8Z"/><path d="m9.2 13.9 2 2 3.8-4"/>',
+    info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11.2v5M12 8h.01"/>',
+    back: '<path d="m14 6-6 6 6 6"/>'
+  };
+  return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (p[k] || p.info) + '</svg>';
+}
+const GROUPS = [
+  ['독서 및 학습', 'learn', [['stats','독서통계','chart'],['goal','독서목표','target'],['ai','AI 성장 리포트','sprout']]],
+  ['데이터 관리', '', [['audit','도서 점검','bookcheck'],['excel','엑셀 가져오기','sheet'],['backup','백업·복원','database']]],
+  ['환경 설정', '', [['users','사용자 관리','user'],['display','화면·글씨','palette'],['menuicon','메뉴·아이콘','grid'],['daily','매일 공부','calcheck'],['storage','저장 설정','foldercheck'],['about','앱 정보','info']]]
+];
+const TITLES = { stats:'독서통계', goal:'독서목표', ai:'AI 성장 리포트', audit:'도서 점검', excel:'엑셀 가져오기', backup:'백업·복원', users:'사용자 관리', display:'화면·글씨', menuicon:'메뉴·아이콘', daily:'매일 공부', storage:'저장 설정', about:'앱 정보' };
+
+function myGrid(){
+  const p = profile(), users = registeredUsers();
+  const grp = ([title, cls, items]) => '<div class="my-grp">' + title + '</div><div class="my-grid">' +
+    items.map(([k, label, ic]) => '<button type="button" class="my-card' + (cls ? ' ' + cls : '') + '" data-my="' + k + '">' + myIcon(ic) + '<span>' + label + '</span></button>').join('') + '</div>';
+  return '<div class="my-wrap"><div class="my-head"><h1>마이</h1><div class="my-status" id="myStatusSlot"></div></div>' +
+    '<div class="my-profile"><span class="av">' + myIcon('user') + '</span><div class="tx"><b>' + esc(p.name) + '</b><small>' + esc(p.grade || '학년 미입력') + ' · 사용자 ' + users.length + '명</small></div><button type="button" class="btn" data-act="openUsers">전환</button></div>' +
+    GROUPS.map(grp).join('') + '</div>';
+}
+function mySection(title){
+  const root = document.createElement('div'); root.innerHTML = settingsContent();
+  const out = [];
+  [...root.children].forEach(c => { const h = c.querySelector('h2'); if (h && h.textContent.trim() === title) out.push(c.outerHTML); });
+  return out.join('');
+}
+function myStorageScreen(){
+  return '<section class="card"><h2>저장 설정</h2>' +
+    '<p id="saveStatus" role="status">' + esc(saveMessage) + '</p>' +
+    '<p class="muted" style="margin-top:8px">자동 백업 폴더: <strong>' + esc(read('readingFolderName', '미지정')) + '</strong></p>' +
+    '<div class="row"><button class="btn" data-act="chooseFolder">백업 폴더 선택</button><button class="btn" data-act="disconnectFolder">폴더 연결 해제</button></div>' +
+    '<button class="btn" id="recoverInputButton" type="button" style="width:100%;margin-top:6px">마지막 입력 복원</button>' +
+    '<p class="muted" style="margin-top:8px">입력한 글자와 숫자는 이 기기에 바로 저장됩니다. 앱을 닫아도 남아 있고, 백업 파일을 따로 보관하면 다른 휴대폰에서도 이어 쓸 수 있어요.</p>' +
+    '<p class="muted">폴더 지정이 되는 브라우저에서는 사용자별 자동 백업 파일에 변경 내용을 저장합니다. 휴대폰에서는 내려받은 뒤 파일 앱에서 원하는 폴더로 옮겨 주세요.</p></section>';
+}
+function myBackupScreen(){
+  return backupCard() +
+    '<section class="card"><h2>백업 파일 관리</h2>' +
+    '<div class="row"><button class="btn" data-act="backup">⬇ 백업 저장</button><button class="btn" data-act="restore">⬆ 복원 · 병합</button></div>' +
+    '<button class="btn" data-act="beforeMergeBackup" style="width:100%;margin-top:6px">합치기 전 기록 다운로드</button>' +
+    (state.mergeFallback ? '<button class="btn" data-act="mergeFallbackDownload" style="width:100%;margin-top:6px">합친 기록 파일 다운로드</button>' : '') +
+    '<p class="muted" style="margin-top:8px">' + esc(state.mergeReport || '백업을 가져오면 기존 기록과 합칩니다. 적용 전에 변경 건수를 확인합니다.') + '</p>' +
+    '<p class="muted">백업에는 읽은 책·책장·매일 기록·프로필·메뉴·아이콘·공부 항목과 AI 성장 리포트(코칭·목표·저장한 리포트)가 함께 들어갑니다. 앱을 지우기 전에 꼭 한 번 저장해 주세요.</p></section>';
+}
+function myAboutScreen(){
+  return '<section class="card"><h2>앱 정보</h2>' +
+    '<div class="rows" style="display:grid;gap:6px;font-size:13px">' +
+    '<div style="display:flex;justify-content:space-between"><span style="color:#89765C">앱</span><b>우드 라이브러리</b></div>' +
+    '<div style="display:flex;justify-content:space-between"><span style="color:#89765C">버전</span><b>v3.8.0</b></div>' +
+    '<div style="display:flex;justify-content:space-between"><span style="color:#89765C">사용자</span><b>' + esc(profile().name) + '</b></div>' +
+    '<div style="display:flex;justify-content:space-between"><span style="color:#89765C">화면</span><b>' + document.documentElement.clientWidth + ' × ' + document.documentElement.clientHeight + '</b></div></div>' +
+    '<p class="muted" style="margin-top:10px">독서 기록·평가·학습 기록은 모두 이 기기 안에만 저장되고 외부로 보내지 않습니다. 구글 AI 모드에 붙여넣는 프롬프트는 보호자가 직접 눌렀을 때만 복사·전송됩니다.</p>' +
+    '<p class="muted">성장 리포트는 개인의 학습 기록을 정리한 교육 참고 자료이며 공식 지능·심리·학력 검사를 대신하지 않습니다.</p></section>';
+}
+function mySub(key){
+  const head = (title) => '<div class="my-subhead"><button type="button" class="my-back" data-my="back">‹ 마이</button><h1>' + title + '</h1></div>';
+  if (key === 'goal') return '<div class="my-wrap">' + head('독서목표') + '<div class="my-subbody v26-my"><section class="card">' + v26Goals() + '</section></div></div>';
+  if (key === 'audit') return '<div class="my-wrap">' + head('도서 점검') + '<div class="my-subbody v26-my"><section class="card"><h2>도서 데이터 점검</h2><div id="v26AuditBody">도서 현황을 계산하는 중…</div><p class="muted">AR 미확인·표지·쪽수·저자가 비어 있는 책을 찾아 채울 수 있게 보여 줍니다.</p></section></div></div>';
+  if (key === 'excel') return '<div class="my-wrap">' + head('엑셀 가져오기') + '<div class="my-subbody">' + mySection('엑셀·CSV 가져오기') + '</div></div>';
+  if (key === 'backup') return '<div class="my-wrap">' + head('백업·복원') + '<div class="my-subbody">' + myBackupScreen() + '</div></div>';
+  if (key === 'users') return '<div class="my-wrap">' + head('사용자 관리') + '<div class="my-subbody">' + userPanel() + mySection('기록장 설정') + '</div></div>';
+  if (key === 'display') return '<div class="my-wrap">' + head('화면·글씨') + '<div class="my-subbody">' + displaySection() + '</div></div>';
+  if (key === 'menuicon') return '<div class="my-wrap">' + head('메뉴·아이콘') + '<div class="my-subbody">' + bottomSettings() + iconSection() + '</div></div>';
+  if (key === 'daily') return '<div class="my-wrap">' + head('매일 공부') + '<div class="my-subbody">' + menuSection() + '</div></div>';
+  if (key === 'storage') return '<div class="my-wrap">' + head('저장 설정') + '<div class="my-subbody">' + myStorageScreen() + '</div></div>';
+  if (key === 'about') return '<div class="my-wrap">' + head('앱 정보') + '<div class="my-subbody">' + myAboutScreen() + '</div></div>';
+  return myGrid();
+}
+function myRender(){
+  const sub = state.mySub && TITLES[state.mySub] ? state.mySub : '';
+  if (!sub) return myGrid();
+  if (sub === 'stats') return myGrid();
+  return mySub(sub);
+}
+views.settings = myRender;
+
+function myOpen(key){
+  if (key === 'stats') { state.page = 'stats'; render(); window.scrollTo(0, 0); return; }
+  if (key === 'ai') { if (window.woodGrowth) window.woodGrowth.open(); return; }
+  myScroll = window.scrollY || window.pageYOffset || 0;
+  state.mySub = key; render(); window.scrollTo(0, 0);
+}
+function myBack(){
+  state.mySub = ''; render();
+  const y = myScroll; setTimeout(() => { try { window.scrollTo(0, y); } catch (e) { /* noop */ } }, 0);
+}
+
+/* 상단 저장 상태 줄·제목 정리, 감사 화면 채우기 */
+const prevRenderMy = render;
+render = function(){
+  prevRenderMy();
+  if (state.page !== 'settings') return;
+  try {
+    document.querySelectorAll('#app > .wood-heading').forEach(el => el.remove());
+    const st = document.getElementById('wood25Status'), slot = document.getElementById('myStatusSlot');
+    if (st && slot) { st.setAttribute('style', 'font-size:11.5px;color:#89765C;background:none;padding:0;text-align:left;line-height:1.4'); slot.appendChild(st); }
+    else if (st && !slot) { st.style.display = 'none'; }
+    if (state.mySub === 'audit') {
+      const d = document.getElementById('v26-audit');
+      if (d && !d.open) { d.open = true; try { d.dispatchEvent(new Event('toggle')); } catch (e) { /* noop */ } }
+      const body = document.getElementById('v26AuditBody');
+      if (body && (body.textContent || '').indexOf('도서 현황을 계산하는 중') >= 0) {
+        const calcs = document.createElement('div');
+        const a = loadShelf(), b = loadBooks();
+        const sum = list => { const en = list.filter(x => x.cat === '영어책읽기'); return [['전체 기록', list.length], ['영어책', en.length], ['한글책', list.filter(x => x.cat === '한글책읽기').length], ['AR 미확인', en.filter(x => wood23AR(x) === null).length], ['표지 미입력', list.filter(x => !x.cover).length], ['쪽수 미입력', list.filter(x => ['영어책읽기', '한글책읽기'].includes(x.cat) && !(Number(x.pages) > 0)).length], ['저자 미입력', list.filter(x => !String(x.author || '').trim()).length]]; };
+        calcs.innerHTML = '<div class="v26-audit-grid">' + [['읽을책', a], ['읽은책', b]].map(([t, list]) => '<div><h3>' + t + '</h3>' + sum(list).map(([k, v]) => '<div style="display:flex;justify-content:space-between;border-bottom:1px dotted #E3DACB;padding:3px 0;font-size:12px"><span>' + k + '</span><b>' + Number(v).toLocaleString('ko-KR') + '</b></div>').join('') + '</div>').join('') + '</div>';
+        body.innerHTML = calcs.innerHTML;
+      }
+    }
+  } catch (e) { /* noop */ }
+};
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-my]'); if (!el) return;
+  const k = el.dataset.my;
+  if (k === 'back') { myBack(); return; }
+  myOpen(k);
+});
+
+const prevBackMy = window.__androidBack;
+window.__androidBack = function(){
+  try {
+    if (state.page === 'settings' && state.mySub) { myBack(); return true; }
+    if (state.page === 'stats') { state.page = 'settings'; state.mySub = ''; render(); window.scrollTo(0, 0); return true; }
+  } catch (e) { /* noop */ }
+  return prevBackMy ? prevBackMy() : false;
+};
+
+/* 독서통계 화면: 마이로 돌아가기 */
+const gwStats = views.stats;
+views.stats = function(){
+  return '<div class="my-backrow"><button type="button" class="my-back" data-act="backToMy">‹ 마이</button></div>' + gwStats();
+};
+acts.backToMy = () => { state.page = 'settings'; state.mySub = ''; render(); window.scrollTo(0, 0); };
+acts.openGrowth = () => { try { window.woodGrowth && window.woodGrowth.open(); } catch (e) { /* noop */ } };
+acts.openUsers = () => { state.page = 'settings'; state.mySub = 'users'; render(); window.scrollTo(0, 0); };
+
+window.woodMy = { open: myOpen, back: myBack, sub: () => state.mySub, grid: myGrid };
+})();
+</script>
+
+<style id="wood-v38-screens-css">
+/* ===== 우드 라이브러리 v3.8.0 · 홈·매일·책장·등록 통합 리디자인 (#3210) ===== */
+.sn-wrap{display:flex;flex-direction:column;gap:10px;min-width:0;padding-bottom:4px}
+.sn-card{background:#FCF9F2;border:1px solid #E3DACB;border-radius:10px;padding:13px;margin:0 12px;box-sizing:border-box;min-width:0}
+.sn-card.soft{background:#DFE8D6;border-color:#D3DFC7}
+.sn-card h2{font-size:13.5px;font-weight:750;color:#494437;margin:0 0 8px;letter-spacing:-.02em}
+.sn-date{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 12px;background:#FCF9F2;border:1px solid #E3DACB;border-radius:10px;padding:8px 10px}
+.sn-date .dbtn{border:1px solid #E3DACB;background:#FCF9F2;color:#494437;border-radius:9px;padding:9px 11px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.sn-date .dmid{flex:1;min-width:0;text-align:center}
+.sn-date .dmid b{display:block;font-size:15px;color:#494437;letter-spacing:-.02em}
+.sn-date .dmid small{display:block;font-size:11px;color:#89765C}
+.sn-date .dmid small{margin-top:3px;font-size:11px;color:#89765C;font-weight:600}
+.sn-date .dbtn{border:0;background:#F1EADF}
+.sn-date .dmid input{width:100%;border:0;background:transparent;padding:2px;font:inherit;font-size:15px;font-weight:750;color:#494437;text-align:center}
+.sn-total{display:flex;align-items:center;gap:10px}
+.sn-total .big{flex:1;min-width:0}
+.sn-total .big b{font-size:26px;font-weight:800;color:#465E43;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.sn-total .big b small{font-size:.5em;margin-left:2px;color:#617855}
+.sn-total .big p{margin:3px 0 0;font-size:11.5px;color:#89765C}
+.sn-total .go{flex:none}
+.sn-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sn-grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sn-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:84px;border:1px solid #E3DACB;border-radius:10px;background:#FCF9F2;color:#494437;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;padding:9px 4px;text-align:center;line-height:1.25;position:relative;box-sizing:border-box}
+.sn-tile img{width:32px;height:32px;object-fit:contain;display:block}
+.sn-tile b{font-size:13px;color:#465E43;font-variant-numeric:tabular-nums}
+.sn-tile small{font-size:10.5px;color:#89765C;font-weight:600}
+.sn-tile.on{background:#DFE8D6;border-color:#B9CBAC}
+.sn-tile .dot{position:absolute;top:8px;right:8px;width:6px;height:6px;border-radius:50%;background:#617855}
+.sn-study{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:76px;border:1px solid #E3DACB;border-radius:10px;background:#FCF9F2;color:#494437;font:inherit;font-size:11px;font-weight:700;cursor:pointer;padding:8px 3px;text-align:center;line-height:1.2;box-sizing:border-box;position:relative}
+.sn-study svg{width:24px;height:24px;color:#847056;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sn-study b{font-size:11.5px;color:#465E43;font-variant-numeric:tabular-nums}
+.sn-study .t{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.8px}
+.sn-study.add{border-style:dashed;color:#89765C}
+.sn-bars{display:flex;gap:5px;align-items:flex-end;justify-content:space-between;padding:6px 0 2px;height:74px}
+.sn-bars>div{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:9.5px;color:#89765C;min-width:0}
+.sn-bars i{width:72%;background:#9DB292;display:block;border-radius:3px 3px 0 0}
+.sn-cal summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:44px;cursor:pointer;font-size:13px;font-weight:750;color:#494437}
+.sn-cal summary::-webkit-details-marker{display:none}
+.sn-cal summary:after{content:'⌄';color:#89765C}
+.sn-cal[open] summary:after{content:'⌃'}
+.sn-cal .cgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:4px}
+.sn-cal .cgrid .w{text-align:center;font-size:10px;color:#89765C;padding:2px 0}
+.sn-cal .cday{position:relative;border:0;background:none;border-radius:8px;min-height:34px;font:inherit;font-size:12px;color:#494437;cursor:pointer}
+.sn-cal .cday.has i{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);width:5px;height:5px;border-radius:50%;background:#617855}
+.sn-cal .cday.sel{background:#DFE8D6;font-weight:800;color:#465E43}
+.sn-cal .cday.today{box-shadow:inset 0 0 0 1.5px #B9CBAC}
+.sn-cal .cday.sun{color:#9a5c48}.sn-cal .cday.sat{color:#4a6a80}
+.sn-day h3{font-size:12.5px;margin:10px 0 4px;color:#494437}
+.sn-empty{font-size:11.5px;color:#89765C;margin:4px 0}
+.sn-seg{display:flex;gap:6px;margin:0 12px}
+.sn-seg button{flex:1;border:1px solid #E3DACB;background:#F1EADF;color:#89765C;border-radius:9px;padding:9px 6px;font:inherit;font-size:12.5px;font-weight:750;cursor:pointer}
+.sn-seg button.on{background:#465E43;border-color:#465E43;color:#F8EFDE}
+.sn-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sn-quick button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:72px;border:1px solid #E3DACB;border-radius:10px;background:#DFE8D6;color:#4F5B45;font:inherit;font-size:11.5px;font-weight:750;cursor:pointer;padding:8px 4px}
+.sn-quick svg{width:24px;height:24px;color:#617855;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sn-stat3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sn-stat3>div{background:#F1EADF;border:1px solid #E3DACB;border-radius:9px;padding:9px 8px;text-align:center;min-width:0}
+.sn-stat3 small{display:block;font-size:10.5px;color:#89765C}
+.sn-stat3 b{display:block;font-size:16px;color:#465E43;font-variant-numeric:tabular-nums;margin-top:2px}
+.sn-meta{display:flex;gap:10px;justify-content:space-between;font-size:11px;color:#89765C;margin-top:7px;flex-wrap:wrap}
+.sn-mgr{margin:0 12px;border:1px solid #E3DACB;border-radius:10px;background:#FCF9F2;padding:0 13px}
+.sn-mgr>summary{list-style:none;display:flex;align-items:center;min-height:46px;cursor:pointer;font-size:12.5px;font-weight:750;color:#494437}
+.sn-mgr>summary::-webkit-details-marker{display:none}
+.sn-mgr>summary:after{content:'⌄';margin-left:auto;color:#89765C}
+.sn-mgr[open]>summary:after{content:'⌃'}
+.sn-mgr .body{padding:2px 0 12px;display:flex;flex-direction:column;gap:7px}
+.sn-sheet{position:fixed;inset:0;z-index:60;background:rgba(44,38,30,.42);display:flex;align-items:flex-end;justify-content:center}
+.sn-sheet .box{width:min(100%,640px);background:#FCF9F2;border-radius:14px 14px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-sizing:border-box;max-height:86vh;overflow:auto}
+.sn-sheet h3{margin:0 0 10px;font-size:15px;color:#494437}
+.sn-sheet .row{display:flex;gap:8px}
+.sn-sheet .row>*{flex:1}
+.sn-sheet label.lbl{display:block;font-size:11.5px;color:#89765C;font-weight:700;margin:8px 0 4px}
+.sn-sheet input,.sn-sheet textarea{width:100%;border:1px solid #E3DACB;background:#F7F1E5;border-radius:8px;padding:9px;font:inherit;font-size:13px;color:#494437;box-sizing:border-box}
+.sn-sheet .ok{background:#465E43;border-color:#465E43;color:#F8EFDE;flex:1}
+.sn-sheet .cancel{background:#F1EADF;border-color:#E3DACB;color:#494437;flex:1}
+.sn-sheet .del{background:transparent;border-color:#E3DACB;color:#9a5c48;width:100%;margin-top:8px}
+.sn-search{display:flex;gap:6px;align-items:center}
+.sn-search input{flex:1;min-width:0;border:1px solid #E3DACB;background:#F7F1E5;border-radius:9px;padding:11px;font:inherit;font-size:13px;color:#494437;box-sizing:border-box}
+.sn-search .ic{width:44px;height:44px;flex:none;border:1px solid #E3DACB;border-radius:9px;background:#DFE8D6;color:#617855;display:grid;place-items:center;cursor:pointer}
+.sn-ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
+.sn-quick .sn-ic,.sn-study .sn-ic{width:24px;height:24px;vertical-align:middle}
+.sn-search .ic .sn-ic{width:22px;height:22px;vertical-align:middle}
+.sn-sheet .btn.ok{background:#465E43!important;border-color:#465E43!important;color:#F8EFDE!important}
+.sn-sheet .btn.cancel{background:#F1EADF!important;border-color:#E3DACB!important;color:#494437!important}
+.sn-rowline{display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px dotted #E3DACB;min-width:0}
+.sn-rowline:last-child{border-bottom:0}
+.sn-rowline .cv{width:34px;height:46px;flex:none;border-radius:4px;overflow:hidden;background:#EDE5D6;display:grid;place-items:center}
+.sn-rowline .cv img{width:100%;height:100%;object-fit:cover;display:block}
+.sn-rowline .tx{flex:1;min-width:0}
+.sn-rowline .tx b{display:block;font-size:12.5px;color:#494437;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sn-rowline .tx small{display:block;font-size:11px;color:#89765C;margin-top:1px}
+.sn-rowline .lv{flex:none;font-size:10.5px;font-weight:800;color:#617855;background:#DFE8D6;border-radius:5px;padding:2px 6px}
+.sn-details{margin:0 12px;border:1px solid #E3DACB;border-radius:10px;background:#FCF9F2;padding:0 13px}
+.sn-details>summary{list-style:none;min-height:46px;display:flex;align-items:center;cursor:pointer;font-size:12.5px;font-weight:750;color:#494437}
+.sn-details>summary::-webkit-details-marker{display:none}
+.sn-details>summary:after{content:'⌄';margin-left:auto;color:#89765C}
+.sn-details[open]>summary:after{content:'⌃'}
+.sn-details .body{padding:2px 0 12px}
+@media print{body[data-bun-page="home"] .sn-cal,body[data-bun-page="home"] .sn-quick{display:none!important}}
+</style>
+<script id="wood-v38-screens">
+/* ===== 우드 라이브러리 v3.8.0 · 홈·매일·책장·등록 리디자인 (#3210) ===== */
+(() => {
+'use strict';
+const EN = '영어책읽기', KO = '한글책읽기';
+let studyModal = null;
+
+function snIcon(k){
+  const p = {
+    scan: '<path d="M4 8V5.6A1.6 1.6 0 0 1 5.6 4H8M16 4h2.4A1.6 1.6 0 0 1 20 5.6V8M20 16v2.4a1.6 1.6 0 0 1-1.6 1.6H16M8 20H5.6A1.6 1.6 0 0 1 4 18.4V16"/><path d="M4.4 12h15.2"/>',
+    ar: '<path d="M4 6.4h16M4 12h16M4 17.6h16"/><circle cx="15.4" cy="6.4" r="2.1" fill="#DFE8D6"/>',
+    library: '<path d="M4 20.4V9.6L12 4l8 5.6v10.8"/><path d="M9 20.4v-6h6v6"/>',
+    compass: '<circle cx="12" cy="12" r="8.4"/><path d="m9.2 14.8 1.6-4.4 4.4-1.6-1.6 4.4Z"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    camera: '<path d="M4.4 8.6h3l1.4-2h6.4l1.4 2h3v10.4H4.4Z"/><circle cx="12" cy="13.4" r="3.2"/>',
+    gallery: '<rect x="3.8" y="5.4" width="16.4" height="13.2" rx="2"/><circle cx="8.6" cy="10" r="1.4"/><path d="m5.2 16.6 4.4-4 3.2 2.8 3-2.6 3 3.4"/>',
+    math: '<path d="M6 5.4h5M8.5 5.4v6M6 14.6l5 5M11 14.6l-5 5"/><path d="M15 6.4h4M15 11.4h4M15 16.4h4"/>',
+    flask: '<path d="M9.4 4h5.2M10.4 4v5.2L5.6 18a1.6 1.6 0 0 0 1.4 2.4h10a1.6 1.6 0 0 0 1.4-2.4L13.6 9.2V4"/><path d="M8.2 14.4h7.6"/>',
+    music: '<circle cx="8" cy="17" r="2.6"/><circle cx="17" cy="15" r="2.6"/><path d="M10.6 17V7.6l9-1.6V15"/>',
+    movie: '<rect x="3.6" y="5.6" width="16.8" height="12.8" rx="2.2"/><path d="m10.4 9.4 4.6 2.6-4.6 2.6Z"/>',
+    sport: '<path d="M4 9.6h3.2l1.4-1.6h6.8l1.4 1.6H20"/><path d="M6.6 9.6v8M17.4 9.6v8M4 13.6h16"/><path d="M9 17.6v2M15 17.6v2"/>',
+    hobby: '<path d="M12 3.6a8.4 8.4 0 1 0 0 16.8c1.3 0 1.9-.9 1.9-1.8 0-1.3-1.2-1.6-1.2-2.7 0-1 .7-1.5 1.8-1.5h1.2a3.7 3.7 0 0 0 3.7-3.7c0-3.8-3.7-7.1-8.4-7.1Z"/>',
+    book: '<path d="M12 6.6C10 5.1 7.5 4.5 4.6 5.1v12.6c2.9-.6 5.4 0 7.4 1.6 2-1.6 4.5-2.2 7.4-1.6V5.1c-2.9-.6-5.4 0-7.4 1.5Z"/><path d="M12 6.6v12.7"/>',
+    chev: '<path d="m9 6 6 6-6 6"/>'
+  };
+  return '<svg class="sn-ic" viewBox="0 0 24 24" aria-hidden="true">' + (p[k] || p.book) + '</svg>';
+}
+function studyIconOf(title){
+  const t = String(title || '');
+  if (/수학|연산|계산/.test(t)) return 'math';
+  if (/과학|탐구|실험/.test(t)) return 'flask';
+  if (/피아노|음악|악기|바이올린/.test(t)) return 'music';
+  if (/영어|영상|비디오|유튜브|듣기/.test(t)) return 'movie';
+  if (/운동|줄넘기|체육|수영|자전거/.test(t)) return 'sport';
+  if (/미술|그림|취미|만들기|코딩/.test(t)) return 'hobby';
+  return 'book';
+}
+function snTimeOf(date, cat){
+  const d = getDay(date), x = (d.categories || {})[cat];
+  if (!x) return 0;
+  return (Number(x.hours) || 0) * 60 + (Number(x.minutes) || 0);
+}
+function snDay(date){
+  const d = getDay(date), byId = Object.fromEntries(loadBooks().map(b => [b.id, b]));
+  const out = {};
+  CATS.forEach(c => { const x = (d.categories || {})[c.key] || { items: [] }; out[c.key] = (x.items || []).map(id => byId[id]).filter(Boolean); });
+  return out;
+}
+function snDateRow(date){
+  const today = todayStr(), dt = new Date(date + 'T00:00:00');
+  const short = d => { const x = new Date(d + 'T00:00:00'); return (x.getMonth() + 1) + '.' + x.getDate() + ' ' + '일월화수목금토'[x.getDay()]; };
+  return '<div class="sn-date"><button type="button" class="dbtn" data-sn="day|-1">‹ ' + short(addDays(date, -1)) + '</button>' +
+    '<div class="dmid"><input type="date" id="snDayPick" value="' + esc(date) + '" aria-label="기록 날짜"><small>' + dt.getFullYear() + '년 ' + (dt.getMonth() + 1) + '월 ' + dt.getDate() + '일 ' + '일월화수목금토'[dt.getDay()] + '요일' + (date === today ? ' · 오늘' : '') + '</small></div>' +
+    '<button type="button" class="dbtn" data-sn="day|1">' + short(addDays(date, 1)) + ' ›</button></div>';
+}
+
+/* ---------- 홈 ---------- */
+function snHome(){
+  const today = todayStr(), date = state.homeDay || today;
+  const dt = new Date((state.homeAnchor || today) + 'T00:00:00'), y = dt.getFullYear(), m = dt.getMonth();
+  const eff = effectiveDates(), books = loadBooks(), days = loadDays();
+  const rec = new Set(books.map(b => eff(b)).filter(Boolean));
+  days.forEach(d => { if ((d.studies || []).length || CATS.some(c => { const x = d.categories[c.key]; return x && (x.items.length || x.hours || x.minutes); })) rec.add(d.date); });
+  const todays = books.filter(b => eff(b) === date);
+  const readBooks = todays.filter(b => ['영어책읽기', '한글책읽기'].includes(b.cat));
+  const pages = bookPages(readBooks);
+  const mins = CATS.reduce((a, c) => a + snTimeOf(date, c.key), 0) + studyMinutes(getDay(date));
+  const tile = c => {
+    const list = todays.filter(b => b.cat === c.key);
+    const has = list.length || snTimeOf(date, c.key);
+    const val = c.reading ? '<b>' + bookPages(list).toLocaleString() + '쪽</b><small>' + list.length + '권</small>' : '<b>' + fmtMin(snTimeOf(date, c.key)) + '</b><small>' + (list.length ? list.length + '권' : '기록') + '</small>';
+    return '<button type="button" class="sn-tile' + (has ? ' on' : '') + '" data-sn="cat|' + esc(c.key) + '">' + (iconSrc(c.key) ? menuIconHtml(c.key, '', 'width:32px;height:32px;object-fit:contain') : '') + '<span>' + esc(TILE_LABEL[c.key] || c.label) + '</span>' + val + (has ? '<i class="dot"></i>' : '') + '</button>';
+  };
+  const wk = range('week', date), wv = Array.from({ length: 7 }, (_, i) => bookPages(books.filter(b => eff(b) === addDays(wk[0], i))));
+  const wmax = Math.max(1, ...wv);
+  const first = new Date(y, m, 1).getDay(), lastD = new Date(y, m + 1, 0).getDate();
+  const cells = [...Array(first).fill(null), ...Array.from({ length: lastD }, (_, i) => i + 1)];
+  const grid = cells.map(d => {
+    if (!d) return '<span></span>';
+    const k = y + '-' + pad(m + 1) + '-' + pad(d), wd = new Date(y, m, d).getDay(), has = rec.has(k);
+    return '<button type="button" class="cday' + (has ? ' has' : '') + (k === date ? ' sel' : '') + (k === today ? ' today' : '') + (wd === 0 ? ' sun' : wd === 6 ? ' sat' : '') + '" data-sn="pick|' + k + '" aria-label="' + (m + 1) + '월 ' + d + '일"><span>' + d + '</span>' + (has ? '<i></i>' : '') + '</button>';
+  }).join('');
+  const rowOf = b => '<div class="sn-rowline">' + '<span class="cv">' + coverImage(b) + '</span>' + '<span class="tx"><b>' + esc(b.title) + '</b><small>' + [b.pages ? b.pages + '쪽' : '', b.score ? b.score + '점' : '', b.author || ''].filter(Boolean).map(esc).join(' · ') + '</small></span>' + (() => { const lv = b.cat === '영어책읽기' ? (wood23AR(b) !== null ? String(wood23AR(b)) : personalJLevel(b)) : String(b.level || ''); return lv && lv !== '미분류' ? '<span class="lv">' + esc(lv) + '</span>' : ''; })() + '</div>';
+  const dayLists = CATS.filter(c => (todays.filter(b => b.cat === c.key).length)).map(c => '<h3>' + esc(c.label) + ' · ' + todays.filter(b => b.cat === c.key).length + '권</h3>' + todays.filter(b => b.cat === c.key).map(rowOf).join('')).join('');
+  const studies = studyRows(getDay(date), true).filter(x => (Number(x.hours) || 0) * 60 + (Number(x.minutes) || 0) || String(x.memo || '').trim());
+  const studyHtml = studies.length ? '<h3>학습 기록</h3>' + studies.map(x => '<p class="sn-empty" style="color:#494437">· ' + esc(x.title || '공부') + ' · ' + fmtMin((Number(x.hours) || 0) * 60 + (Number(x.minutes) || 0)) + (x.memo ? ' — ' + esc(x.memo) : '') + '</p>').join('') : '';
+  return '<div class="sn-wrap">' +
+    snDateRow(date) +
+    '<section class="sn-card soft"><div class="sn-total"><div class="big"><b>' + pages.toLocaleString() + '<small>쪽</small></b><p>읽은 책 ' + readBooks.length + '권 · 공부 ' + fmtMin(mins) + '</p></div><button type="button" class="btn primary go" data-sn="go|records">＋ 기록 입력</button></div></section>' +
+    '<div class="sn-grid2" style="margin:0 12px">' + CATS.map(tile).join('') + '</div>' +
+    (window.woodGrowth ? window.woodGrowth.home() : '') +
+    '<section class="sn-card"><h2>주간 독서량 <span style="float:right;font-weight:700;color:#617855">' + wv.reduce((a, b) => a + b, 0).toLocaleString() + '쪽</span></h2><div class="sn-bars">' +
+      wv.map((v, i) => '<div><span>' + (v || '') + '</span><i style="height:' + Math.max(2, v / wmax * 46) + 'px"></i><span>' + '월화수목금토일'[i] + '</span></div>').join('') + '</div></section>' +
+    '<details class="sn-card sn-cal"><summary>독서 달력 · ' + (m + 1) + '월 <span style="font-size:11px;color:#89765C;font-weight:600">' + (state.homeCal !== false ? '' : '') + '</span></summary><div style="display:flex;justify-content:space-between;align-items:center;margin:2px 0 4px"><button type="button" class="dbtn" data-sn="mon|-1" style="border:1px solid #E3DACB;background:#F1EADF;border-radius:8px;padding:5px 9px;font:inherit;font-size:11.5px;cursor:pointer">‹</button><b style="font-size:12.5px">' + y + '년 ' + (m + 1) + '월</b><button type="button" class="dbtn" data-sn="mon|1" style="border:1px solid #E3DACB;background:#F1EADF;border-radius:8px;padding:5px 9px;font:inherit;font-size:11.5px;cursor:pointer">›</button></div><div class="cgrid">' + '일월화수목금토'.split('').map(w => '<span class="w">' + w + '</span>').join('') + grid + '</div></details>' +
+    '<section class="sn-card sn-day"><h2>' + (date === today ? '오늘의 독서' : date.slice(5).replace('-', '월 ') + '일') + ' 기록</h2>' + (dayLists || '<p class="sn-empty">이 날 읽은 책이 없어요.</p>') + studyHtml + '</section>' +
+    '</div>';
+}
+views.home = snHome;
+
+/* ---------- 매일 ---------- */
+function snRecords(){
+  const date = state.date || todayStr();
+  const sel = CATS.find(c => c.key === state.recCat) || CATS[0];
+  state.recCat = sel.key;
+  const d = getDay(date), byId = Object.fromEntries(loadBooks().map(b => [b.id, b]));
+  const x = (d.categories || {})[sel.key] || { hours: 0, minutes: 0, items: [] };
+  const items = (x.items || []).map(id => byId[id]).filter(Boolean);
+  const [sh, sm] = shownTime(x, sel.key, date);
+  const photos = photosOf(date, sel.key);
+  const stepper = (field, val, max, label) => '<div class="step"><button type="button" data-act="timeStep" data-arg="' + esc(sel.key) + '|' + field + '|-1" aria-label="' + label + ' 줄이기">−</button><span class="val"><input type="number" inputmode="numeric" min="0" max="' + max + '" data-time="' + field + '" data-cat="' + esc(sel.key) + '" value="' + val + '" aria-label="' + label + '"><small>' + label + '</small></span><button type="button" data-act="timeStep" data-arg="' + esc(sel.key) + '|' + field + '|1" aria-label="' + label + ' 늘리기">＋</button></div>';
+  const catTile = c => {
+    const t = snTimeOf(date, c.key), n = ((d.categories || {})[c.key] || {}).items || [];
+    return '<button type="button" class="sn-tile' + (c.key === sel.key ? ' on' : '') + '" data-act="recCat" data-arg="' + esc(c.key) + '">' + (iconSrc(c.key) ? menuIconHtml(c.key, '', 'width:32px;height:32px;object-fit:contain') : '') + '<span>' + esc(c.label) + '</span><b>' + (c.reading ? n.length + '권' : fmtMin(t)) + '</b>' + (t || n.length ? '<i class="dot"></i>' : '') + '</button>';
+  };
+  const rows = studyRows(d).filter(r => !r.retired);
+  const studyCards = rows.map(r => '<button type="button" class="sn-study" data-sn="study|' + esc(r.id) + '">' + snIcon(studyIconOf(r.title)) + '<span class="t">' + esc(r.title || '공부') + '</span><b>' + ((Number(r.hours) || 0) * 60 + (Number(r.minutes) || 0) ? fmtMin((Number(r.hours) || 0) * 60 + (Number(r.minutes) || 0)) : '0분') + '</b></button>').join('');
+  return '<div class="sn-wrap">' +
+    snDateRow(date) +
+    '<div class="sn-grid2" style="margin:0 12px">' + CATS.map(catTile).join('') + '</div>' +
+    '<section class="sn-card"><h2>' + esc(sel.label) + ' 기록 <button type="button" class="link" style="float:right;font-size:11.5px" data-act="registerCategory" data-arg="' + esc(sel.key) + '">＋ 책 등록</button></h2>' +
+      '<div class="time-entry">' + stepper('hours', sh, 24, '시간') + stepper('minutes', sm, 59, '분') + '</div>' +
+      '<div class="entry-tools" style="margin-top:8px"><label class="btn ghost small">' + snIcon('camera') + ' 찍기<input type="file" accept="image/*" capture="environment" hidden data-photo-cat="' + esc(sel.key) + '"></label><label class="btn ghost small">' + snIcon('gallery') + ' 갤러리<input type="file" accept="image/*" hidden data-photo-cat="' + esc(sel.key) + '"></label></div>' +
+      (photos.length ? '<div class="photo-row">' + photos.map((u, i) => '<div class="photo-item"><a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="기록 사진"></a><button type="button" data-act="delPhoto" data-arg="' + esc(sel.key) + '|' + i + '" aria-label="사진 삭제">✕</button></div>').join('') + '</div>' : '') +
+      (items.length ? items.map(b => '<div class="sn-rowline">' + '<span class="cv">' + coverImage(b) + '</span>' + '<span class="tx"><b>' + esc(b.title) + '</b><small>' + [b.pages ? b.pages + '쪽' : '', b.author || ''].filter(Boolean).map(esc).join(' · ') + '</small></span><button type="button" class="btn tiny ghost" data-act="unlink" data-arg="' + esc(sel.key) + '|' + esc(b.id) + '">삭제</button></div>').join('') : '<p class="sn-empty">이 항목에 연결된 책이 없어요. 책을 등록하면 이 날 기록에 함께 들어갑니다.</p>') +
+    '</section>' +
+    '<section class="sn-card"><h2>공부 기록 <button type="button" class="link" style="float:right;font-size:11.5px" data-sn="studyAdd|">＋ 공부 추가</button></h2>' +
+      '<div class="sn-grid3">' + studyCards + '<button type="button" class="sn-study add" data-sn="studyAdd|">' + snIcon('plus') + '<span class="t">공부 추가</span></button></div>' +
+      '<p class="sn-empty" style="margin-top:7px">카드를 누르면 시간·메모를 그 자리에서 고칠 수 있어요.</p></section>' +
+    (studyModal ? snStudySheet(studyModal) : '') +
+    '</div>';
+}
+function snStudySheet(id){
+  const d = getDay(state.date || todayStr());
+  const r = studyRows(d).find(x => x.id === id) || { id, title: '', hours: 0, minutes: 0, memo: '' };
+  return '<div class="sn-sheet" data-sn="sheetBg"><div class="box" role="dialog" aria-label="공부 기록 입력">' +
+    '<h3>' + (id === 'new' ? '공부 추가' : '공부 기록') + '</h3>' +
+    '<label class="lbl">공부할 내용</label><input data-study="title" data-id="' + esc(id) + '" value="' + esc(r.title || '') + '" placeholder="예: 수학 문제집, 피아노">' +
+    '<label class="lbl">공부 시간</label><div class="row"><input type="number" min="0" data-study="hours" data-id="' + esc(id) + '" value="' + (Number(r.hours) || 0) + '" aria-label="시간"><input type="number" min="0" max="59" data-study="minutes" data-id="' + esc(id) + '" value="' + (Number(r.minutes) || 0) + '" aria-label="분"></div>' +
+    '<label class="lbl">메모</label><textarea rows="3" data-study="memo" data-id="' + esc(id) + '">' + esc(r.memo || '') + '</textarea>' +
+    '<div class="row" style="margin-top:12px"><button type="button" class="btn ok" data-sn="studyClose|">확인</button><button type="button" class="btn cancel" data-sn="studyClose|">닫기</button></div>' +
+    (id === 'new' ? '' : '<button type="button" class="btn del" data-study-delete="' + esc(id) + '">매일 항목에서 빼기</button>') +
+    '</div></div>';
+}
+views.records = snRecords;
+
+/* ---------- 책장 ---------- */
+function snLangSeg(kind){
+  const cur = kind === 'shelf' ? (state.shelfCat || EN) : (state.filterCat || EN);
+  return '<div class="sn-seg">' + [[EN, '영어책'], [KO, '한글책']].map(([k, l]) => '<button type="button" class="' + (cur === k ? 'on' : '') + '" data-sn="' + (kind === 'shelf' ? 'shelfCat' : 'bookCat') + '|' + k + '">' + l + '</button>').join('') + '</div>';
+}
+function snShelfStats(cat){
+  const list = loadShelf().filter(b => b.cat === cat);
+  if (cat === EN) {
+    const ar = list.map(b => wood23AR(b)).filter(v => v !== null);
+    const rate = list.length ? Math.round(ar.length / list.length * 100) : 0;
+    const avg = ar.length ? (ar.reduce((a, b) => a + b, 0) / ar.length) : null;
+    return '<section class="sn-card"><div class="sn-stat3"><div><small>전체</small><b>' + nf2(list.length) + '권</b></div><div><small>AR 확인</small><b>' + nf2(ar.length) + '권</b></div><div><small>AR 미확인</small><b>' + nf2(list.length - ar.length) + '권</b></div></div><div class="sn-meta"><span>AR 확인율 <b style="color:#465E43">' + rate + '%</b></span><span>평균 AR <b style="color:#465E43">' + (avg === null ? '—' : (Math.round(avg * 10) / 10).toFixed(1)) + '</b></span></div></section>';
+  }
+  const lv = list.filter(b => { const v = String(b.level || '').trim(); return v && !['미분류', '단계 미입력', 'JK-'].includes(v); });
+  return '<section class="sn-card"><div class="sn-stat3"><div><small>전체</small><b>' + nf2(list.length) + '권</b></div><div><small>JK 확인</small><b>' + nf2(lv.length) + '권</b></div><div><small>미분류</small><b>' + nf2(list.length - lv.length) + '권</b></div></div><div class="sn-meta"><span>JK 확인율 <b style="color:#465E43">' + (list.length ? Math.round(lv.length / list.length * 100) : 0) + '%</b></span><span>읽은 책 <b style="color:#465E43">' + nf2(loadBooks().filter(b => b.cat === KO).length) + '권</b></span></div></section>';
+}
+const nf2 = n => Number(n || 0).toLocaleString('ko-KR');
+function snShelf(){
+  state.shelfAdding = true;
+  state.searchCat = state.shelfCat || EN;
+  const cat = state.searchCat;
+  const view = shelfPageView(), ids = shelfPickIds();
+  return libraryNav() + snLangSeg('shelf') +
+    '<div class="sn-wrap" style="margin-top:10px">' +
+    snShelfStats(cat) +
+    '<section class="sn-card"><div class="sn-search"><input id="snShelfQ" value="' + esc(state.shelfQuery || '') + '" placeholder="제목 · 저자 · ISBN 검색" aria-label="책장 검색" data-sn-input="shelfQuery"><button type="button" class="ic" data-sn="search|shelf" aria-label="검색">' + snIcon('compass') + '</button></div>' +
+      '<div style="margin-top:8px">' + shelfSortBox() + '</div></section>' +
+    '<div class="sn-quick">' +
+      '<button type="button" data-scan="shelf">' + snIcon('scan') + '바코드</button>' +
+      '<button type="button" data-sn="ar|">' + snIcon('ar') + 'AR 검색</button>' +
+      '<button type="button" data-sn="loan|">' + snIcon('library') + '도서관 조회</button></div>' +
+    '<details class="sn-mgr" id="shelfLoanBox"><summary>도서관 대출현황 · ' + esc(loanEntries().map(e => e.name || e.label || '').filter(Boolean).slice(0, 2).join(', ')) + '</summary><div class="body">' + loanBar() + '</div></details>' +
+    '<details class="sn-mgr" id="shelfManage"><summary>책장 관리</summary><div class="body">' +
+      '<div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn small" data-act="woodDedupe" data-arg="shelf">중복 정리</button><button type="button" class="btn small" data-sn="ar|">미확인 AR 일괄 검색</button></div>' +
+      (cat === EN ? '<div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="btn small" data-wood29-move="auto">한글책 자동 찾기 · 이동</button><button type="button" class="btn small ghost" data-wood29-move="selected">선택 도서 이동</button></div>' : '') +
+      '<div>' + woodArToolbar('shelf') + '</div>' +
+      '<details class="tool-box"><summary>엑셀 · 표지 도구</summary><div class="tool-body">' +
+        '<label class="lbl">가져올 분류</label><select id="impCat"><option value="auto">분류 열·시트 이름으로 영어/한글 구분</option><option value="영어책읽기">영어 책장</option><option value="한글책읽기">한글 책장</option></select>' +
+        '<label class="btn" style="width:100%;margin-top:8px">엑셀·CSV 파일 선택<input type="file" id="shelfFile" accept=".xlsx,.xls,.csv" hidden></label>' +
+        '<p id="impStatus">' + esc(state.importReport || '') + '</p>' +
+        '<label class="lbl">읽은 날짜</label><input type="date" id="shelfDate" value="' + esc(state.date) + '">' +
+        '<p class="muted">읽기완료 시 선택한 날짜의 읽은 책으로 이동합니다.</p>' +
+        '<div class="row" style="margin-top:8px"><button type="button" class="btn primary" data-act="shelfUpload">엑셀 가져오기 · 책 추가</button><button type="button" class="btn ghost" data-act="shelfTemplate">양식 다운로드</button></div>' +
+        '<div class="row" style="margin-top:8px"><button type="button" class="btn ghost" data-act="shelfExcel">엑셀(.xlsx) 저장</button><button type="button" class="btn ghost" data-act="shelfSettings">책장 이름·아이콘</button></div>' +
+        '<div class="row" style="margin-top:8px"><button type="button" class="btn ghost" data-repair-covers ' + (state.coverRepairBusy ? 'disabled' : '') + '>전체 표지 이미지 찾기</button><button type="button" class="btn ghost" data-stop-covers>중지</button></div>' +
+        '<p class="muted" id="shelfCoverStatus">' + esc(state.coverRepairReport || '') + '</p>' +
+      '</div></details></div></details>' +
+    (ids.length ? '<section class="sn-card"><div class="sn-meta" style="margin:0"><span>선택 ' + ids.length + '권</span><span><button type="button" class="btn tiny ghost" data-sn="pickClear|">선택 해제</button></span></div><div class="row" style="margin-top:8px"><button type="button" class="btn primary" data-act="woodComplete">읽기완료</button><button type="button" class="btn" data-wood29-move="selected">이동</button><button type="button" class="btn danger" data-act="woodDeleteShelf">삭제</button></div></section>' : '') +
+    '<section class="sn-card" style="padding:6px 8px"><div class="sn-meta" style="margin:0 4px 4px"><span>' + esc(navCfg().shelf.label || '책장') + ' · ' + nf2(view.total) + '권</span><span><button type="button" class="btn tiny ghost" data-sn="pageAll|">현재 페이지 선택</button></span></div>' + shelfTable(view) + (view.pager || '') + '</section>' +
+    '</div>';
+}
+views.shelf = snShelf;
+
+/* ---------- 등록 ---------- */
+function snSearch(){
+  const cats = CATS.filter(c => state.page !== 'shelf' || [EN, KO].includes(c.key));
+  if (state.myTab === 'my') return categoryNav() + viewMyRecords();
+  return categoryNav() +
+    '<div class="sn-wrap" style="margin-top:10px">' +
+    '<section class="sn-card">' +
+      '<div class="sn-grid2" style="gap:6px;margin-bottom:9px">' + cats.map(c => '<button type="button" class="sn-tile' + (c.key === state.searchCat ? ' on' : '') + '" style="min-height:64px;flex-direction:row;gap:8px" data-act="registerCategory" data-arg="' + esc(c.key) + '">' + (iconSrc(c.key) ? menuIconHtml(c.key, '', 'width:26px;height:26px;object-fit:contain') : '') + '<span>' + esc(c.label) + '</span></button>').join('') + '</div>' +
+      '<div class="sn-search"><input id="sQ" value="' + esc(state.q) + '" placeholder="책 제목 또는 ISBN" aria-label="책 제목 또는 ISBN"><button type="button" class="ic" data-scan="search" aria-label="바코드로 찾기">' + snIcon('scan') + '</button></div>' +
+      toolsFor('sQ') +
+      '<div class="row" style="margin-top:8px"><button type="button" class="btn primary" data-act="search">검색</button><button type="button" class="btn ghost" data-act="manual">직접 등록</button>' + ((state.lastScan || (state.lastResults && state.lastResults.length) || String(state.q || '').trim()) ? ytIcon() : '') + '</div>' +
+      '<p class="muted" id="sStatus" style="margin-top:8px">' + esc(state.nlNote || '제목이나 ISBN을 넣으면 책 정보를 찾습니다. (Google Books · Open Library)') + '</p>' +
+      '<div class="res-list">' + state.lastResults.map((b, i) => '<div class="row" style="flex-wrap:nowrap"><button type="button" class="res" data-act="result" data-arg="' + i + '">' + coverImage(b) + '<span class="bt"><b>' + esc(b.title) + '</b><small>' + esc(b.author || '저자 미상') + (b.pub ? ' · ' + esc(b.pub) : '') + (b.pages ? ' · ' + b.pages + '쪽' : '') + '</small></span></button><button type="button" class="btn tiny" style="flex:0 0 auto" data-act="copyTitle" data-arg="' + i + '" aria-label="책 제목 복사">복사</button>' + ytIcon(b.title) + '</div>').join('') + '</div>' +
+      (!state.lastResults.length && state.nlNote && state.q ? '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><a class="btn tiny ghost" style="text-decoration:none" target="_blank" rel="noopener" href="https://search.kyobobook.co.kr/search?keyword=' + esc(encodeURIComponent(state.q)) + '">교보문고</a><a class="btn tiny ghost" style="text-decoration:none" target="_blank" rel="noopener" href="https://www.aladin.co.kr/search/wsearchresult.aspx?SearchWord=' + esc(encodeURIComponent(state.q)) + '">알라딘</a><a class="btn tiny ghost" style="text-decoration:none" target="_blank" rel="noopener" href="https://search.naver.com/search.naver?where=book&query=' + esc(encodeURIComponent(state.q)) + '">네이버 책</a></div>' : '') +
+      '<p class="muted" id="autoNote" style="margin-top:8px">입력은 자동으로 저장됩니다.</p>' +
+    '</section>' +
+    '<section class="sn-card" id="formCard" style="display:none;padding:10px"></section>' +
+    '</div>';
+}
+views.search = snSearch;
+
+/* 기본 필드만 먼저, 나머지는 상세 입력 펼치기 */
+const baseRenderForm = renderForm;
+renderForm = function(){
+  const b = state.draft, el = $('formCard');
+  if (!el) return;
+  if (!b) { el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  const score = Number(b.score) || 0;
+  el.innerHTML = '<h2>등록 정보 ' + ytIcon() + '</h2>' +
+    '<div><label class="lbl">책 제목</label><input id="fTitle" value="' + esc(b.title) + '"></div>' +
+    '<div class="grid2" style="margin-top:8px"><div><label class="lbl">분류</label><select id="fCat">' + CATS.filter(c => state.page !== 'shelf' || [EN, KO].includes(c.key)).map(c => '<option value="' + c.key + '" ' + (c.key === b.cat ? 'selected' : '') + '>' + c.label + '</option>').join('') + '</select></div>' +
+    '<div><label class="lbl">등록 날짜</label><input type="date" id="fDate" value="' + (b.date || state.date) + '"></div></div>' +
+    '<button type="button" class="btn primary" data-act="save" style="width:100%;margin-top:12px;min-height:48px">' + (state.page === 'shelf' ? '책장에 등록하기' : '책 등록하기') + '</button>' +
+    '<details class="sn-details" style="margin:10px 0 0;background:#F7F1E5"><summary>상세 입력 펼치기</summary><div class="body">' +
+      '<div class="bookhead">' + coverImage(b, true) + '<div><b>' + esc(b.title) + '</b><div class="muted">' + esc(b.author || '저자 미상') + '</div></div></div>' +
+      '<div><label class="lbl">저자</label><input id="fAuthor" value="' + esc(b.author || '') + '"></div>' +
+      '<div style="margin-top:8px"><label class="lbl">ISBN (표지 검색용)</label><input id="fIsbn" value="' + esc(b.isbn || '') + '" placeholder="책 뒤의 978 또는 979로 시작하는 번호">' +
+        '<div class="form-tools"><button type="button" class="btn small ghost" data-scan="isbn" aria-label="ISBN 바코드 · 카메라 열기">ISBN 바코드</button><label class="btn small ghost">표지 찍기<input type="file" id="fCover" accept="image/*" capture="environment" hidden></label><label class="btn small ghost">표지 사진<input type="file" id="fCover2" accept="image/*" hidden></label><button type="button" class="btn small ghost" data-act="draftCover">표지 다시 확인</button></div></div>' +
+      '<div class="grid2" style="margin-top:8px">' +
+        '<div><label class="lbl">평점</label><input type="hidden" id="fScore" value="' + score + '"><div class="star-row" id="fScoreRow">' + [1, 2, 3, 4, 5].map(n => '<button type="button" class="star' + (score >= n ? ' on' : '') + '" data-act="setScore" data-arg="' + n + '" aria-label="' + n + '점">★</button>').join('') + '<button type="button" class="star-clear" data-act="setScore" data-arg="0" aria-label="평점 지우기">없음</button></div></div>' +
+        '<div class="full" id="fDomainWrap" ' + (b.cat === KO ? '' : 'hidden') + ' aria-label="한글책 분류"><div class="domain-row">' + DOMAINS.map(d => '<button type="button" class="chip-pill' + ((b.domain || b.bookKind || '') === d ? ' on' : '') + '" data-act="setDomain" data-arg="' + esc(d) + '">' + esc(d) + '</button>').join('') + '</div></div>' +
+        (listenCat(b.cat) ? '<div><label class="lbl">듣기 시간 (분)</label><input id="fListen" type="number" min="0" value="' + (b.listen ?? '') + '" placeholder="예: 80"></div>' : '') +
+        levelInput(b, 'f') +
+        '<div data-reading-field ' + (listenCat(b.cat) ? 'hidden' : '') + '><label class="lbl">쪽수</label><input id="fPages" type="number" min="0" value="' + (b.pages || '') + '"></div>' +
+        '<div class="full"><label class="lbl">한 줄 감상</label><textarea id="fMemo" rows="2">' + esc(b.memo || '') + '</textarea></div>' +
+      '</div></div></details>';
+};
+
+/* ---------- 동작 ---------- */
+function snSetDate(v){ state.date = v; if (state.page === 'home') { state.homeDay = v; state.homeAnchor = v; } render(); }
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-sn]'); if (!el) return;
+  const [k, v] = String(el.dataset.sn).split('|');
+  if (k === 'day') { snSetDate(addDays(state.date || todayStr(), Number(v))); if (state.page === 'home') { state.homeDay = addDays(state.homeDay || todayStr(), Number(v)); } render(); return; }
+  if (k === 'mon') { const d = new Date((state.homeAnchor || todayStr()) + 'T00:00:00'); d.setMonth(d.getMonth() + Number(v)); state.homeAnchor = ymd(d); render(); return; }
+  if (k === 'pick') { state.homeDay = v; state.homeAnchor = v.slice(0, 7) + '-01'; render(); return; }
+  if (k === 'cat') { state.recCat = v; state.page = 'records'; render(); window.scrollTo(0, 0); return; }
+  if (k === 'go') { state.page = v; render(); window.scrollTo(0, 0); return; }
+  if (k === 'shelfCat') { state.shelfCat = v; state.searchCat = v; state.shelfPick = []; render(); return; }
+  if (k === 'bookCat') { state.filterCat = v; render(); return; }
+  if (k === 'search') { state[v + 'Query'] = (document.getElementById('snShelfQ') || {}).value || ''; render(); return; }
+  if (k === 'ar') { const m = document.getElementById('shelfManage'); if (m) m.open = true; const box = document.querySelector('.wood23-ar-tools'); if (box) box.scrollIntoView({ block: 'center' }); return; }
+  if (k === 'loan') { const m = document.getElementById('shelfLoanBox'); if (m) { m.open = true; m.scrollIntoView({ block: 'start' }); } return; }
+  if (k === 'pickClear') { state.shelfPick = []; render(); return; }
+  if (k === 'pageAll') { const ids = shelfPageItems().map(b => b.id), sel = new Set(shelfPickIds()), on = ids.some(id => !sel.has(id)); ids.forEach(id => on ? sel.add(id) : sel.delete(id)); state.shelfPick = [...sel]; render(); return; }
+  if (k === 'study') { studyModal = v; render(); return; }
+  if (k === 'studyAdd') { try { const t = studyTemplates(); const nid = uid(); t.push({ id: nid, title: '', start: todayStr(), active: true }); write(STUDY_TEMPLATES, t); studyModal = nid; render(); } catch (e) { toast('공부 항목을 추가하지 못했어요'); } return; }
+  if (k === 'studyClose') { studyModal = null; render(); return; }
+});
+document.addEventListener('click', e => {
+  if (e.target.classList && e.target.classList.contains('sn-sheet')) { studyModal = null; render(); }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t && t.id === 'snDayPick' && t.value) { snSetDate(t.value); }
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t && t.dataset && t.dataset.snInput) { state[t.dataset.snInput] = t.value; }
+});
+
+/* 홈에서는 기존 대형 히어로·주간 카드·날짜 띠를 쓰지 않습니다 */
+const baseBun = bunTheme;
+bunTheme = function(){
+  /* v3.8.0: 홈·매일·등록·책장은 장식 제목과 중복 날짜 띠를 걷어냈습니다(페이지 톤만 유지). */
+  if (['home', 'records', 'search', 'shelf', 'books', 'settings', 'growth'].includes(state.page)) {
+    try { document.body.dataset.bunPage = state.page; } catch (e) { /* noop */ }
+    return;
+  }
+  return baseBun.apply(this, arguments);
+};
+
+window.snLangSeg = snLangSeg;
+window.woodScreens = { home: snHome, records: snRecords, shelf: snShelf, search: snSearch };
+})();
+</script>
+
 </body>
 </html>
