@@ -7130,17 +7130,27 @@ function aqLast(){ const l = read(KEY_AQ_LAST, null); return l && Array.isArray(
 function aqSaveDraft(){
   try { write(KEY_AQ_DRAFT, { stage: aq.stage === 'result' ? 'pick' : (aq.stage === 'quiz' ? 'prompt' : aq.stage), sel: aq.sel, q: aq.q, prompt: aq.prompt, paste: aq.paste }); } catch (e) { /* noop */ }
 }
-(function restoreDraft(){
+/* 앱을 껐다 켜도(구글 AI 모드를 다녀와도) 고른 책과 붙여넣은 답변이 남아 있게 합니다.
+ * 큰 기록은 IndexedDB(reading-durable-records-v25)에서 늦게 올라오므로, 준비될 때까지 몇 번 더 확인합니다. */
+let aqTouched = false, aqRestored = false;
+function restoreDraftOnce(){
+  if (aqRestored || aqTouched) return;
+  try { if (typeof woodShelfReady !== 'undefined' && !woodShelfReady) return; } catch (e) { /* noop */ }
   try {
     const d = read(KEY_AQ_DRAFT, null);
+    aqRestored = true;
     if (!d || typeof d !== 'object') return;
     if (Array.isArray(d.sel)) aq.sel = d.sel.filter(x => typeof x === 'string');
     if (typeof d.q === 'string') aq.q = d.q;
     if (typeof d.paste === 'string') aq.paste = d.paste;
     if (typeof d.prompt === 'string' && d.prompt.trim()) aq.prompt = d.prompt;
     aq.stage = d.stage === 'prompt' ? 'prompt' : 'pick';
+    if (state.page === 'reading' && readingTab === 'aiq') render();
   } catch (e) { /* noop */ }
-})();
+}
+restoreDraftOnce();
+const aqBootTimer = setInterval(() => { try { restoreDraftOnce(); if (aqRestored) clearInterval(aqBootTimer); } catch (e) { /* noop */ } }, 300);
+setTimeout(() => clearInterval(aqBootTimer), 20000);
 
 /* ---------- 화면 조각 ---------- */
 function tabsHtml(active){
@@ -7340,6 +7350,7 @@ function syncBox(id, key){
 }
 
 acts.aqTab = v => {
+  aqTouched = true;
   if (v === readingTab) return;
   if (readingTab === 'builtin') stashBuiltin();
   readingTab = v;
@@ -7347,12 +7358,14 @@ acts.aqTab = v => {
   redraw();
 };
 acts.aqOpenHome = () => {
+  aqTouched = true;
   if (readingTab !== 'aiq') stashBuiltin();
   readingTab = 'aiq';
   if (aq.stage === 'quiz' && !aq.items.length) aq.stage = 'pick';
   state.page = 'reading'; redraw();
 };
 acts.aqFromBooks = () => {
+  aqTouched = true;
   const ids = (state.shelfSelected || []).slice();
   const have = new Set(allBooks().map(b => b.id));
   readingTab = 'aiq';
@@ -7368,6 +7381,7 @@ acts.aqFromBooks = () => {
 acts.aqFind = () => { syncBox('aqSearch', 'q'); aqSaveDraft(); redraw(); };
 acts.aqClearSel = () => { aq.sel = []; aqSaveDraft(); redraw(); };
 acts.aqMakePrompt = () => {
+  aqTouched = true;
   const list = selectedBooks();
   if (!list.length) { toast('읽은 책을 1권 이상 골라 주세요'); return; }
   aq.prompt = promptFor(list);
@@ -7490,6 +7504,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('change', e => {
   const t = e.target;
   if (!t || !t.dataset || !t.dataset.aqPick) return;
+  aqTouched = true;
   const set = new Set(aq.sel);
   if (t.checked) set.add(t.dataset.aqPick); else set.delete(t.dataset.aqPick);
   aq.sel = [...set];
