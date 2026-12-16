@@ -8126,6 +8126,7 @@ html.dk .ln-verdict{background:#2b3468;color:#dfe4ff}
 .aq-guide summary{font-weight:800;color:var(--sub);cursor:pointer;padding:3px 0}
 .aq-guide .aq-steps{margin:4px 0 0;padding-left:18px}
 .aq-guide .aq-steps li{margin:2px 0;line-height:1.5}
+.ln-lb.wide{width:auto;white-space:nowrap}
 
 </style>
 <script id="wood-v36-learn-data">/* 초1~초6 5과목 단원·문항 데이터 (수학 71단원 213문항 + 창작 456문항) */
@@ -9174,7 +9175,7 @@ function quizView() {
   let fb = '';
   if (answered) {
     fb = `<div class="rc-fb ${okHere ? 'ok' : 'no'}"><b>${okHere ? '정답이에요! 아주 잘했어요 👏' : '괜찮아요. 해설을 보면 바로 알 수 있어요'}</b>
-      <div><span class="ans">정답 ${isChoice ? '①' + '' : ''}${isChoice ? T(it.o[it.a]) : T(it.a)}</span></div>
+      <div><span class="ans">정답 ${isChoice ? '①②③④'[it.a] + ' ' + T(it.o[it.a]) : T(it.a)}</span></div>
       <div style="margin-top:5px">${T(it.w)}</div></div>
       <div class="rc-acts"><button type="button" class="btn primary" data-ln="next">${L.qi + 1 >= u.it.length ? '결과 보기' : '다음 문제'}</button></div>`;
   } else if (!isChoice) {
@@ -9296,7 +9297,7 @@ function mbView() {
   }
   return `<section class="card">
     <div class="ln-top"><button type="button" class="rc-back" data-ln="list">‹ 단원</button><h2>🔁 문제 변형</h2></div>
-    <div class="ln-row"><span class="ln-lb">바탕 문제</span>
+    <div class="ln-row"><span class="ln-lb wide">바탕 문제</span>
       <button type="button" class="ln-chip${L.mb.type === 'wrong' ? ' on' : ''}" data-ln="mbsrc:wrong">틀린 문제</button>
       <button type="button" class="ln-chip${L.mb.type === 'pick' ? ' on' : ''}" data-ln="mbsrc:pick">문제 고르기</button>
       <button type="button" class="ln-chip${L.mb.type === 'input' ? ' on' : ''}" data-ln="mbsrc:input">직접 입력</button></div>
@@ -9356,7 +9357,7 @@ document.addEventListener('click', e => {
   if (k === 'self') { L.pick = Number(v); record(Number(v) === 1); save(); render(); return; }
   if (k === 'skip') { L.pick = null; L.ans[L.qi] = null; nextQ(); return; }
   if (k === 'next') { nextQ(); return; }
-  if (k === 'prev') { L.qi = Math.max(0, L.qi - 1); L.pick = L.ans[L.qi] === undefined ? null : null; L.revealed = false; save(); render(); return; }
+  if (k === 'prev') { L.qi = Math.max(0, L.qi - 1); L.pick = null; L.revealed = false; save(); render(); return; }
   if (k === 'mb') {
     if (v === 'setup') { L.mb.stage = 'setup'; go('mb'); return; }
     if (v === 'wrong') {
