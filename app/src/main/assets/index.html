@@ -9506,6 +9506,10 @@ document.addEventListener('click', e => {
   if (k === 'mbprompt') {
     const input = document.getElementById('lnInput');
     if (input) L.mb.input = input.value;
+    if (L.mb.type === 'input' && !mbHasInput()) {
+      if (typeof toast === 'function') toast('문제를 사진으로 찍거나 직접 적어 주세요');
+      save(); render(); return;
+    }
     if (mbPhoto) { L.mb.prompt = mbPhotoPrompt(); L.mb.photoPrompt = true; }
     else { L.mb.prompt = mbPrompt(); L.mb.photoPrompt = false; }
     L.mb.note = ''; save(); render(); return;
@@ -9557,7 +9561,12 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   const t = e.target;
   if (!t) return;
-  if (t.id === 'lnInput') { L.mb.input = t.value; L.mb.prompt = ''; L.mb.photoPrompt = false; }
+  if (t.id === 'lnInput') {
+    L.mb.input = t.value; L.mb.prompt = ''; L.mb.photoPrompt = false;
+    /* 화면을 다시 그리지 않아도 타이핑과 함께 '프롬프트 만들기'가 바로 켜지도록 */
+    const btn = document.querySelector('[data-ln="mbprompt"]');
+    if (btn) btn.disabled = !mbHasInput();
+  }
   else if (t.id === 'lnPrompt') L.mb.prompt = t.value;
   else if (t.id === 'lnPaste') L.mb.paste = t.value;
 });
