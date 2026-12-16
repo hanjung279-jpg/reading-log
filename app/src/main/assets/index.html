@@ -7551,6 +7551,11 @@ function viewAiPick() {
     <div id="aqList" class="aq-list">${aqListHtml()}</div>
     <div class="rc-acts aq-make"><button type="button" class="btn primary" data-act="aqMakePrompt"${sel ? '' : ' disabled'}>📝 AI ${aq.set.count}문제 만들기</button></div>
     ${aqSettingsBox()}
+    <details class="aq-guide"><summary>이용 안내</summary><ol class="aq-steps">
+      <li>책을 1권 이상 골라요. 여러 권도 좋아요.</li>
+      <li>[📝 AI ${aq.set.count}문제 만들기] → [🔍 구글 AI 모드 열기]로 문제를 받아요.</li>
+      <li>받은 답변을 복사해 붙여넣으면 앱에서 바로 풀고 채점해요.</li>
+    </ol></details>
   </section>
   ${lastQuizCard()}`;
 }
@@ -8117,6 +8122,10 @@ html.dk .aq-filter,html.dk .aq-mixbox,html.dk .ln-src,html.dk .ln-guide{backgrou
 html.dk .ln-d.ok,html.dk .ln-res .ok,html.dk .ln-ch button.right{background:#1f3d2c;color:#dff5e4;border-color:#4f8f66}
 html.dk .ln-d.no,html.dk .ln-res .no,html.dk .ln-ch button.wrong{background:#3d2020;color:#ffdada;border-color:#a25a5a}
 html.dk .ln-verdict{background:#2b3468;color:#dfe4ff}
+.aq-guide{margin-top:9px;font-size:12px;color:var(--sub)}
+.aq-guide summary{font-weight:800;color:var(--sub);cursor:pointer;padding:3px 0}
+.aq-guide .aq-steps{margin:4px 0 0;padding-left:18px}
+.aq-guide .aq-steps li{margin:2px 0;line-height:1.5}
 
 </style>
 <script id="wood-v36-learn-data">/* 초1~초6 5과목 단원·문항 데이터 (수학 71단원 213문항 + 창작 456문항) */
