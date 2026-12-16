@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- 우드 라이브러리 · 통합 디자인(한 파일) · v3.6.0 -->
+<!-- 우드 라이브러리 · 통합 디자인(한 파일) · v3.7.0 -->
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f7f8fa">
 <title>WOOD LIBRARY · 독서 기록장</title>
@@ -5929,7 +5929,7 @@ html.dk body[data-bun-page] .card,html.dk body[data-bun-page] .study-card,html.d
  function view(){let list=weeks(),w=current(),d=w?.days.find(x=>x.date===day);return `<section class="card school-top"><div class="school-head"><button class="btn small ghost" data-school="back">‹ 돌아가기</button><h2>학교생활</h2><button class="btn small ghost" data-act="woodReminderSettings">🔔 알림 설정</button><button class="btn small accent" data-school="upload" ${busy?'disabled':''}>＋ PDF 등록</button></div><input type="file" id="schoolFile" accept="application/pdf,.pdf" multiple hidden><div class="school-status" role="status">${E(busy?'PDF 분석 중…':status)}</div>${list.length?`<div class="school-week"><button class="icon-btn" data-school="prev" aria-label="이전 주">‹</button><select id="schoolWeek" aria-label="주차 선택">${list.map(x=>`<option value="${E(x.start)}" ${x.start===week?'selected':''}>${E(x.start.slice(5))} ~ ${E(x.days.at(-1).date.slice(5))} · ${E(x.label)}</option>`).join('')}</select><button class="icon-btn" data-school="next" aria-label="다음 주">›</button></div><div class="school-meta">${E(w?.school)} · ${E(w?.classroom)} <button class="link" data-school="today">오늘</button></div>`:`<p class="muted">주간학습안내 PDF를 등록하세요.</p><button class="btn ghost" data-school="sample">첨부된 18주차 PDF 등록</button>`}</section>${todaySummary(list)}${w?`<div class="school-days">${w.days.map((x,i)=>`<button class="${x.date===day?'on':''}" data-school="day" data-value="${x.date}"><small>${'월화수목금'[i]}</small><b>${Number(x.date.slice(-2))}</b></button>`).join('')}</div><details class="card school-study" data-school-fold="school-study" ${folds['school-study']?'open':''}><summary class="school-title"><h2>학습</h2><span>${d?.lessons.length||0}교시</span><small class="fold-label"></small></summary>${d?.lessons.map((l,i)=>`<div class="school-lesson"><small>${E(l.period||i+1)}교시</small><b style="background:${colors[l.subject]||'#deddd6'}">${E(l.subject)}</b><div>${E(l.topic)}${l.pages?`<small>${E(l.pages)}</small>`:''}</div></div>`).join('')||'<p class="muted">등록된 학습 내용 없음</p>'}</details><details class="card school-sup" data-school-fold="school-sup" ${folds['school-sup']?'open':''}><summary class="school-title"><h2>준비물</h2><span>${d?.supplies.filter(s=>d.checked?.[s]).length||0}/${d?.supplies.length||0} 완료</span><small class="fold-label"></small></summary>${d?.supplies.map((s,i)=>`<label class="school-check"><input type="checkbox" data-school-check="${i}" ${d.checked?.[s]?'checked':''}><span ${s.includes('리코더')||s.includes('받아쓰기')?'class="extra"':''}>${E(s)}</span></label>`).join('')||'<p class="muted">등록된 준비물 없음</p>'}</details><details class="card school-notice" data-school-fold="school-notice" ${folds['school-notice']?'open':''}><summary class="school-title"><h2>가정통신</h2><span>주간 공통</span><small class="fold-label"></small></summary>${w.notices.map(n=>`<p>${E(n)}</p>`).join('')||'<p class="muted">등록된 안내 없음</p>'}</details><section class="card school-tools"><button class="btn ghost small" data-school="pdf">원본 PDF 보기</button><button class="btn ghost small" data-school="edit">내용 수정</button><button class="btn ghost small" data-school="delete">삭제</button><button class="btn ghost small" data-school="backup">학교 백업</button><button class="btn ghost small" data-school="restore">학교 복원</button><input type="file" id="schoolRestore" accept=".json" hidden></section>${edit?`<section class="card"><h2>선택일 내용 수정</h2><p class="muted">학습: 교시 | 과목 | 내용 | 쪽수 (한 줄씩)</p><textarea id="schoolLessons" rows="8">${E(d.lessons.map((l,i)=>[l.period||i+1,l.subject,l.topic,l.pages].join(' | ')).join('\n'))}</textarea><p class="muted">준비물 (한 줄씩)</p><textarea id="schoolSupplies" rows="4">${E(d.supplies.join('\n'))}</textarea><p class="muted">가정통신 (한 줄씩)</p><textarea id="schoolNotices" rows="6">${E(w.notices.join('\n'))}</textarea><button class="btn accent" data-school="saveedit">저장</button></section>`:''}`:''}`}
  views.school=view;
  function draw(){if(state.page==='school')render()}
- const h=document.createElement('button');h.type='button';h.id='schoolHeader';h.className='school-header';h.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 21V10l9-7 9 7v11H3Z M9 21v-6h6v6 M12 7v3 M10.5 8.5h3"/></svg>학교';h.onclick=open;document.querySelector('header').append(h);
+ const h=document.createElement('button');h.type='button';h.id='schoolHeader';h.className='school-header wood-hdr-btn school';h.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V10l9-7 9 7v11H3Z"/><path d="M9 21v-6h6v6"/><path d="M12 7v3"/><path d="M10.5 8.5h3"/></svg>학교';h.onclick=open;document.querySelector('header').append(h);
  const origRender=render;render=function(){origRender();h.hidden=false;};
  // Use local PDF.js extraction (document bytes remain in browser); library loaded on demand.
  async function pdfLib(){if(window.pdfjsLib)return window.pdfjsLib;await new Promise((r,j)=>{let s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';s.onload=r;s.onerror=()=>j(Error('PDF 분석 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인하세요.'));document.head.append(s)});window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';return window.pdfjsLib}
@@ -7275,7 +7275,7 @@ setTimeout(() => clearInterval(aqBootTimer), 20000);
 function tabsHtml(active){
   return `<div class="aq-tabs" role="tablist" aria-label="독해 역량 탐색 방식">
     <button type="button" role="tab" class="aq-tab${active === 'builtin' ? ' on' : ''}" data-act="aqTab" data-arg="builtin" aria-selected="${active === 'builtin'}">내장 예시</button>
-    <button type="button" role="tab" class="aq-tab${active === 'aiq' ? ' on' : ''}" data-act="aqTab" data-arg="aiq" aria-selected="${active === 'aiq'}">📚 읽은 책 퀴즈</button>
+    <button type="button" role="tab" class="aq-tab${active === 'aiq' ? ' on' : ''}" data-act="aqTab" data-arg="aiq" aria-selected="${active === 'aiq'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.2C10 5.6 7.6 5 5 5.6v12.2c2.6-.6 5 0 7 1.6 2-1.6 4.4-2.2 7-1.6V5.6c-2.6-.6-5 0-7 1.6Z"/><path d="M12 7.2v12.2"/></svg>읽은 책 퀴즈</button>
   </div>`;
 }
 function lastQuizCard(){
@@ -7542,7 +7542,7 @@ function viewAiPick() {
     .map(([k, t, c]) => `<button type="button" role="tab" class="aq-tab${f.lang === k ? ' on' : ''}" data-aqf="lang:${k}" aria-selected="${f.lang === k}">${t} ${c}</button>`).join('');
   return `
   <section class="card">
-    <div class="aq-head"><h2>📚 읽은 책 퀴즈</h2><span class="aq-tag">AI ${aq.set.count}문제</span></div>
+    <div class="aq-head"><h2 class="ic-h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.2C10 5.6 7.6 5 5 5.6v12.2c2.6-.6 5 0 7 1.6 2-1.6 4.4-2.2 7-1.6V5.6c-2.6-.6-5 0-7 1.6Z"/><path d="M12 7.2v12.2"/></svg>읽은 책 퀴즈</h2><span class="aq-tag">AI ${aq.set.count}문제</span></div>
     <div class="aq-tabs" role="tablist" aria-label="책 언어">${tabs}</div>
     <div class="search-bar aq-search"><input id="aqQ" class="search-input" value="${esc(f.q)}" placeholder="제목 · 저자 · ISBN" aria-label="읽은 책 검색" autocomplete="off"><button type="button" class="btn tiny ghost" data-aqf="detail">${f.detail ? '필터 닫기' : '필터'}</button></div>
     ${f.detail ? aqFilterPanel() : ''}
@@ -7657,6 +7657,7 @@ function viewAiPrompt(){
     <div class="rc-acts">
       <button type="button" class="btn" data-act="aqPasteBtn">📋 붙여넣기</button>
       <button type="button" class="btn primary" data-act="aqParse">▶ ${want}문제 만들기</button>
+      <button type="button" class="btn narrow" data-act="aqClearPaste" aria-label="붙여넣은 답변과 안내 지우기">지우기</button>
     </div>
   </section>`;
 }
@@ -7871,6 +7872,11 @@ acts.aqParse = () => {
   toast(items.length + '문제를 만들었어요');
 };
 
+acts.aqClearPaste = () => {
+  const box = document.getElementById('aqPasteBox'); if (box) box.value = '';
+  aq.paste = ''; aq.note = ''; aqSaveDraft(); redraw();
+  toast('붙여넣은 답변과 안내를 비웠어요');
+};
 acts.aqResume = () => { if (!aq.items.length) return; aq.stage = 'quiz'; redraw(); };
 acts.aqReveal = () => { aq.revealed = true; render(); };
 acts.aqSelf = v => {
@@ -7996,23 +8002,39 @@ window.woodAiQuiz = { aq, parseQuiz, promptFor, googleAiUrl, openExternal, copy:
 </script>
 
 <style id="wood-v36-css">
-/* ===== 우드 라이브러리 v3.6.0 · 상단 버튼 · 읽은 책 퀴즈 · 학습 ===== */
-header{gap:6px}
+/* ===== 우드 라이브러리 v3.7.0 · 상단 학교·평가·학습 (우드 서재 톤으로 통일) · 읽은 책 퀴즈 · 학습 ===== */
+header{gap:6px;flex-wrap:nowrap}
 header .hdr-brand{flex:1 1 auto;min-width:0}
-.wood-hdr-btn{display:flex;align-items:center;gap:4px;flex:0 0 auto;font:inherit;font-size:12.5px;font-weight:800;line-height:1;
-  padding:7px 9px;border-radius:9px;cursor:pointer;border:1.6px solid #7d8ce0;background:#e9edff;color:#1d2660;
-  box-shadow:0 1px 0 rgba(16,24,40,.06)}
-.wood-hdr-btn span{font-size:13px}
-.wood-hdr-btn.learn{border-color:#5faa79;background:#e4f6ea;color:#0f3d24}
-.wood-hdr-btn:active{transform:translateY(1px)}
-header .school-header{flex:0 0 auto;font-size:12.5px;padding:7px 9px;border-radius:9px;border:1.6px solid #d0a04e;background:#fdecc8;color:#5b3c00;box-shadow:0 1px 0 rgba(16,24,40,.06)}
+/* 세 버튼 공통: 크림 베이지 바탕 · 우드 브라운 글씨/아이콘 · 브라운 베이지 1.5px 테두리 */
+header .wood-hdr-btn,header .school-header{
+  display:flex;align-items:center;justify-content:center;gap:5px;
+  flex:0 0 auto;box-sizing:border-box;height:32px;min-width:62px;padding:0 8px;margin:0;
+  font:inherit;font-size:12.5px;font-weight:800;line-height:1;letter-spacing:-.01em;
+  border-radius:9px;border:1.5px solid #C3B399;background:#F2E9D8;color:#59482F;
+  box-shadow:none;text-shadow:none;filter:none;white-space:nowrap;cursor:pointer;
+  transition:background-color .12s ease,border-color .12s ease}
+header .wood-hdr-btn svg,header .school-header svg{
+  width:16px;height:16px;flex:0 0 16px;display:block;fill:none;stroke:currentColor;
+  stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+/* 선택(활성) 상태: 지금 보고 있는 메뉴만 골드 베이지로 은은하게 */
+header .wood-hdr-btn.on,header .school-header.on{border-color:#C6A064;background:#F5E4BD}
+header .wood-hdr-btn:active{transform:translateY(1px)}
+html.dk header .wood-hdr-btn,html.dk header .school-header{background:#3A3229;color:#F1E4CB;border-color:#6F6149}
+html.dk header .wood-hdr-btn.on,html.dk header .school-header.on{background:#5B4A2F;border-color:#B9955A}
 @media (max-width:360px){
-  .wood-hdr-btn,header .school-header{font-size:11.5px;padding:6px 7px;gap:3px}
+  header .wood-hdr-btn,header .school-header{font-size:11.5px;min-width:54px;padding:0 6px;gap:3px;height:30px}
+  header .wood-hdr-btn svg,header .school-header svg{width:14px;height:14px;flex:0 0 14px}
   header .hdr-text small{display:none}
 }
-html.dk .wood-hdr-btn{background:#2b3468;color:#dfe4ff;border-color:#6b79c8}
-html.dk .wood-hdr-btn.learn{background:#1f3d2c;color:#dff5e4;border-color:#4f8f66}
-html.dk header .school-header{background:#4a3714;color:#ffe9bd;border-color:#a4802f}
+/* 나란한 주 버튼 옆에 붙는 좁은 보조 버튼(같은 높이·둥글기·테두리·배경 톤) */
+.rc-acts .btn.narrow{flex:0 0 auto;min-width:72px;padding-left:12px;padding-right:12px}
+/* 화면 안 제목 아이콘도 위와 같은 단색 라인 SVG(안쪽 올리브 그린 강조 유지) */
+.ic-h{display:flex;align-items:center;gap:6px}
+.ic-h svg{width:17px;height:17px;flex:0 0 17px;display:block;fill:none;stroke:currentColor;
+  stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;color:var(--accent)}
+.aq-tab{display:flex;align-items:center;justify-content:center;gap:4px}
+.aq-tab svg{width:14px;height:14px;flex:0 0 14px;display:block;fill:none;stroke:currentColor;
+  stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 
 /* 읽은 책 퀴즈 목록·필터 */
 .aq-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
@@ -9135,7 +9157,7 @@ function listView() {
   if (!subs.includes(L.s)) L.s = subs[0] || '수학';
   const u = curUnit();
   return `<section class="card ln-head">
-    <div class="ln-top"><h2>📝 학습</h2><span class="ln-badge">초1~6 · 5과목 · ${UNITS.reduce((n, x) => n + x.it.length, 0)}문항</span></div>
+    <div class="ln-top"><h2 class="ic-h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="m9.6 12.2 1.4 1.4 2.6-2.8"/><path d="M9.6 17.2h5"/></svg>학습</h2><span class="ln-badge">초1~6 · 5과목 · ${UNITS.reduce((n, x) => n + x.it.length, 0)}문항</span></div>
     <div class="ln-row"><span class="ln-lb">학년</span>${GRADES.map(g => `<button type="button" class="ln-chip${g === L.g ? ' on' : ''}" data-ln="g:${g}">초${g}</button>`).join('')}</div>
     <div class="ln-row"><span class="ln-lb">학기</span>${chips([1, 2], L.m, 'm').replace(/>(\d)</g, '>$1학기<')}</div>
     <div class="ln-row"><span class="ln-lb">과목</span>${subs.map(s => `<button type="button" class="ln-chip${s === L.s ? ' on' : ''}" data-ln="s:${s}">${SUBJ_ICON[s] || ''} ${s}</button>`).join('')}</div>
@@ -9146,7 +9168,7 @@ function listView() {
     <div class="rc-acts"><button type="button" class="btn primary" data-ln="start"${u ? '' : ' disabled'}>${u && unitAnswers(u).length ? '이 단원 다시 풀기' : '이 단원 풀기'}</button></div>
   </section>
   <section class="card ln-mb">
-    <div class="ln-sec"><h2>🔁 문제 변형 (구글 AI)</h2><span class="ln-mini">같은 난이도 1 · 더 쉬운 1 · 더 어려운 1</span></div>
+    <div class="ln-sec"><h2 class="ic-h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5A8 8 0 0 1 18.5 6"/><path d="M19.5 3.5V8H15"/><path d="M20 14.5A8 8 0 0 1 5.5 18"/><path d="M4.5 20.5V16H9"/></svg>문제 변형 (구글 AI)</h2><span class="ln-mini">같은 난이도 1 · 더 쉬운 1 · 더 어려운 1</span></div>
     <p class="rc-muted">틀린 문제나 직접 적은 문제를 바탕으로 변형 문제 3개를 만들어 풀어요.</p>
     <div class="rc-acts"><button type="button" class="btn" data-ln="mb:setup">문제 변형 열기 ›</button></div>
   </section>`;
@@ -9296,7 +9318,7 @@ function mbView() {
       <div class="rc-acts"><button type="button" class="btn primary" data-ln="mb:setup">다른 문제로 변형</button><button type="button" class="btn ghost" data-ln="list">단원으로</button></div></section>`;
   }
   return `<section class="card">
-    <div class="ln-top"><button type="button" class="rc-back" data-ln="list">‹ 단원</button><h2>🔁 문제 변형</h2></div>
+    <div class="ln-top"><button type="button" class="rc-back" data-ln="list">‹ 단원</button><h2 class="ic-h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5A8 8 0 0 1 18.5 6"/><path d="M19.5 3.5V8H15"/><path d="M20 14.5A8 8 0 0 1 5.5 18"/><path d="M4.5 20.5V16H9"/></svg>문제 변형</h2></div>
     <div class="ln-row"><span class="ln-lb wide">바탕 문제</span>
       <button type="button" class="ln-chip${L.mb.type === 'wrong' ? ' on' : ''}" data-ln="mbsrc:wrong">틀린 문제</button>
       <button type="button" class="ln-chip${L.mb.type === 'pick' ? ' on' : ''}" data-ln="mbsrc:pick">문제 고르기</button>
@@ -9310,7 +9332,7 @@ function mbView() {
     <label class="lbl" for="lnPaste">받은 답변 붙여넣기</label>
     <textarea id="lnPaste" class="aq-paste" spellcheck="false" placeholder="구글 AI 답변을 붙여넣기" aria-label="답변 붙여넣기">${T(L.mb.paste)}</textarea>
     ${L.mb.note ? `<div class="aq-warn">${T(L.mb.note)}</div>` : ''}
-    <div class="rc-acts"><button type="button" class="btn primary" data-ln="mbparse">▶ 변형 문제 3개 풀기</button></div>` : ''}
+    <div class="rc-acts"><button type="button" class="btn primary" data-ln="mbparse">▶ 변형 문제 3개 풀기</button><button type="button" class="btn narrow" data-ln="mb:clear" aria-label="받은 답변과 안내 지우기">지우기</button></div>` : ''}
   </section>`;
 }
 
@@ -9360,6 +9382,13 @@ document.addEventListener('click', e => {
   if (k === 'prev') { L.qi = Math.max(0, L.qi - 1); L.pick = null; L.revealed = false; save(); render(); return; }
   if (k === 'mb') {
     if (v === 'setup') { L.mb.stage = 'setup'; go('mb'); return; }
+    if (v === 'clear') {
+      const box = document.getElementById('lnPaste'); if (box) box.value = '';
+      L.mb.paste = ''; L.mb.note = ''; L.mb.items = []; L.mb.i = 0; L.mb.ans = []; L.mb.pick2 = null;
+      save(); render();
+      if (typeof toast === 'function') toast('받은 답변과 안내를 비웠어요');
+      return;
+    }
     if (v === 'wrong') {
       const u = curUnit(), w = [0, 1, 2].find(i => unitAnswers(u)[i] === false);
       L.mb.type = 'wrong'; L.mb.pick = w === undefined ? 0 : w;
@@ -9440,13 +9469,23 @@ window.__androidBack = function () {
 };
 
 /* ---------- 상단 헤더 버튼 (학교 옆 · 선명한 칩) ---------- */
+/* 지금 보고 있는 메뉴만 골드 베이지로 은은하게 강조 */
+function syncHeaderButtons() {
+  try {
+    const pairs = [['schoolHeader', 'school'], ['woodHeaderEval', 'reading'], ['woodHeaderLearn', 'learn']];
+    for (const [id, page] of pairs) {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle('on', state.page === page);
+    }
+  } catch (e) { /* noop */ }
+}
 function addHeaderButtons() {
   const hd = document.querySelector('header');
   if (!hd) return;
   if (!document.getElementById('woodHeaderEval')) {
     const b = document.createElement('button');
-    b.type = 'button'; b.id = 'woodHeaderEval'; b.className = 'wood-hdr-btn';
-    b.innerHTML = '<span aria-hidden="true">📖</span>평가';
+    b.type = 'button'; b.id = 'woodHeaderEval'; b.className = 'wood-hdr-btn eval';
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="m9.6 12.2 1.4 1.4 2.6-2.8"/><path d="M9.6 17.2h5"/></svg>평가';
     b.setAttribute('aria-label', '평가 · 독해 역량 탐색과 읽은 책 퀴즈');
     b.onclick = () => {
       try { state.page = 'reading'; window.woodAiQuiz && window.woodAiQuiz.setTab('aiq'); } catch (e) { state.page = 'reading'; }
@@ -9457,7 +9496,7 @@ function addHeaderButtons() {
   if (!document.getElementById('woodHeaderLearn')) {
     const b = document.createElement('button');
     b.type = 'button'; b.id = 'woodHeaderLearn'; b.className = 'wood-hdr-btn learn';
-    b.innerHTML = '<span aria-hidden="true">📝</span>학습';
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.2C10 5.6 7.6 5 5 5.6v12.2c2.6-.6 5 0 7 1.6 2-1.6 4.4-2.2 7-1.6V5.6c-2.6-.6-5 0-7 1.6Z"/><path d="M12 7.2v12.2"/></svg>학습';
     b.setAttribute('aria-label', '학습 · 초1~6 5과목 단원 형성평가');
     b.onclick = () => openLearn();
     hd.append(b);
@@ -9465,7 +9504,8 @@ function addHeaderButtons() {
 }
 addHeaderButtons();
 const prevRender = render;
-render = function () { prevRender(); try { addHeaderButtons(); } catch (e) { /* noop */ } };
+render = function () { prevRender(); try { addHeaderButtons(); syncHeaderButtons(); } catch (e) { /* noop */ } };
+try { syncHeaderButtons(); } catch (e) { /* noop */ }
 })();
 
 </script>
