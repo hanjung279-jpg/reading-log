@@ -6601,6 +6601,9 @@ const wrongIds = () => { const a = read(KEY_WRONG, []); return Array.isArray(a) 
 function startSession(lang, count, items, answers, idx) {
   rc.lang = lang; rc.count = count; rc.items = items; rc.answers = answers || [];
   rc.idx = idx || 0; rc.picked = null; rc.done = false; rc.reviewing = null;
+  /* 이어 풀기: 이미 답한 문제는 그 답과 풀이를 그대로 보여 줍니다. */
+  const saved = rc.answers[rc.idx];
+  if (saved) rc.picked = saved.picked;
   state.page = 'reading';
   render(); window.scrollTo(0, 0);
 }
@@ -6648,7 +6651,7 @@ function viewReadingSetup() {
       <button type="button" class="btn primary" data-act="rcStart">내장 예시 ${n}문항</button>
     </div>
     <p class="rc-muted" style="margin-top:9px">${LANG_NAME[lang]} 내장 문항 ${pool}개 · 하(사실 확인) → 중(어휘·사실과 의견) → 상(까닭·중심 생각) 순서</p>
-    ${prog ? `<div class="rc-acts" style="margin-top:4px"><button type="button" class="btn" data-act="rcResume">이어 풀기 · ${progLang} ${prog.idx}/${prog.ids.length}</button><button type="button" class="btn ghost" data-act="rcDropProgress">그만두기</button></div>` : ''}
+    ${prog ? `<div class="rc-acts" style="margin-top:4px"><button type="button" class="btn" data-act="rcResume">이어 풀기 · ${progLang} ${Math.min((prog.answers || []).length, prog.ids.length)}/${prog.ids.length}</button><button type="button" class="btn ghost" data-act="rcDropProgress">그만두기</button></div>` : ''}
     ${wrong.length ? `<div class="rc-acts" style="margin-top:4px"><button type="button" class="btn" data-act="rcWrong">오답 노트 ${wrong.length}문항 다시 풀기</button></div>` : ''}
   </section>
   ${hist.length ? `<section class="card"><h2>지난 기록</h2><ul class="rc-hist">${hist.map(h => `<li><span>${new Date(h.at).getMonth() + 1}월 ${new Date(h.at).getDate()}일 · ${LANG_NAME[h.lang] || ''} ${h.total}문항</span><b>${h.correct} / ${h.total}</b></li>`).join('')}</ul></section>` : ''}
