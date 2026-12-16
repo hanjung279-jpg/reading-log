@@ -31,6 +31,14 @@ v3.4.0에서 **AI 학습 성장 연구소 > 독해 역량 탐색**을 새로 넣
 틀린 문제만 다시 풀거나 **이어 풀기**를 할 수 있습니다. 같은 버전에서 `.apk` 설치 파일을 눌렀을 때
 이 앱이 백업 복원으로 가로채지 않도록 인텐트 필터를 정리했습니다.
 
+v3.5.0에서 **읽은 책 퀴즈**를 넣었습니다 — 책장 > 읽은 책에서 원하는 책을 1권~여러 권 체크하고
+`📝 AI 10문제 만들기`를 누르면(홈 > 📖 독해 역량 탐색의 `📚 읽은 책 퀴즈` 탭에서도 같은 화면) 고른 책의
+제목·저자·분류·단계/AR을 담은 **아이 눈높이 4지선다 10문제 프롬프트**가 자동으로 만들어집니다.
+`🔍 구글 AI 모드 열기`는 프롬프트를 클립보드에 복사하고 구글 AI 모드(`https://www.google.com/search?udm=50`)를
+기본 브라우저(안드로이드 인텐트)로 열며, 받은 답변을 붙여넣으면 ①②③④ · 1)2)3)4) · A.B.C.D. 어느 표기든 읽어
+**10문제 풀이 → 제출 → 채점·쉬운 풀이**로 이어집니다. 최근 퀴즈 기록과 '틀린 문제 다시 풀기'도 저장됩니다.
+같은 버전에서 내장 30문항(한글 15 · 영어 15)의 지문·어휘·질문을 초1~2 / 쉬운 초3 눈높이로 한 단계 더 쉽게 다듬었습니다.
+
 **웹 주소(설치 없이 브라우저에서 바로): https://hanjung279-jpg.github.io/reading-log/**
 
 앱 화면은 `app/src/main/assets/` 안의 웹 자산(HTML/CSS/JS)이고,
@@ -300,7 +308,7 @@ reading-log-android/
 - AndroidX (appcompat, core-ktx, activity-ktx, webkit) — Apache-2.0
 - 글꼴은 기기 기본 한글 글꼴을 사용합니다.
 
-빌드 정보: Gradle 8.7 · Android Gradle Plugin 8.5.2 · Kotlin 2.0.0 · JDK 17 · compileSdk/targetSdk 34 · minSdk 24 · **앱 버전 1.6.2 (versionCode 13)**
+빌드 정보: Gradle 8.7 · Android Gradle Plugin 8.5.2 · Kotlin 2.0.0 · JDK 17 · compileSdk/targetSdk 34 · minSdk 24 · **앱 버전 3.5.0 (versionCode 18)**
 
 ---
 
