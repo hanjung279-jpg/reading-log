@@ -67,7 +67,9 @@
                 <data android:mimeType="*/*" />
             </intent-filter>
 
-            <!-- 내 파일에서 .json 을 눌러 [다른 앱으로 열기] → 독서 기록장 -->
+            <!-- 내 파일에서 .json 을 눌러 [다른 앱으로 열기] → 독서 기록장
+                 v3.4.0: */* 를 넣으면 .apk 같은 다른 파일까지 이 앱이 '열기' 대상으로 가로채므로
+                 백업 파일 형식(JSON·일반 텍스트)만 받습니다. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -77,7 +79,6 @@
                 <data android:mimeType="application/json" />
                 <data android:mimeType="text/plain" />
                 <data android:mimeType="application/octet-stream" />
-                <data android:mimeType="*/*" />
             </intent-filter>
         </activity>
 

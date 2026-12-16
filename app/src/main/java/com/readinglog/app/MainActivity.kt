@@ -15,6 +15,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
+import android.provider.OpenableColumns
 import android.util.Base64
 import android.util.Log
 import android.view.ViewGroup
@@ -493,6 +494,17 @@ class MainActivity : AppCompatActivity() {
      */
     private fun handleImportIntent(intent: Intent?) {
         val uri = importUriFrom(intent) ?: return
+        // v3.4.0: 설치 파일(.apk)까지 백업 복원으로 가로채지 않습니다.
+        if (isPackageFile(uri)) {
+            runOnUiThread {
+                Toast.makeText(
+                    this,
+                    "설치 파일(.apk)은 여기서 열지 않아요. 내 파일에서 눌러 설치해 주세요.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+            return
+        }
         importExecutor.execute {
             val text = try {
                 readTextFromUri(uri)
@@ -516,6 +528,20 @@ class MainActivity : AppCompatActivity() {
             pendingImportJson = text
             runOnUiThread { notifyPendingImport() }
         }
+    }
+
+    /** .apk·.apks·.aab 처럼 앱을 설치하는 파일인지 확인합니다. */
+    private fun isPackageFile(uri: Uri): Boolean {
+        val type = try { contentResolver.getType(uri) } catch (e: Exception) { null }
+        if (type == "application/vnd.android.package-archive") return true
+        val name = try {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            }
+        } catch (e: Exception) { null }
+        val shown = name ?: uri.lastPathSegment ?: return false
+        val lower = shown.lowercase()
+        return lower.endsWith(".apk") || lower.endsWith(".apks") || lower.endsWith(".aab")
     }
 
     private fun importUriFrom(intent: Intent?): Uri? {

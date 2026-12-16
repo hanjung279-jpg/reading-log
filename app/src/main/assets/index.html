@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- 독서 기록장 · 통합 디자인(한 파일) · v1.6.3 -->
+<!-- 우드 라이브러리 · 통합 디자인(한 파일) · v3.4.0 -->
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f7f8fa">
 <title>WOOD LIBRARY · 독서 기록장</title>
@@ -3070,7 +3070,7 @@ function woodShelf(level){
 }
 function bunTheme(){
  const page=state.page,app=$('app');document.body.dataset.bunPage=page;
- if(!app||!['home','records','search','shelf','books','stats','settings'].includes(page))return;
+ if(!app||!['home','records','search','shelf','books','stats','settings','reading'].includes(page))return;
  const today=todayStr(),date=page==='home'?(state.homeDay||today):page==='stats'?(state.statDate||today):(state.date||today);
  const short=d=>{const x=new Date(d+'T00:00:00');return (x.getMonth()+1)+'.'+x.getDate()+' '+ '일월화수목금토'[x.getDay()]};
  const datebar=['home','records','stats'].includes(page)?`<div class="wood-date"><button type="button" data-bun-date="-1" aria-label="이전 날짜">‹ ${short(addDays(date,-1))}</button><button type="button" data-bun-date="0">${short(date)} ${date===today?'<span>오늘</span>':''}</button><button type="button" data-bun-date="1" aria-label="다음 날짜">${short(addDays(date,1))} ›</button></div>`:'';
@@ -3082,7 +3082,7 @@ function bunTheme(){
  const [a]=range('week',date),vals=Array.from({length:7},(_,i)=>bookPages(reading.filter(b=>eff(b)===addDays(a,i)))),max=Math.max(1,...vals);
  hero=`<section class="wood-hero"><h1>오늘의 독서</h1><div class="wood-hero-row"><div><div class="wood-number">${pages.toLocaleString()}<small>쪽</small></div><p>읽은 책 ${list.length}권 · 공부 ${fmtMin(mins)}</p><button type="button" class="btn primary" data-act="go" data-arg="records">독서 기록하기 ›</button></div></div></section><section class="card wood-week"><div class="entry-head"><h2>주간 독서량</h2><b>${vals.reduce((x,y)=>x+y,0).toLocaleString()}쪽</b></div><div class="wood-bars">${vals.map((v,i)=>`<div><span>${v.toLocaleString()}</span><i style="height:${Math.max(2,v/max*60)}px"></i><small>${'월화수목금토일'[i]}</small></div>`).join('')}</div><button class="link" data-act="go" data-arg="stats">독서 통계 보기 ›</button></section>`;
  }else{
- const titles={records:['DAILY NOTES','매일 기록'],search:['BOOK CATALOGUE','도서 등록'],shelf:['PERSONAL COLLECTION','나의 책장'],books:['READING ARCHIVE','읽은 책'],stats:['READING REPORT','독서 통계'],settings:['LIBRARY SETTINGS','마이']};const [en,kr]=titles[page];
+ const titles={records:['DAILY NOTES','매일 기록'],search:['BOOK CATALOGUE','도서 등록'],shelf:['PERSONAL COLLECTION','나의 책장'],books:['READING ARCHIVE','읽은 책'],stats:['READING REPORT','독서 통계'],settings:['LIBRARY SETTINGS','마이'],reading:['READING COMPREHENSION','독해 역량 탐색']};const [en,kr]=titles[page];
  hero=`<section class="wood-heading"><div>${['shelf','books'].includes(page)?'':`<div class="wood-kicker">${en}</div>`}<h1>${kr}</h1></div><span class="wood-stamp" aria-hidden="true">${NAV_SVG[page]||NAV_SVG.shelf}</span></section>`;
  }
  app.insertAdjacentHTML('afterbegin',datebar+hero);
@@ -6334,5 +6334,509 @@ window.addEventListener('pagehide',flush);
 if(can){const boot=setInterval(()=>{if(ready()){clearInterval(boot);setTimeout(flush,1500)}},500);setTimeout(()=>clearInterval(boot),30000)}
 })();
 </script>
+<!-- 우드 라이브러리 v3.4.0 · 독해 역량 탐색 (100% 창작 내장 문항 30) -->
+<style id="wood-v34-reading">
+.rc-wrap{display:flex;flex-direction:column;gap:10px}
+.rc-home p{margin:0 0 10px}
+.rc-top{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-bottom:2px}
+.rc-back{border:0;background:none;color:var(--sub);font:inherit;font-size:13px;font-weight:700;padding:8px 2px;cursor:pointer}
+.rc-count{font-size:12px;font-weight:750;color:var(--sub);font-variant-numeric:tabular-nums}
+.rc-lv{font-size:11.5px;font-weight:800;border-radius:5px;padding:3px 7px;background:#e2ecdd;color:#2f6f3e;white-space:nowrap}
+.rc-lv.mid{background:#f3ecd7;color:#7a5f1f}
+.rc-lv.high{background:#f7e3e0;color:#a83a2c}
+.rc-bar{height:6px;border-radius:99px;background:#e3d9c8;overflow:hidden;margin:8px 0 12px}
+.rc-bar i{display:block;height:100%;background:var(--accent);transition:width .25s}
+.rc-pass{border:1px solid var(--line);border-radius:6px;background:#f7f1e5;padding:11px 12px;margin:0 0 13px}
+.rc-pass h4{margin:0 0 7px;font-size:13.5px;font-weight:750;color:#5b4b38}
+.rc-pass p{margin:0;font-size:14.2px;line-height:1.78;white-space:pre-line;word-break:keep-all}
+.rc-pass.en p{font-family:Georgia,'Times New Roman',serif;font-size:14.6px;line-height:1.72}
+.rc-kip{display:inline-block;font-size:11.5px;font-weight:750;color:#7a5f1f;background:#f3ecd7;border-radius:5px;padding:2px 7px;margin-bottom:8px}
+.rc-q{font-size:15.5px;font-weight:750;line-height:1.6;margin:0 0 10px;word-break:keep-all}
+.rc-ch{display:flex;flex-direction:column;gap:7px}
+.rc-ch button{display:flex;gap:9px;align-items:flex-start;text-align:left;width:100%;border:1px solid var(--line-strong);background:#f7f1e5;color:var(--ink);border-radius:6px;padding:11px 12px;font:inherit;font-size:14.3px;line-height:1.5;cursor:pointer;word-break:keep-all}
+.rc-ch button .n{flex:none;width:20px;height:20px;border-radius:50%;background:#e4d9c5;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
+.rc-ch button.on{border-color:var(--accent);background:var(--accent-soft);font-weight:750}
+.rc-ch button.right{border-color:#4f7a45;background:#e2ecdd;font-weight:750}
+.rc-ch button.wrong{border-color:#b0523f;background:#f7e3e0}
+.rc-ch button.off{opacity:.72}
+.rc-fb{margin-top:12px;border-radius:6px;padding:11px 12px;font-size:13.9px;line-height:1.68;border:1px solid var(--line);word-break:keep-all}
+.rc-fb.ok{background:#e6efdf;border-color:#b8cdaa}
+.rc-fb.no{background:#fbeee9;border-color:#e6c2b6}
+.rc-fb b{display:block;margin-bottom:4px;font-size:14.4px}
+.rc-fb .ans{font-weight:750}
+.rc-acts{display:flex;gap:8px;margin-top:12px}
+.rc-acts .btn{flex:1}
+.rc-stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 12px}
+.rc-stat>div{background:var(--accent-soft);border-radius:6px;padding:9px 4px;text-align:center}
+.rc-stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums;line-height:1.2}
+.rc-stat small{font-size:11px;color:var(--sub)}
+.rc-note{font-size:13.6px;line-height:1.68;margin:0 0 8px;word-break:keep-all}
+.rc-hist{margin:8px 0 0;padding:0;list-style:none;font-size:13px}
+.rc-hist li{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px dashed var(--line)}
+.rc-hist li:first-child{border-top:0}
+.rc-hist small{color:var(--sub)}
+.rc-rev{border-top:1px dashed var(--line);padding:9px 0;font-size:13.6px;line-height:1.6;word-break:keep-all}
+.rc-rev>b{font-weight:750}
+.rc-rev .why{color:var(--sub);font-size:12.8px;line-height:1.62;margin-top:3px}
+.rc-dot{font-weight:800}
+.rc-dot.ok{color:#2f6f3e}.rc-dot.no{color:#a83a2c}
+.rc-muted{color:var(--sub);font-size:13px;line-height:1.66;margin:0;word-break:keep-all}
+</style>
+<script id="wood-v34-reading">
+/* 독해 역량 탐색 (v3.4.0)
+ * 2022 개정 교육과정 초3 '읽기' 성취기준(사실 확인 → 사실과 의견 구별·어휘 → 까닭·중심 생각 추론)을
+ * 하 → 중 → 상 순서로 밟도록 설계한 100% 창작 지문·문항입니다. 기존 문제집·앱의 지문은 쓰지 않았습니다.
+ */
+(() => {
+'use strict';
+
+const KO = [
+  {
+    type: '생활문', title: '상추가 자란 날', text: `6월 3일 수요일 맑음
+오늘 아침 베란다에 나갔더니, 내가 심은 상추가 어제보다 잎이 하나 더 커져 있었다. 손바닥만 한 잎을 만져 보니 촉촉하고 시원했다. 물을 주려고 물병을 들었는데, 엄마가 "해가 뜨거울 때는 물을 주면 잎이 탈 수 있어." 하고 알려 주셨다. 그래서 해가 진 뒤에 다시 물을 주었다. 내일은 잎이 몇 개나 늘어날지 궁금하다.`,
+    qs: [
+      { lv: '하', kind: '사실 확인', q: '글쓴이가 상추에 물을 준 때는 언제인가요?',
+        ch: ['아침에 해가 뜨기 전', '해가 진 뒤', '점심을 먹은 직후', '비가 오는 날 아침'], a: 1,
+        why: '글에 "해가 진 뒤에 다시 물을 주었다"라고 나와 있어요. 아침에는 물을 주려다가 엄마 말을 듣고 참았지요.' },
+      { lv: '중', kind: '어휘', q: '"촉촉하다"의 뜻으로 알맞은 것은 무엇인가요?',
+        ch: ['아주 딱딱하고 차갑다', '조금 젖어 있어 부드럽다', '바싹 말라서 뻣뻣하다', '아주 뜨겁게 달아오르다'], a: 1,
+        why: '물기가 조금 배어 부드러운 모습을 "촉촉하다"고 해요. 잎을 만졌을 때 시원하고 부드러웠다는 느낌을 떠올리면 됩니다.' },
+      { lv: '상', kind: '까닭 추론', q: '엄마가 "해가 뜨거울 때는 물을 주면 잎이 탈 수 있다"고 한 까닭은 무엇일까요?',
+        ch: ['물을 아껴 쓰라고 알려 주려고', '뜨거운 햇빛에 물방울이 잎을 상하게 할 수 있어서', '상추가 물을 싫어하기 때문에', '곧 비가 올 것 같아서'], a: 1,
+        why: '글 속 "잎이 탈 수 있다"는 말이 단서예요. 뜨거운 햇빛 아래 물방울이 돋보기처럼 빛을 모아 잎을 데일 수 있거든요.' }
+    ]
+  },
+  {
+    type: '설명글', title: '개미는 왜 줄을 서서 걸을까?', text: `개미가 먹이를 발견하면 집으로 돌아가는 길에 냄새를 남긴다. 이 냄새는 개미 몸에서 나오는 아주 작은 화학 물질이다. 다른 개미들은 이 냄새를 따라가며 먹이가 있는 곳을 찾는다. 그래서 개미들이 한 줄로 걸어가는 모습을 볼 수 있다. 만약 누군가 그 냄새 길을 지우면, 개미들은 길을 잃고 이리저리 돌아다니게 된다. 나는 개미들이 줄을 서서 걷는 모습을 보면 신기해서 한참을 들여다본다.`,
+    qs: [
+      { lv: '하', kind: '사실 확인', q: '먹이를 발견한 개미가 집으로 돌아가며 남기는 것은 무엇인가요?',
+        ch: ['먹이 조각', '냄새(화학 물질)', '흙덩이', '소리'], a: 1,
+        why: '글의 첫 문장에 "집으로 돌아가는 길에 냄새를 남긴다"라고 나와 있어요. 이 냄새가 다른 개미에게 길을 알려 줍니다.' },
+      { lv: '중', kind: '사실과 의견 구별', q: '이 글에서 글쓴이의 "생각이나 느낌"이 들어 있는 문장은 무엇인가요?',
+        ch: ['개미는 먹이를 찾으면 집으로 돌아가며 냄새를 남긴다.', '개미 몸에서 아주 작은 화학 물질이 나온다.', '나는 개미들이 줄을 서서 걷는 모습이 신기하다.', '냄새 길을 지우면 개미는 길을 잃는다.'], a: 2,
+        why: '누구나 확인할 수 있는 일은 사실, 글쓴이 마음속 느낌은 생각이에요. "신기하다"는 글쓴이의 느낌이므로 생각에 들어갑니다.' },
+      { lv: '상', kind: '중심 생각', q: '이 글에서 가장 알려 주고 싶은 것은 무엇인가요?',
+        ch: ['개미는 먹이를 아주 많이 먹는다.', '개미는 냄새로 길을 찾으며 산다.', '개미는 흙 속에서만 산다.', '개미는 겨울이 되면 잠을 잔다.'], a: 1,
+        why: '글 전체가 "냄새 → 길 → 다른 개미"로 이어져요. 처음과 끝을 함께 보면 중심 생각은 "개미는 냄새로 길을 찾는다"가 됩니다.' }
+    ]
+  },
+  {
+    type: '동화', title: '별을 모으는 고양이', text: `고양이 미루는 밤마다 지붕에 올라가 별을 세었다. 어느 날, 아주 작고 흐린 별 하나가 미루 발치에 툭 떨어졌다. 미루는 그 별을 조심조심 꼬리에 감아 집으로 데려왔다. 그런데 별은 방 안에서 더 흐려졌다. 미루는 창가에 별을 놓아 두었다. 다음 날 아침, 별은 보이지 않았다. 대신 창가에 하얀 들꽃 한 송이가 피어 있었다. 미루는 그 꽃을 오래 바라보았다.`,
+    qs: [
+      { lv: '하', kind: '사실 확인', q: '미루가 떨어진 별을 놓아 둔 곳은 어디인가요?',
+        ch: ['베란다', '창가', '지붕 위', '마당'], a: 1,
+        why: '"미루는 창가에 별을 놓아 두었다"라는 문장에서 바로 찾을 수 있어요.' },
+      { lv: '중', kind: '어휘 추론', q: '"별은 방 안에서 더 흐려졌다"에서 "흐려지다"의 뜻으로 가장 알맞은 것은?',
+        ch: ['빛이 더 밝아지다', '빛이 약해지고 또렷하지 않게 되다', '크기가 점점 커지다', '소리가 작아지다'], a: 1,
+        why: '밤하늘에서 반짝이던 별이 방 안에서 빛을 잃었다는 뜻이에요. 그래서 미루가 창가로 옮겨 주었지요.' },
+      { lv: '상', kind: '까닭 추론', q: '다음 날 아침 별이 없고 들꽃이 피어 있었다는 것을 알 수 있는 까닭은 무엇인가요?',
+        ch: ['미루가 밤에 꽃을 심었기 때문에', '별이 떠난 창가 자리에 꽃이 피어 있었기 때문에', '미루가 꽃을 아주 좋아하기 때문에', '밤이 지나 아침이 되었기 때문에'], a: 1,
+        why: '"별은 보이지 않았다. 대신 창가에 하얀 들꽃 한 송이가 피어 있었다"에서 별과 꽃이 같은 자리에 있었음을 알 수 있어요.' }
+    ]
+  },
+  {
+    type: '안내문', title: '여름 독서 교실에 초대합니다', text: `여름 독서 교실 안내
+· 기간: 7월 20일(월) ~ 7월 24일(금), 매일 오전 10시 ~ 12시
+· 장소: 마을 도서관 2층 이야기방
+· 대상: 초등 3~4학년 12명
+· 준비물: 읽고 싶은 책 1권, 필기도구
+· 신청: 7월 10일까지 도서관 누리집에서 합니다. 자리가 모두 차면 일찍 마감될 수 있습니다.
+· 함께 하는 활동: 책 읽기, 주인공에게 편지 쓰기, 나만의 책갈피 만들기
+※ 마지막 날에는 내가 읽은 책을 소개하는 발표가 있습니다.`,
+    qs: [
+      { lv: '하', kind: '사실 확인', q: '여름 독서 교실 신청은 언제까지 해야 하나요?',
+        ch: ['7월 1일', '7월 10일', '7월 20일', '7월 24일'], a: 1,
+        why: '안내문의 "신청" 부분에 "7월 10일까지"라고 적혀 있어요. 기간(7월 20~24일)과 헷갈리지 않게 조심하세요.' },
+      { lv: '중', kind: '정보 찾기', q: '이 활동에 가져가야 하는 준비물로 알맞은 것은?',
+        ch: ['읽고 싶은 책 1권과 필기도구', '간식과 물', '우산과 마스크', '운동화와 체육복'], a: 0,
+        why: '"준비물: 읽고 싶은 책 1권, 필기도구"라고 또박또박 적혀 있습니다.' },
+      { lv: '상', kind: '까닭 추론', q: '안내문에 "자리가 모두 차면 일찍 마감될 수 있습니다"를 넣은 까닭은 무엇일까요?',
+        ch: ['신청을 서두르도록 알려 주려고', '도서관이 아주 좁다는 것을 알리려고', '책을 가져오지 못하게 하려고', '발표를 취소하려고'], a: 0,
+        why: '자리가 12명뿐이라 빨리 신청해야 한다는 것을 알려 주는 문장이에요. 안내문은 이렇게 해야 할 일을 미리 알려 줍니다.' }
+    ]
+  },
+  {
+    type: '편지', title: '할머니께 쓰는 편지', text: `할머니, 안녕하세요?
+우리 집 앞 공원에 벚꽃이 가득 피었어요. 지난주 일요일에는 아빠와 자전거를 타고 공원 한 바퀴를 돌았는데, 바람이 아주 시원했어요. 제가 그린 벚꽃 그림을 봉투에 넣어 보내요. 할머니는 그림 속 꽃이 몇 송이인지 세어 보세요. 저는 요즘 매일 저녁 책을 조금씩 읽고 있어요. 할머니가 빌려 주신 동화책이 아주 재미있어요.
+건강하게 지내세요. 보고 싶어요.
+7월 3일, 지우가`,
+    qs: [
+      { lv: '하', kind: '사실 확인', q: '지우가 지난주 일요일에 한 일은 무엇인가요?',
+        ch: ['공원에 꽃을 심었다', '아빠와 자전거를 탔다', '도서관에서 책을 빌렸다', '할머니 댁에 놀러 갔다'], a: 1,
+        why: '"아빠와 자전거를 타고 공원 한 바퀴를 돌았는데"라는 문장이 답이에요.' },
+      { lv: '중', kind: '사실과 의견 구별', q: '편지에서 지우의 "느낌이나 생각"이 들어 있는 것은 무엇인가요?',
+        ch: ['공원에 벚꽃이 가득 피었다.', '일요일에 자전거를 탔다.', '바람이 아주 시원했다.', '할머니가 동화책을 빌려 주셨다.'], a: 2,
+        why: '"시원했다", "재미있어요", "보고 싶어요"는 지우의 느낌이에요. 나머지는 있었던 일(사실)입니다.' },
+      { lv: '상', kind: '까닭 추론', q: '지우가 "그림 속 꽃이 몇 송이인지 세어 보세요"라고 쓴 까닭은 무엇일까요?',
+        ch: ['꽃 세기를 자랑하고 싶어서', '할머니와 그림을 함께 보며 이야기를 나누고 싶어서', '벚꽃이 몇 송이인지 몰라서', '그림을 잘못 그렸기 때문에'], a: 1,
+        why: '멀리 있는 할머니와 그림으로라도 함께 이야기하고 싶은 마음이 담겨 있어요. 편지는 이렇게 마음을 전하는 글입니다.' }
+    ]
+  }
+];
+
+const EN = [
+  {
+    type: '대화', title: 'Can I borrow your eraser?', text: `Mina: Joon, do you have an eraser? I can't find mine.
+Joon: Yes, I have two. Here you are.
+Mina: Thank you. I will put it back in your pencil case.
+Joon: Okay. Let's finish our drawing before lunch.`,
+    qs: [
+      { lv: '하', kind: '핵심 정보', q: '미나가 빌리고 싶어 하는 것은 무엇인가요?',
+        ch: ['a pencil', 'an eraser', 'a ruler', 'a notebook'], a: 1,
+        why: '미나의 첫 말 "Do you have an eraser?"에 답이 있어요. eraser는 지우개입니다.' },
+      { lv: '중', kind: '어휘', q: '"pencil case"의 뜻으로 알맞은 것은?',
+        ch: ['연필깎이', '필통', '책가방', '지우개'], a: 1,
+        why: 'pencil(연필) + case(갑·통) = 필통이에요. 미나는 지우개를 필통에 다시 넣겠다고 말합니다.' },
+      { lv: '상', kind: '이어질 말', q: 'Joon의 "Let\'s finish our drawing before lunch."에 이어질 미나의 말로 가장 알맞은 것은?',
+        ch: ['"I don\'t have lunch today."', '"Good! Let\'s draw fast."', '"This eraser is mine."', '"I want to go home now."'], a: 1,
+        why: '점심 전에 그림을 끝내자는 말이니 "그래, 빨리 그리자"가 자연스러워요. 대화의 흐름을 이어서 생각해 보세요.' }
+    ]
+  },
+  {
+    type: '짧은 글', title: 'My Bean Plant', text: `Hello, I am Subin. I have a small bean plant on my desk. On Monday, it was very short. Now it is tall and green. I give it water every morning before school. My plant likes the sun, so I put it near the window. I can see three new leaves today.`,
+    qs: [
+      { lv: '하', kind: '핵심 정보', q: '수빈이의 식물에 오늘 새로 보이는 잎은 몇 개인가요?',
+        ch: ['one', 'two', 'three', 'four'], a: 2,
+        why: '마지막 문장 "I can see three new leaves today."에서 three(셋)을 찾으면 됩니다.' },
+      { lv: '중', kind: '어휘', q: '"near the window"의 뜻으로 알맞은 것은?',
+        ch: ['창문 가까이', '책상 아래', '문 옆에', '침대 위'], a: 0,
+        why: 'near는 "가까이", window는 "창문"이에요. 식물이 해를 좋아해서 창문 가까이에 두었습니다.' },
+      { lv: '상', kind: '까닭 추론', q: '수빈이가 식물을 창문 가까이에 둔 까닭은 무엇인가요?',
+        ch: ['물을 주기 편하려고', '식물이 해를 좋아해서', '바람을 피하려고', '친구에게 보여 주려고'], a: 1,
+        why: '"My plant likes the sun, so I put it near the window."에서 so(그래서) 앞뒤를 보면 까닭을 알 수 있어요.' }
+    ]
+  },
+  {
+    type: '대화', title: "What's for lunch?", text: `Jun: It's twelve o'clock. Let's go to the lunch room.
+Yuna: Wait! I need to wash my hands first.
+Jun: Okay. What is for lunch today?
+Yuna: I heard it is rice and fish soup. I love fish soup!
+Jun: Me too. Let's hurry. The line is very long.`,
+    qs: [
+      { lv: '하', kind: '핵심 정보', q: '유나가 점심을 먹기 전에 먼저 해야 하는 일은 무엇인가요?',
+        ch: ['손을 씻는다', '숙제를 한다', '집에 간다', '물을 마신다'], a: 0,
+        why: '"I need to wash my hands first."에서 wash my hands(손을 씻다)를 찾을 수 있어요.' },
+      { lv: '중', kind: '어휘', q: '"Let\'s hurry."의 뜻으로 알맞은 것은?',
+        ch: ['서두르자', '쉬자', '천천히 가자', '돌아가자'], a: 0,
+        why: 'hurry는 "서두르다"예요. 줄이 길어서 빨리 가자는 뜻으로 말한 것입니다.' },
+      { lv: '상', kind: '까닭 추론', q: '준과 유나가 서두르려는 까닭은 무엇인가요?',
+        ch: ['줄이 아주 길어서 늦을까 봐', '손을 아직 씻지 않아서', '수업 시간이 시작돼서', '밥이 남아 있지 않아서'], a: 0,
+        why: '마지막 문장 "The line is very long."이 단서예요. 줄이 길면 기다리는 시간이 길어지니까요.' }
+    ]
+  },
+  {
+    type: '안내문', title: 'Library Book Return', text: `Library Notice
+Books must come back by Friday, May 14. You can return them at the front desk. If you are late, you cannot borrow new books for two days. The library is open from 9:00 a.m. to 6:00 p.m. On Sunday, we are closed.`,
+    qs: [
+      { lv: '하', kind: '핵심 정보', q: '책을 돌려줘야 하는 날은 언제인가요?',
+        ch: ['Friday, May 14', 'Monday, May 10', 'Sunday', 'Saturday'], a: 0,
+        why: '첫 문장 "Books must come back by Friday, May 14."에 돌려줄 날이 나와 있어요.' },
+      { lv: '중', kind: '어휘', q: '"front desk"의 뜻으로 알맞은 것은?',
+        ch: ['창고', '안내대(접수처)', '계단', '화장실'], a: 1,
+        why: '도서관에서 책을 돌려주는 곳은 입구 쪽 안내대(front desk)입니다.' },
+      { lv: '상', kind: '내용 추론', q: '책을 늦게 돌려주면 어떻게 되나요?',
+        ch: ['이틀 동안 새 책을 빌릴 수 없다', '도서관에 들어갈 수 없다', '책을 다시 사야 한다', '벌금을 아주 많이 낸다'], a: 0,
+        why: '"If you are late, you cannot borrow new books for two days."에서 늦으면 이틀 동안 새 책을 못 빌린다는 것을 알 수 있어요.' }
+    ]
+  },
+  {
+    type: '짧은 글', title: 'A Rainy Sunday', text: `Last Sunday, it rained all day. I wanted to go to the park, but I could not. My sister and I made a paper boat at home. We put it in a big bowl of water. The boat went round and round. Our cat watched the boat and tried to touch it. It was a fun day, even inside.`,
+    qs: [
+      { lv: '하', kind: '핵심 정보', q: '지난 일요일 날씨는 어땠나요?',
+        ch: ['sunny', 'rainy', 'windy', 'snowy'], a: 1,
+        why: '"it rained all day"는 하루 종일 비가 왔다는 뜻이에요. rain(비)에서 rainy임을 알 수 있습니다.' },
+      { lv: '중', kind: '문맥 이해', q: '글 속 "I could not."은 무엇을 하지 못했다는 뜻인가요?',
+        ch: ['공원에 가다', '배를 만들다', '고양이와 놀다', '비를 피하다'], a: 0,
+        why: '바로 앞 문장 "I wanted to go to the park, but I could not."에서 공원에 가지 못했다는 것을 알 수 있어요.' },
+      { lv: '상', kind: '까닭 추론', q: '글쓴이가 "It was a fun day"라고 말한 까닭은 무엇인가요?',
+        ch: ['비가 그쳤기 때문에', '여동생과 함께 배를 만들어 재미있게 놀았기 때문에', '공원에 다녀왔기 때문에', '고양이가 배를 가져갔기 때문에'], a: 1,
+        why: '비가 와서 밖에 못 나갔지만 집에서 종이배를 만들며 즐거웠다는 마음이 담겨 있어요. even inside(집 안에서도)가 단서입니다.' }
+    ]
+  }
+];
+
+const POOL = { ko: KO, en: EN };
+const LANG_NAME = { ko: '한글 독해', en: '영어 독해' };
+const KEY_PROG = 'readingQuizProgressV1', KEY_RESULT = 'readingQuizResultsV1', KEY_WRONG = 'readingQuizWrongV1';
+const COUNT_OPTIONS = [5, 10, 15];
+
+const allQuestions = lang => POOL[lang].reduce((list, set) => {
+  set.qs.forEach(q => list.push(Object.assign({}, q, { set: set.title, type: set.type, text: set.text, lang })));
+  return list;
+}, []);
+
+/* 문제 수에 맞춰 세트를 골고루 돌아가며 뽑습니다. (5 → 각 세트의 1번, 10 → 1·2번, 15 → 전부) */
+function pickItems(lang, count) {
+  const sets = POOL[lang], out = [];
+  for (let round = 0; round < 3 && out.length < count; round++) {
+    for (const set of sets) {
+      if (out.length >= count) break;
+      const q = set.qs[round];
+      if (q) out.push(Object.assign({}, q, { set: set.title, type: set.type, text: set.text, lang, sid: sets.indexOf(set), qi: round }));
+    }
+  }
+  return out;
+}
+const idOf = it => it.lang + '-' + (it.sid + 1) + '-' + (it.qi + 1);
+const byId = id => {
+  const m = /^(ko|en)-(\d)-(\d)$/.exec(String(id || ''));
+  if (!m) return null;
+  const lang = m[1], set = POOL[lang][Number(m[2]) - 1], q = set && set.qs[Number(m[3]) - 1];
+  return q ? Object.assign({}, q, { set: set.title, type: set.type, text: set.text, lang, sid: Number(m[2]) - 1, qi: Number(m[3]) - 1 }) : null;
+};
+
+/* ---------- 진행 상태 ---------- */
+NAV_SVG.reading = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.3C9.6 4.6 6.9 4.4 4.2 5.3v13.1c2.7-.9 5.4-.7 7.8 1 2.4-1.7 5.1-1.9 7.8-1V5.3c-2.7-.9-5.4-.7-7.8 1Z"/><path d="M12 6.3v13.1"/></svg>';
+const rc = { lang: 'ko', count: 15, items: [], idx: 0, picked: null, answers: [], done: false, reviewing: null };
+
+function loadProgress() { const p = read(KEY_PROG, null); return p && Array.isArray(p.ids) && p.ids.length ? p : null; }
+function saveProgress() {
+  if (!rc.items.length || rc.done) return;
+  write(KEY_PROG, { lang: rc.lang, count: rc.count, ids: rc.items.map(idOf), idx: rc.idx, answers: rc.answers, at: new Date().toISOString() });
+}
+function clearProgress() { try { write(KEY_PROG, null); } catch (e) { /* noop */ } }
+const results = () => { const a = read(KEY_RESULT, []); return Array.isArray(a) ? a : []; };
+const wrongIds = () => { const a = read(KEY_WRONG, []); return Array.isArray(a) ? a : []; };
+
+function startSession(lang, count, items, answers, idx) {
+  rc.lang = lang; rc.count = count; rc.items = items; rc.answers = answers || [];
+  rc.idx = idx || 0; rc.picked = null; rc.done = false; rc.reviewing = null;
+  state.page = 'reading';
+  render(); window.scrollTo(0, 0);
+}
+
+function finishSession() {
+  rc.done = true; rc.picked = null;
+  const total = rc.items.length, correct = rc.answers.filter(a => a.correct).length;
+  const list = results();
+  list.unshift({ at: new Date().toISOString(), lang: rc.lang, total, correct });
+  write(KEY_RESULT, list.slice(0, 20));
+  const wrong = new Set(wrongIds());
+  rc.answers.forEach(a => { if (a.correct) wrong.delete(a.id); else wrong.add(a.id); });
+  write(KEY_WRONG, [...wrong]);
+  clearProgress();
+  render(); window.scrollTo(0, 0);
+}
+
+/* ---------- 화면 ---------- */
+function lvClass(lv) { return lv === '중' ? 'rc-lv mid' : lv === '상' ? 'rc-lv high' : 'rc-lv'; }
+
+function viewReadingSetup() {
+  const prog = loadProgress();
+  const lang = rc.lang, count = rc.count;
+  const pool = allQuestions(lang).length;
+  const wrong = wrongIds();
+  const n = Math.min(count, allQuestions(lang).length);
+  const hist = results().slice(0, 5);
+  const progLang = prog ? LANG_NAME[prog.lang] || '' : '';
+  return `
+  <section class="card rc-home">
+    <div class="entry-head" style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px">
+      <h2 style="margin:0">독해 역량 탐색</h2><span class="tag">초3</span>
+    </div>
+    <p class="rc-muted">글을 읽고 생각하는 힘을 기르는 문제예요. 쉽게 답할 수 있는 문제부터 시작해 조금씩 깊이 생각하는 문제로 이어집니다. 지문과 문항은 모두 이 앱을 위해 새로 쓴 창작 글이에요.</p>
+    <label class="lbl" for="rcLang">언어</label>
+    <select id="rcLang" aria-label="언어">
+      <option value="ko"${lang === 'ko' ? ' selected' : ''}>한글 독해</option>
+      <option value="en"${lang === 'en' ? ' selected' : ''}>영어 독해</option>
+    </select>
+    <label class="lbl" for="rcCount">문제 수</label>
+    <select id="rcCount" aria-label="문제 수">
+      ${COUNT_OPTIONS.map(c => `<option value="${c}"${c === count ? ' selected' : ''}>${c}</option>`).join('')}
+    </select>
+    <div class="rc-acts">
+      <button type="button" class="btn primary" data-act="rcStart">내장 예시 ${n}문항</button>
+    </div>
+    <p class="rc-muted" style="margin-top:9px">${LANG_NAME[lang]} 내장 문항 ${pool}개 · 하(사실 확인) → 중(어휘·사실과 의견) → 상(까닭·중심 생각) 순서</p>
+    ${prog ? `<div class="rc-acts" style="margin-top:4px"><button type="button" class="btn" data-act="rcResume">이어 풀기 · ${progLang} ${prog.idx}/${prog.ids.length}</button><button type="button" class="btn ghost" data-act="rcDropProgress">그만두기</button></div>` : ''}
+    ${wrong.length ? `<div class="rc-acts" style="margin-top:4px"><button type="button" class="btn" data-act="rcWrong">오답 노트 ${wrong.length}문항 다시 풀기</button></div>` : ''}
+  </section>
+  ${hist.length ? `<section class="card"><h2>지난 기록</h2><ul class="rc-hist">${hist.map(h => `<li><span>${new Date(h.at).getMonth() + 1}월 ${new Date(h.at).getDate()}일 · ${LANG_NAME[h.lang] || ''} ${h.total}문항</span><b>${h.correct} / ${h.total}</b></li>`).join('')}</ul></section>` : ''}
+  <p class="rc-muted" style="padding:0 4px 8px">문항은 2022 개정 교육과정 초3 읽기 기준에 맞추어 하·중·상 세 단계로 만들었고, 정답을 고르면 바로 친절한 풀이가 나옵니다.</p>`;
+}
+
+function viewReadingQuestion() {
+  const total = rc.items.length, it = rc.items[rc.idx];
+  if (!it) return viewReadingSetup();
+  const answered = rc.answers.length;
+  const picked = rc.picked;
+  const chosen = picked !== null ? picked : (rc.answers[rc.idx] ? rc.answers[rc.idx].picked : null);
+  const graded = picked !== null;
+  const correct = graded && picked === it.a;
+  const pct = Math.round(((rc.idx + (graded ? 1 : 0)) / total) * 100);
+  const letters = ['①', '②', '③', '④'];
+  const options = it.ch.map((c, i) => {
+    const cls = graded ? (i === it.a ? 'right' : (i === picked ? 'wrong' : 'off')) : (chosen === i ? 'on' : '');
+    return `<button type="button" class="${cls}" data-act="rcPick" data-arg="${i}"${graded ? ' disabled' : ''}><span class="n">${letters[i]}</span><span>${esc(c)}</span></button>`;
+  }).join('');
+  const feedback = graded ? `<div class="rc-fb ${correct ? 'ok' : 'no'}">
+      <b>${correct ? '정답이에요! 글 속에서 답을 정확히 찾았어요 👏' : '아쉬워요! 괜찮아요, 풀이를 보면 바로 알 수 있어요'}</b>
+      <div><span class="ans">정답 ${letters[it.a]} ${esc(it.ch[it.a])}</span></div>
+      <div style="margin-top:5px">${esc(it.why)}</div>
+    </div>
+    <div class="rc-acts"><button type="button" class="btn primary" data-act="rcNext">${rc.idx + 1 >= total ? '결과 보기' : '다음 문제'}</button></div>`
+    : `<div class="rc-acts"><button type="button" class="btn primary" data-act="rcNext" disabled>답을 먼저 골라 주세요</button></div>`;
+  return `
+  <section class="card">
+    <div class="rc-top">
+      <button type="button" class="rc-back" data-act="rcQuit">‹ 나가기</button>
+      <span class="rc-count">${rc.idx + 1} / ${total} 문제</span>
+      <span class="${lvClass(it.lv)}">${it.lv === '하' ? '하 · 쉽게' : it.lv === '중' ? '중 · 생각' : '상 · 깊이'}</span>
+    </div>
+    <div class="rc-bar"><i style="width:${pct}%"></i></div>
+    <div class="rc-pass${it.lang === 'en' ? ' en' : ''}">
+      <h4>${esc(it.type)} · ${esc(it.set)}</h4>
+      <p>${esc(it.text)}</p>
+    </div>
+    <span class="rc-kip">${esc(it.kind)}</span>
+    <p class="rc-q">${esc(it.q)}</p>
+    <div class="rc-ch">${options}</div>
+    ${feedback}
+  </section>`;
+}
+
+function viewReadingResult() {
+  const total = rc.items.length, correct = rc.answers.filter(a => a.correct).length;
+  const pct = total ? Math.round((correct / total) * 100) : 0;
+  const note = pct === 100 ? '완벽해요! 글을 아주 꼼꼼하게 읽었어요. 🏆'
+    : pct >= 80 ? '아주 잘했어요! 조금만 더 하면 만점이에요. 👏'
+    : pct >= 60 ? '잘하고 있어요. 틀린 문제의 풀이를 읽어 보면 금방 늘어요. 💪'
+    : '첫걸음이에요. 괜찮아요, 풀이를 하나씩 읽으면 다음엔 더 잘할 수 있어요. 🌱';
+  const review = rc.answers.map((a, i) => {
+    const it = rc.items.find(x => idOf(x) === a.id) || byId(a.id);
+    if (!it) return '';
+    return `<div class="rc-rev">
+      <b><span class="rc-dot ${a.correct ? 'ok' : 'no'}">${a.correct ? '✔' : '✘'}</span> ${i + 1}. ${esc(it.q)}</b>
+      <div style="color:var(--sub);font-size:12.8px;margin-top:2px">내 답 ${['①', '②', '③', '④'][a.picked] || '-'} · 정답 ${['①', '②', '③', '④'][it.a]}</div>
+      <div class="why">${esc(it.why)}</div>
+    </div>`;
+  }).join('');
+  const wrongCount = rc.answers.filter(a => !a.correct).length;
+  return `
+  <section class="card">
+    <div class="rc-top"><span class="rc-count">${LANG_NAME[rc.lang]} ${total}문항</span><span class="${pct >= 80 ? 'rc-lv' : pct >= 60 ? 'rc-lv mid' : 'rc-lv high'}">${pct}점</span></div>
+    <div class="rc-stat">
+      <div><b>${correct}</b><small>맞힌 문제</small></div>
+      <div><b>${wrongCount}</b><small>틀린 문제</small></div>
+      <div><b>${total}</b><small>푼 문제</small></div>
+    </div>
+    <p class="rc-note"><b>${note}</b></p>
+    <div class="rc-acts">
+      ${wrongCount ? '<button type="button" class="btn primary" data-act="rcWrongThis">틀린 문제만 다시</button>' : ''}
+      <button type="button" class="btn ${wrongCount ? '' : 'primary'}" data-act="rcStart">새로 풀기</button>
+    </div>
+    <div class="rc-acts"><button type="button" class="btn ghost" data-act="rcQuit">그만하기</button></div>
+  </section>
+  <section class="card"><h2>문제별 풀이</h2>${review}</section>`;
+}
+
+function viewReading() {
+  if (!rc.items.length) return viewReadingSetup();
+  if (rc.done) return viewReadingResult();
+  return viewReadingQuestion();
+}
+
+/* ---------- 동작 ---------- */
+function beginSession(lang, count) {
+  const items = pickItems(lang, count);
+  startSession(lang, count, items, [], 0);
+  toast(LANG_NAME[lang] + ' ' + items.length + '문항을 시작합니다');
+}
+
+acts.rcOpen = () => { state.page = 'reading'; render(); window.scrollTo(0, 0); };
+acts.rcStart = () => beginSession(rc.lang, rc.count);
+acts.rcResume = () => {
+  const p = loadProgress(); if (!p) { render(); return; }
+  const items = p.ids.map(byId).filter(Boolean);
+  if (!items.length) { clearProgress(); render(); return; }
+  startSession(p.lang, p.count, items, p.answers || [], p.idx || 0);
+  toast('이어서 풀어요 · ' + (p.idx + 1) + '번 문제부터');
+};
+acts.rcDropProgress = () => { clearProgress(); render(); toast('이어 풀던 문제를 지웠습니다'); };
+acts.rcPick = v => {
+  if (rc.picked !== null) return;
+  const it = rc.items[rc.idx]; const picked = Number(v);
+  rc.picked = picked;
+  rc.answers[rc.idx] = { id: idOf(it), picked, correct: picked === it.a };
+  /* 오답 노트는 답을 고른 그 자리에서 바로 갱신합니다. (맞히면 노트에서 지움) */
+  const noteIds = new Set(wrongIds());
+  if (picked === it.a) noteIds.delete(idOf(it)); else noteIds.add(idOf(it));
+  write(KEY_WRONG, [...noteIds]);
+  saveProgress(); render();
+};
+acts.rcNext = () => {
+  if (rc.picked === null) return;
+  rc.picked = null;
+  if (rc.idx + 1 >= rc.items.length) { finishSession(); return; }
+  rc.idx += 1; saveProgress(); render(); window.scrollTo(0, 0);
+};
+acts.rcQuit = () => {
+  if (rc.items.length && !rc.done && rc.answers.length) { saveProgress(); toast('여기까지 저장했어요 · 언제든 이어 풀 수 있어요'); }
+  rc.items = []; rc.done = false; rc.idx = 0; rc.answers = []; rc.picked = null;
+  state.page = 'home'; updateNavHighlight(); render(); window.scrollTo(0, 0);
+};
+acts.rcWrong = () => {
+  const ids = wrongIds(); const items = ids.map(byId).filter(Boolean).slice(0, 15);
+  if (!items.length) { render(); return; }
+  startSession(items[0].lang, items.length, items, [], 0);
+  toast('오답 노트 ' + items.length + '문항을 다시 풉니다');
+};
+acts.rcWrongThis = () => {
+  const wrong = rc.answers.filter(a => !a.correct).map(a => byId(a.id)).filter(Boolean);
+  if (!wrong.length) { render(); return; }
+  startSession(rc.lang, wrong.length, wrong, [], 0);
+};
+
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t && t.id === 'rcLang') { rc.lang = t.value; render(); }
+  else if (t && t.id === 'rcCount') { rc.count = Number(t.value) || 5; render(); }
+});
+
+/* 홈 화면에 들어가는 카드 */
+function rcHomeCard() {
+  const wrong = wrongIds().length;
+  return `<section class="card rc-home">
+    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:5px"><h2 style="margin:0">📖 독해 역량 탐색</h2><span class="tag">초3 창작</span></div>
+    <p class="rc-muted">한글 15 · 영어 15, 새로 쓴 지문으로 사실 확인부터 깊이 생각하기까지 차근차근.</p>
+    <button type="button" class="btn primary" data-act="rcOpen">내장 예시 풀기 ›</button>
+    ${wrong ? `<span class="rc-muted" style="display:block;margin-top:7px">오답 노트 ${wrong}문항이 기다리고 있어요.</span>` : ''}
+  </section>`;
+}
+const rcPrevHome = views.home;
+views.home = function () { return rcHomeCard() + rcPrevHome(); };
+views.reading = viewReading;
+
+function updateNavHighlight() {
+  document.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === state.page || (state.page === 'reading' && b.dataset.nav === 'home')));
+}
+const rcPrevRender = render;
+render = function () {
+  rcPrevRender();
+  if (state.page === 'reading') updateNavHighlight();
+};
+
+/* 폰 뒤로가기: 독해를 풀던 중이면 저장하고 홈으로 (기록을 잃지 않게) */
+const rcPrevBack = window.__androidBack;
+window.__androidBack = function () {
+  try {
+    if (state.page === 'reading') {
+      if (rc.items.length && !rc.done && rc.answers.length) { acts.rcQuit(); return true; }
+      acts.rcQuit(); return true;
+    }
+  } catch (e) { /* noop */ }
+  return rcPrevBack ? rcPrevBack() : false;
+};
+
+/* 탭으로 앱을 닫았다 열어도 이어 풀 수 있게 */
+if (!rc.items.length) {
+  const p = loadProgress();
+  if (p) { rc.lang = p.lang || 'ko'; rc.count = p.count || 5; }
+}
+if (state.page === 'home') render();
+window.woodReading = { rc, questions: { ko: allQuestions('ko'), en: allQuestions('en') }, results, wrongIds, storageKeys: { KEY_PROG, KEY_RESULT, KEY_WRONG } };
+})();
+</script>
+
 </body>
 </html>
