@@ -1,13 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- BookTok 아이콘 배경: 원본 이미지에서 샘플링한 짙은 녹색 #0C4033 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="#FF5B9A3D"
+        android:fillColor="#FF0C4033"
         android:pathData="M0,0 h108 v108 h-108 z" />
-    <path
-        android:fillColor="#FF6FAD50"
-        android:pathData="M0,62 c22,-14 40,10 62,2 c20,-7 32,-4 46,4 v40 h-108 z" />
 </vector>
