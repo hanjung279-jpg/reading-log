@@ -1536,7 +1536,7 @@ class MainActivity : AppCompatActivity() {
         // 덮어쓰지 않도록 폴더·파일 이름을 분리합니다(기존 앱 파일은 그대로 둡니다).
         private const val AUTO_BACKUP_FOLDER = "Bookssuk"
         private const val AUTO_BACKUP_NAME = "bookssuk_autobackup.json"
-        private const val VERSION_NAME = "1.0.2"
+        private const val VERSION_NAME = "1.0.3"
 
         // v1.0.2: 학교 PDF 업로드용 PDF.js 내장 자산과 CDN 주소
         private const val PDFJS_CDN_HOST = "cdnjs.cloudflare.com"
