@@ -632,8 +632,8 @@ class MainActivity : AppCompatActivity() {
                 .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
                 .build()
             @Suppress("DEPRECATION")
-            val adapter = webView.createPrintDocumentAdapter("BookTok 인쇄")
-            printManager.print("BookTok", adapter, attributes)
+            val adapter = webView.createPrintDocumentAdapter("북쑥 인쇄")
+            printManager.print("북쑥", adapter, attributes)
         } catch (e: Exception) {
             Log.e(TAG, "print failed", e)
             Toast.makeText(this, "인쇄 화면을 열지 못했습니다.", Toast.LENGTH_SHORT).show()
@@ -826,7 +826,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         /**
-         * 데이터가 바뀔 때마다 다운로드/BookTok/booktok_autobackup.json 한 파일에
+         * 데이터가 바뀔 때마다 다운로드/Bookssuk/bookssuk_autobackup.json 한 파일에
          * 조용히 덮어씁니다. 팝업·토스트 없이 같은 파일만 갱신하므로 파일이 쌓이지 않습니다.
          * 반환값: "OK:경로" 또는 "ERR:사유"
          */
@@ -914,7 +914,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * 다운로드/BookTok/booktok_autobackup.json 을 덮어씁니다(Android 10+).
+     * 다운로드/Bookssuk/bookssuk_autobackup.json 을 덮어씁니다(Android 10+).
      * 같은 이름이 있으면 그 항목을 그대로 열어 내용만 바꿔 파일이 하나만 남습니다.
      */
     @RequiresApi(Build.VERSION_CODES.Q)
@@ -1011,11 +1011,11 @@ class MainActivity : AppCompatActivity() {
         private const val ASSETS_HOST = "appassets.androidplatform.net"
         private const val START_URL = "https://appassets.androidplatform.net/assets/index.html"
         private const val DOWNLOAD_FOLDER = "ReadingLog"
-        // v4.0.8 BookTok: 기존 '우드 라이브러리' 앱과 같이 깔려 있어도 서로의 자동 백업 파일을
+        // v1.0.0 북쑥: 기존 '우드 라이브러리'·'BookTok' 앱과 같이 깔려 있어도 서로의 자동 백업 파일을
         // 덮어쓰지 않도록 폴더·파일 이름을 분리합니다(기존 앱 파일은 그대로 둡니다).
-        private const val AUTO_BACKUP_FOLDER = "BookTok"
-        private const val AUTO_BACKUP_NAME = "booktok_autobackup.json"
-        private const val VERSION_NAME = "3.2.0"
+        private const val AUTO_BACKUP_FOLDER = "Bookssuk"
+        private const val AUTO_BACKUP_NAME = "bookssuk_autobackup.json"
+        private const val VERSION_NAME = "1.0.0"
         private const val MAX_IMPORT_BYTES = 64L * 1024 * 1024
         private const val MAX_STORE_BYTES = 64 * 1024 * 1024
         private val CREAM_COLOR = 0xFFFBFAF1.toInt()

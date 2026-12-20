@@ -8,13 +8,13 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        // v4.0.8 BookTok: 기존 '우드 라이브러리'(com.readinglog.app) 와 별도 앱으로 설치되도록
-        // 패키지명만 분리합니다. namespace(코드 패키지)는 그대로 둡니다.
-        applicationId = "com.booktok.readinglog"
+        // v1.0.0 북쑥: 기존 '우드 라이브러리'(com.readinglog.app)·'BookTok'(com.booktok.readinglog) 과
+        // 별도 앱으로 설치되도록 패키지명만 분리합니다. namespace(코드 패키지)는 그대로 둡니다.
+        applicationId = "com.bookssuk.readinglog"
         minSdk = 24
         targetSdk = 34
-        versionCode = 26
-        versionName = "4.0.8"
+        versionCode = 1
+        versionName = "1.0.0"
 
         vectorDrawables {
             useSupportLibrary = true

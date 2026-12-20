@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">BookTok</string>
+    <string name="app_name">북쑥</string>
     <string name="camera_chooser_title">사진 선택</string>
 </resources>

@@ -10,7 +10,7 @@
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
-    <!-- Android 9 이하에서 다운로드/WoodLibrary 자동 백업 파일을 쓰기 위한 권한 -->
+    <!-- Android 9 이하에서 다운로드/Bookssuk 자동 백업 파일을 쓰기 위한 권한 -->
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
