@@ -8,13 +8,14 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        // v1.0.0 북쑥: 기존 '우드 라이브러리'(com.readinglog.app)·'BookTok'(com.booktok.readinglog) 과
-        // 별도 앱으로 설치되도록 패키지명만 분리합니다. namespace(코드 패키지)는 그대로 둡니다.
+        // v1.0.1 북쑥: 모든 외부 링크(유튜브 intent:// · 브라우저 · 메일/전화 등 커스텀 스킴 ·
+        // 새 창/팝업 · blob 문서)가 열리도록 네이티브 링크 처리를 고친 덮어쓰기 업데이트입니다.
+        // applicationId 는 v1.0.0 과 같아야 기존 '북쑥' 앱 위에 데이터 손실 없이 업데이트됩니다.
         applicationId = "com.bookssuk.readinglog"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
 
         vectorDrawables {
             useSupportLibrary = true

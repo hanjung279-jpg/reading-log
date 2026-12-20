@@ -8,16 +8,20 @@ import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.print.PrintAttributes
 import android.print.PrintManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.os.Looper
+import android.os.Message
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.util.Base64
 import android.util.Log
+import android.view.View
 import android.view.ViewGroup
 import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
@@ -50,7 +54,10 @@ import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.Callable
 import java.util.concurrent.Executors
+import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
 
 /**
  * 독서 기록장 - 안드로이드 네이티브 래퍼.
@@ -72,8 +79,15 @@ import java.util.concurrent.Executors
 class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
+    private lateinit var rootLayout: FrameLayout
     private lateinit var assetLoader: WebViewAssetLoader
     private val httpExecutor = Executors.newFixedThreadPool(2)
+
+    /**
+     * window.open('', '_blank') 처럼 빈 새 창을 요청할 때 띄우는 팝업 웹뷰.
+     * (예: 교과학습 문제지 '새 창에서 열기' 인쇄용 문서)
+     */
+    private var popupWebView: WebView? = null
 
     /** 공유/열기로 받은 백업 파일을 읽는 전용 스레드 (10MB 파일도 UI 를 막지 않게) */
     private val importExecutor = Executors.newSingleThreadExecutor()
@@ -151,7 +165,16 @@ class MainActivity : AppCompatActivity() {
 
         webView = WebView(this)
         webView.setBackgroundColor(CREAM_COLOR)
-        setContentView(webView)
+        // 새 창(팝업) 웹뷰를 본 화면 위에 겹쳐 띄울 수 있도록 루트 레이아웃에 담습니다.
+        rootLayout = FrameLayout(this)
+        rootLayout.addView(
+            webView,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+        setContentView(rootLayout)
 
         val debugBuild = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         if (debugBuild) {
@@ -174,6 +197,9 @@ class MainActivity : AppCompatActivity() {
             textZoom = 100
             cacheMode = WebSettings.LOAD_DEFAULT
             setGeolocationEnabled(false)
+            // target=_blank · window.open 새 창 요청을 WebChromeClient.onCreateWindow 로 받습니다.
+            setSupportMultipleWindows(true)
+            javaScriptCanOpenWindowsAutomatically = true
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 setSafeBrowsingEnabled(true)
             }
@@ -189,13 +215,36 @@ class MainActivity : AppCompatActivity() {
                 return assetLoader.shouldInterceptRequest(request.url)
             }
 
+            /**
+             * 본 화면의 모든 외부 링크 이동을 여기서 받아 기기의 브라우저·앱으로 넘깁니다.
+             *  - intent://… (유튜브 앱 검색 등) → 해석해 실행, 실패 시 browser_fallback_url
+             *  - http/https 외부 주소 → 기본 브라우저
+             *  - tel: · mailto: · sms: · market:// 등 커스텀 스킴 → 해당 앱
+             *  - blob:/data:/about:/javascript: → 웹뷰 안에서 처리하도록 그대로 둠
+             */
             override fun shouldOverrideUrlLoading(
                 view: WebView,
                 request: WebResourceRequest
             ): Boolean {
                 val url = request.url
                 if (url.host == ASSETS_HOST) return false
-                return openExternally(url.toString())
+                if (!request.isForMainFrame) return false
+                val scheme = url.scheme?.lowercase(Locale.US).orEmpty()
+                // 사진(data:)·문서 미리보기(blob:)·스크립트·빈 문서는 외부 앱이 아니라 웹뷰 안에서 다룹니다.
+                if (scheme == "about" || scheme == "javascript" || scheme == "data" || scheme == "blob") {
+                    return false
+                }
+                val opened = openExternally(url.toString())
+                // intent: 는 웹뷰가 직접 열 수 없으므로(ERR_UNKNOWN_URL_SCHEME) 성공 여부와 관계없이 처리됨으로 돌려줍니다.
+                if (scheme == "intent") return true
+                if (!opened) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "이 링크를 열 수 있는 앱이 없습니다.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+                return true
             }
 
             /**
@@ -213,6 +262,30 @@ class MainActivity : AppCompatActivity() {
         }
 
         webView.webChromeClient = object : WebChromeClient() {
+            /**
+             * target=_blank 링크와 window.open 새 창 요청.
+             * URL 을 여는 새 창은 팝업 웹뷰의 shouldOverrideUrlLoading 에서 기기의 브라우저·앱으로 넘기고,
+             * 빈 새 창(window.open('', '_blank') — 인쇄용 문서 등)은 앱 안 팝업으로 띄워 보여 줍니다.
+             */
+            override fun onCreateWindow(
+                view: WebView?,
+                isDialog: Boolean,
+                isUserGesture: Boolean,
+                resultMsg: Message?
+            ): Boolean {
+                if (resultMsg == null) return false
+                val transport = resultMsg.obj as? WebView.WebViewTransport ?: return false
+                val popup = try {
+                    createPopupWebView()
+                } catch (e: Exception) {
+                    Log.w(TAG, "popup webview creation failed", e)
+                    return false
+                }
+                transport.webView = popup
+                resultMsg.sendToTarget()
+                return true
+            }
+
             override fun onPermissionRequest(request: PermissionRequest) {
                 runOnUiThread {
                     val missing = request.resources.filter { resource ->
@@ -425,6 +498,12 @@ class MainActivity : AppCompatActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                // 새 창 팝업이 떠 있으면 먼저 팝업을 닫습니다.
+                val popup = popupWebView
+                if (popup != null) {
+                    if (popup.canGoBack()) popup.goBack() else closePopupNow()
+                    return
+                }
                 webView.evaluateJavascript(BACK_SCRIPT) { value ->
                     val handled = value?.trim()?.trim('"') == "true"
                     if (!handled) {
@@ -478,6 +557,7 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         httpExecutor.shutdownNow()
         importExecutor.shutdownNow()
+        closePopupNow()
         if (::webView.isInitialized) {
             webView.destroy()
         }
@@ -620,8 +700,13 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun startPrint() {
+    private fun startPrint(target: WebView? = null) {
         if (isFinishing || isDestroyed) return
+        val view: WebView = when {
+            target != null -> target
+            ::webView.isInitialized -> webView
+            else -> return
+        }
         try {
             val printManager = getSystemService(PRINT_SERVICE) as? PrintManager
             if (printManager == null) {
@@ -632,7 +717,7 @@ class MainActivity : AppCompatActivity() {
                 .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
                 .build()
             @Suppress("DEPRECATION")
-            val adapter = webView.createPrintDocumentAdapter("북쑥 인쇄")
+            val adapter = view.createPrintDocumentAdapter("북쑥 인쇄")
             printManager.print("북쑥", adapter, attributes)
         } catch (e: Exception) {
             Log.e(TAG, "print failed", e)
@@ -640,12 +725,327 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun openExternally(url: String): Boolean {
+    // ------------------------------------------------------------------
+    // 외부 링크 · 커스텀 스킴 · intent:// · 새 창(팝업)
+    // ------------------------------------------------------------------
+
+    /** 결과를 UI 스레드에서 받아 돌려줍니다(JS 브리지는 백그라운드 스레드에서 불립니다). */
+    private fun <T> runOnUiThreadWithResult(action: () -> T): T {
+        if (Looper.myLooper() == Looper.getMainLooper()) return action()
+        val task = FutureTask<T>(Callable { action() })
+        runOnUiThread(task)
+        return task.get(8, TimeUnit.SECONDS)
+    }
+
+    /**
+     * 외부 URL·커스텀 스킴(tel:, mailto:, sms:, market:// 등)을 기기의 다른 앱(기본 브라우저·메일·전화 등)으로 엽니다.
+     * 스킴이 없는 주소(예: naver.com)는 https:// 를 붙입니다.
+     */
+    private fun launchExternalUrl(rawUrl: String): Boolean {
+        val target = rawUrl.trim()
+        if (target.isEmpty()) return false
+        val lower = target.lowercase(Locale.US)
+        if (lower.startsWith("intent:")) return launchIntentUri(target)
+        // 웹뷰 안에서만 의미가 있는 주소는 외부 앱으로 넘기지 않습니다.
+        if (lower.startsWith("about:") || lower.startsWith("javascript:") ||
+            lower.startsWith("data:") || lower.startsWith("blob:")
+        ) return false
+        val normalized = if (URL_SCHEME_REGEX.containsMatchIn(target)) target else "https://$target"
+        val intent = try {
+            Intent(Intent.ACTION_VIEW, Uri.parse(normalized))
+        } catch (e: Exception) {
+            Log.w(TAG, "external url parse failed: $target", e)
+            return false
+        }
+        return startExternalIntent(intent)
+    }
+
+    /** 기기의 다른 앱을 시작합니다. 열 수 있는 앱이 없거나 막히면 false. */
+    private fun startExternalIntent(intent: Intent): Boolean {
         return try {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            startActivity(intent)
             true
         } catch (e: ActivityNotFoundException) {
+            Log.w(TAG, "no activity for ${intent.data}", e)
             false
+        } catch (e: SecurityException) {
+            Log.w(TAG, "external intent blocked: ${intent.data}", e)
+            false
+        } catch (e: Exception) {
+            Log.w(TAG, "external intent failed: ${intent.data}", e)
+            false
+        }
+    }
+
+    /**
+     * intent://… (예: 유튜브 앱에서 책 검색)을 해석해 실행합니다.
+     * 1) 지정 앱(YouTube 등) 실행 → 2) 실패 시 browser_fallback_url(웹 검색) →
+     * 3) 그래도 실패하면 package 가 있을 때 마켓으로 안내합니다.
+     * 반환값: 실제로 무언가를 열었으면 true.
+     */
+    private fun launchIntentUri(rawUrl: String): Boolean {
+        val intent = try {
+            Intent.parseUri(rawUrl.trim(), Intent.URI_INTENT_SCHEME)
+        } catch (e: Exception) {
+            Log.w(TAG, "intent URI parse failed: $rawUrl", e)
+            return false
+        }
+        // 웹 페이지에서 온 intent URI 는 외부 앱의 BROWSABLE 화면만 열 수 있게 제한합니다.
+        intent.addCategory(Intent.CATEGORY_BROWSABLE)
+        intent.component = null
+        try {
+            intent.selector = null
+        } catch (e: Exception) {
+            Log.w(TAG, "intent selector clear failed", e)
+        }
+        if (startExternalIntent(intent)) return true
+
+        val fallback = intent.getStringExtra("browser_fallback_url")?.trim().orEmpty()
+        if (fallback.startsWith("http://", ignoreCase = true) || fallback.startsWith("https://", ignoreCase = true)) {
+            val fallbackIntent = Intent(Intent.ACTION_VIEW, Uri.parse(fallback))
+            if (startExternalIntent(fallbackIntent)) return true
+        }
+        val pkg = intent.`package`
+        if (!pkg.isNullOrBlank()) {
+            val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg"))
+            if (startExternalIntent(market)) return true
+        }
+        return false
+    }
+
+    /**
+     * 웹뷰의 링크 이동 결과로 돌려주는 함수.
+     * intent:// 는 웹뷰가 직접 열면 ERR_UNKNOWN_URL_SCHEME 가 나므로 성공·실패와 관계없이 true(처리됨)를 돌려줍니다.
+     */
+    private fun openExternally(url: String): Boolean {
+        val target = url.trim()
+        if (target.isEmpty()) return false
+        if (target.startsWith("intent:", ignoreCase = true)) {
+            launchIntentUri(target)
+            return true
+        }
+        return launchExternalUrl(target)
+    }
+
+    /** JS 브리지 openUrl 용: 실제 성공 여부를 알려 주어 실패 시 JS 가 웹 링크로 다시 시도하게 합니다. */
+    private fun openUrlFromBridge(url: String): Boolean {
+        val target = url.trim()
+        if (target.isEmpty()) return false
+        if (target.startsWith("intent:", ignoreCase = true)) return launchIntentUri(target)
+        return launchExternalUrl(target)
+    }
+
+    /**
+     * 새 창 요청(onCreateWindow)으로 만드는 팝업 웹뷰.
+     * 처음에는 보이지 않다가 빈 새 창(about:blank)에 문서가 그려지면 화면에 보여 줍니다.
+     * 외부 URL 로 이동하면 팝업을 닫고 기기의 브라우저·앱으로 엽니다.
+     */
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun createPopupWebView(): WebView {
+        closePopupNow()
+        val popup = WebView(this)
+        popup.setBackgroundColor(CREAM_COLOR)
+        popup.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            databaseEnabled = true
+            mediaPlaybackRequiresUserGesture = false
+            allowFileAccess = false
+            allowContentAccess = true
+            mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+            useWideViewPort = true
+            loadWithOverviewMode = false
+            setSupportZoom(false)
+            builtInZoomControls = false
+            displayZoomControls = false
+            textZoom = 100
+            cacheMode = WebSettings.LOAD_DEFAULT
+            setGeolocationEnabled(false)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                setSafeBrowsingEnabled(true)
+            }
+        }
+        popup.addJavascriptInterface(PopupBridge(popup), "AndroidBridge")
+        popup.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                if (popup !== popupWebView) return true
+                return handlePopupNavigation(request.url)
+            }
+
+            override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                super.onPageStarted(view, url, favicon)
+                if (popup !== popupWebView) return
+                val uri = url?.trim()?.takeIf { it.isNotEmpty() }?.let { Uri.parse(it) } ?: return
+                val scheme = uri.scheme?.lowercase(Locale.US).orEmpty()
+                // 빈 새 창(about:blank)·스크립트·데이터·앱 자산은 팝업 안에서 그대로.
+                if (scheme == "about" || scheme == "javascript" || scheme == "data" || uri.host == ASSETS_HOST) return
+                // shouldOverrideUrlLoading 을 거치지 않고 바로 로드된 외부 주소도 놓치지 않고 기기의 앱으로 넘깁니다.
+                handlePopupNavigation(uri)
+            }
+
+            override fun onPageCommitVisible(view: WebView?, url: String?) {
+                super.onPageCommitVisible(view, url)
+                if (popup === popupWebView) revealPopup()
+            }
+
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                if (popup === popupWebView) {
+                    revealPopup()
+                    view?.evaluateJavascript(PRINT_OVERRIDE_SCRIPT, null)
+                }
+            }
+        }
+        popup.webChromeClient = object : WebChromeClient() {
+            override fun onProgressChanged(view: WebView?, newProgress: Int) {
+                super.onProgressChanged(view, newProgress)
+                if (newProgress >= 100 && popup === popupWebView) {
+                    revealPopup()
+                    view?.evaluateJavascript(PRINT_OVERRIDE_SCRIPT, null)
+                }
+            }
+        }
+        popup.visibility = View.INVISIBLE
+        popupWebView = popup
+        rootLayout.addView(
+            popup,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+        // 빈 새 창은 페이지가 불러오기 완료를 알려 주지 않을 때도 있어,
+        // 잠시 뒤에도 팝업이 열려 있으면 화면에 보여 줍니다.(외부 URL 팝업은 그 전에 닫힙니다)
+        popup.postDelayed({
+            if (popup === popupWebView) {
+                revealPopup()
+                popup.evaluateJavascript(PRINT_OVERRIDE_SCRIPT, null)
+            }
+        }, 350)
+        return popup
+    }
+
+    /** 새 창이 문서를 그리기 시작하면 화면에 보여 줍니다. */
+    private fun revealPopup() {
+        val popup = popupWebView ?: return
+        if (popup.visibility != View.VISIBLE) popup.visibility = View.VISIBLE
+    }
+
+    /**
+     * 팝업 웹뷰의 이동을 처리합니다.
+     *  - about:/javascript:/data: → 팝업 안에서 그대로 표시 (인쇄용 새 문서 등)
+     *  - blob: → 웹뷰 안의 파일을 읽어 기기의 뷰어 앱으로 엽니다 (학교 '원본 PDF 보기')
+     *  - intent:/http(s):/기타 스킴 → 기기의 브라우저·앱으로 열고 팝업을 닫습니다
+     */
+    private fun handlePopupNavigation(uri: Uri): Boolean {
+        val url = uri.toString().trim()
+        val scheme = uri.scheme?.lowercase(Locale.US).orEmpty()
+        if (uri.host == ASSETS_HOST) return false
+        if (scheme == "about" || scheme == "javascript" || scheme == "data") return false
+        if (scheme == "blob") {
+            openBlobInExternalViewer(url)
+            closePopupSoon()
+            return true
+        }
+        val opened = if (scheme == "intent") launchIntentUri(url) else launchExternalUrl(url)
+        if (!opened) {
+            Toast.makeText(this, "이 링크를 열 수 있는 앱이 없습니다.", Toast.LENGTH_SHORT).show()
+        }
+        closePopupSoon()
+        return true
+    }
+
+    /** 팝업이 가리키는 blob: URL 을 본 화면 웹뷰에서 base64 로 읽어 기기의 뷰어 앱으로 엽니다. */
+    private fun openBlobInExternalViewer(blobUrl: String) {
+        if (!::webView.isInitialized) return
+        val script = "(function(){try{" +
+            "var x=new XMLHttpRequest();x.open('GET'," + JSONObject.quote(blobUrl) + ",true);" +
+            "x.responseType='blob';" +
+            "x.onload=function(){try{var r=new FileReader();r.onload=function(){try{" +
+            "var s=String(r.result||'');var i=s.indexOf(',');" +
+            "AndroidBridge.openBlobBase64(String(x.response&&x.response.type||'application/pdf'),i>=0?s.slice(i+1):'');" +
+            "}catch(e){}};r.onerror=function(){try{AndroidBridge.toast('파일을 읽지 못했습니다.');}catch(e){}};" +
+            "r.readAsDataURL(x.response);}catch(e){}};" +
+            "x.onerror=function(){try{AndroidBridge.toast('파일을 읽지 못했습니다.');}catch(e){}};" +
+            "x.send();" +
+            "}catch(e){}})()"
+        webView.evaluateJavascript(script, null)
+    }
+
+    /** 웹뷰 안(IndexedDB 등)의 blob 파일을 임시 파일로 만들어 기기의 PDF 뷰어 등으로 엽니다. */
+    private fun openSharedBlob(rawMime: String, base64: String) {
+        val mime = rawMime.trim().takeIf { it.contains('/') && it.length <= 100 } ?: "application/pdf"
+        val bytes = try {
+            if (base64.isBlank()) null else Base64.decode(base64, Base64.DEFAULT)
+        } catch (e: Exception) {
+            null
+        }
+        if (bytes == null || bytes.isEmpty()) {
+            Toast.makeText(this, "파일을 읽지 못했습니다.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val ext = when {
+            mime.contains("pdf") -> "pdf"
+            mime.startsWith("image/") -> mime.substringAfter('/').substringBefore('+').take(8).ifBlank { "img" }
+            else -> "bin"
+        }
+        val dir = File(cacheDir, "shared").apply { mkdirs() }
+        dir.listFiles()?.forEach { if (it.isFile) it.delete() }
+        val file = File(dir, "shared_" + System.currentTimeMillis() + "." + ext)
+        file.writeBytes(bytes)
+        val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+        val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, mime)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        val chooser = Intent.createChooser(viewIntent, "원본 파일 열기").apply {
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        if (startExternalIntent(chooser)) return
+        // 열 수 있는 뷰어 앱이 없으면 다운로드 폴더에 저장해 알려 줍니다.
+        val name = "북쑥_원본_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date()) + "." + ext
+        val saved = saveBytes(name, mime, bytes)
+        if (saved.startsWith("OK:")) {
+            Toast.makeText(this, "파일 뷰어가 없어 저장했습니다 · " + saved.removePrefix("OK:"), Toast.LENGTH_LONG).show()
+        } else {
+            Toast.makeText(this, "파일을 열지 못했습니다.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** 팝업 웹뷰용 최소 브리지: 인쇄(window.print)와 알림만 지원합니다. */
+    private inner class PopupBridge(private val popup: WebView) {
+        @JavascriptInterface
+        fun printPage() {
+            runOnUiThread {
+                if (popup === popupWebView) startPrint(popup)
+            }
+        }
+
+        @JavascriptInterface
+        fun toast(message: String) {
+            runOnUiThread {
+                Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun closePopupNow() {
+        val popup = popupWebView ?: return
+        popupWebView = null
+        try {
+            popup.stopLoading()
+            (popup.parent as? ViewGroup)?.removeView(popup)
+            popup.removeJavascriptInterface("AndroidBridge")
+            popup.destroy()
+        } catch (e: Exception) {
+            Log.w(TAG, "popup close failed", e)
+        }
+    }
+
+    private fun closePopupSoon() {
+        val popup = popupWebView ?: return
+        popup.post {
+            if (popupWebView === popup) closePopupNow()
         }
     }
 
@@ -713,12 +1113,39 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread { startPrint() }
         }
 
-        /** 외부 링크(도서 검색 등)를 기본 브라우저로 엽니다. */
+        /** 외부 링크(도서 검색 · 유튜브 앱 · 메일 등)를 엽니다. 실제로 열렸으면 true. */
         @JavascriptInterface
-        fun openUrl(url: String) {
+        fun openUrl(url: String): Boolean {
+            return try {
+                runOnUiThreadWithResult {
+                    val ok = openUrlFromBridge(url)
+                    if (!ok) {
+                        Toast.makeText(
+                            this@MainActivity,
+                            "이 링크를 열 수 있는 앱이 없습니다.",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    ok
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "openUrl failed: $url", e)
+                runOnUiThread {
+                    Toast.makeText(this@MainActivity, "이 링크를 열 수 있는 앱이 없습니다.", Toast.LENGTH_SHORT).show()
+                }
+                false
+            }
+        }
+
+        /** 웹뷰 안의 blob 파일(학교 원본 PDF 등)을 기기의 뷰어 앱으로 열게 합니다. */
+        @JavascriptInterface
+        fun openBlobBase64(mimeType: String, base64: String) {
             runOnUiThread {
-                if (!openExternally(url)) {
-                    Toast.makeText(this@MainActivity, "링크를 열 수 없습니다.", Toast.LENGTH_SHORT).show()
+                try {
+                    openSharedBlob(mimeType, base64)
+                } catch (e: Exception) {
+                    Log.w(TAG, "openBlobBase64 failed", e)
+                    Toast.makeText(this@MainActivity, "파일을 열지 못했습니다.", Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -1015,7 +1442,8 @@ class MainActivity : AppCompatActivity() {
         // 덮어쓰지 않도록 폴더·파일 이름을 분리합니다(기존 앱 파일은 그대로 둡니다).
         private const val AUTO_BACKUP_FOLDER = "Bookssuk"
         private const val AUTO_BACKUP_NAME = "bookssuk_autobackup.json"
-        private const val VERSION_NAME = "1.0.0"
+        private const val VERSION_NAME = "1.0.1"
+        private val URL_SCHEME_REGEX = Regex("^[A-Za-z][A-Za-z0-9+.-]*:")
         private const val MAX_IMPORT_BYTES = 64L * 1024 * 1024
         private const val MAX_STORE_BYTES = 64 * 1024 * 1024
         private val CREAM_COLOR = 0xFFFBFAF1.toInt()
