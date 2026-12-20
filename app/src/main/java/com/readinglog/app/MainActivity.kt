@@ -46,6 +46,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import androidx.webkit.WebViewAssetLoader
 import org.json.JSONObject
+import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -82,6 +83,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var rootLayout: FrameLayout
     private lateinit var assetLoader: WebViewAssetLoader
     private val httpExecutor = Executors.newFixedThreadPool(2)
+
+    /**
+     * v1.0.2: 학교 PDF 분석용 PDF.js 본체(앱 내장 pdf.min.js + workerSrc 고정 꼬리 코드)를
+     * 한 번만 읽어 캐시해 둡니다. shouldInterceptRequest 가 백그라운드 스레드에서 불리므로 volatile.
+     */
+    @Volatile
+    private var pdfJsPatchedBytes: ByteArray? = null
 
     /**
      * window.open('', '_blank') 처럼 빈 새 창을 요청할 때 띄우는 팝업 웹뷰.
@@ -212,6 +220,8 @@ class MainActivity : AppCompatActivity() {
                 view: WebView,
                 request: WebResourceRequest
             ): WebResourceResponse? {
+                // v1.0.2: 학교 PDF 업로드(pdfLib)가 외부 CDN 대신 앱에 내장한 PDF.js 를 쓰도록 가로챕니다.
+                serveBundledPdfJs(request.url)?.let { return it }
                 return assetLoader.shouldInterceptRequest(request.url)
             }
 
@@ -363,18 +373,25 @@ class MainActivity : AppCompatActivity() {
                 val multiple = params?.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE
 
                 val target: Intent = if (!imageOnly) {
+                    // v1.0.2: 학교 PDF 업로드(#schoolFile, accept="application/pdf,.pdf")가
+                    // 문서 선택기에서 고른 content:// URI 를 웹뷰가 읽을 수 있도록 읽기 권한 플래그를
+                    // 선택 인텐트와 선택창 모두에 붙입니다. PDF 도 파일 형식 필터를 좁히지 않고
+                    // "*/*" 로 열어 삼성 내 파일·DocumentsUI 어느 쪽에서도 바로 고를 수 있게 합니다.
                     val documentIntent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                         addCategory(Intent.CATEGORY_OPENABLE)
                         type = "*/*"
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         if (multiple) putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
                     }
                     val contentIntent = Intent(Intent.ACTION_GET_CONTENT).apply {
                         addCategory(Intent.CATEGORY_OPENABLE)
                         type = "*/*"
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         if (multiple) putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
                     }
                     Intent.createChooser(documentIntent, "파일 선택").apply {
                         putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(contentIntent))
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
                 } else {
                     val cameraIntent = buildCameraIntent()
@@ -385,12 +402,14 @@ class MainActivity : AppCompatActivity() {
                     val galleryIntent = Intent(Intent.ACTION_GET_CONTENT).apply {
                         addCategory(Intent.CATEGORY_OPENABLE)
                         type = "image/*"
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         if (multiple) putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
                     }
                     Intent.createChooser(galleryIntent, "사진 선택").apply {
                         if (cameraIntent != null) {
                             putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(cameraIntent))
                         }
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
                 }
                 if (launchChooser(target)) return true
@@ -399,8 +418,11 @@ class MainActivity : AppCompatActivity() {
                     val legacyIntent = Intent.createChooser(Intent(Intent.ACTION_GET_CONTENT).apply {
                         addCategory(Intent.CATEGORY_OPENABLE)
                         type = "*/*"
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         if (multiple) putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-                    }, "파일 선택")
+                    }, "파일 선택").apply {
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
                     if (launchChooser(legacyIntent)) return true
                 }
                 // 아무 앱도 열 수 없으면 웹뷰가 기다리지 않도록 취소를 돌려준다.
@@ -1050,8 +1072,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * assets 폴더를 그대로 제공하되, .wasm 파일은 application/wasm 으로 응답해
-     * WebAssembly.instantiateStreaming 이 정상 동작하도록 합니다.
+     * assets 폴더를 그대로 제공하되,
+     *  - .wasm 파일은 application/wasm 으로 응답해 WebAssembly.instantiateStreaming 이 동작하게 하고
+     *  - .js 파일은 application/javascript 로 명시해 Web Worker(pdf.worker.min.js)가
+     *    MIME 타입 오류로 거절되지 않게 합니다.
      */
     private fun wasmAwareAssetHandler(): WebViewAssetLoader.PathHandler {
         val assetsHandler = WebViewAssetLoader.AssetsPathHandler(this)
@@ -1061,8 +1085,78 @@ class MainActivity : AppCompatActivity() {
                 if (path.endsWith(".wasm", ignoreCase = true)) {
                     return WebResourceResponse("application/wasm", "UTF-8", response.data)
                 }
+                if (path.endsWith(".js", ignoreCase = true) || path.endsWith(".mjs", ignoreCase = true)) {
+                    return WebResourceResponse("application/javascript", "UTF-8", response.data)
+                }
                 return response
             }
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // v1.0.2: 앱 내장 PDF.js (학교 PDF 업로드)
+    // ------------------------------------------------------------------
+
+    /**
+     * HTML 의 pdfLib() 은 PDF.js 를 cdnjs.cloudflare.com 에서 불러오도록 되어 있습니다.
+     * 앱 안에서는 그 요청을 가로채 assets/vendor 에 내장한 PDF.js 3.11.174 로 응답합니다.
+     *  - .../pdf.js/3.11.174/pdf.min.js        → assets/vendor/pdf.min.js (+ workerSrc 고정 꼬리 코드)
+     *  - .../pdf.js/3.11.174/pdf.worker.min.js → assets/vendor/pdf.worker.min.js
+     * 네트워크가 없거나 느려도, 교차 출처 Worker 가 막혀도 학교 PDF 등록이 바로 동작합니다.
+     */
+    private fun serveBundledPdfJs(url: Uri): WebResourceResponse? {
+        val scheme = url.scheme?.lowercase(Locale.US)
+        if (scheme != "https" && scheme != "http") return null
+        if (url.host?.lowercase(Locale.US) != PDFJS_CDN_HOST) return null
+        val path = url.path.orEmpty()
+        if (!path.contains("/pdf.js/")) return null
+        return when (path.substringAfterLast('/').lowercase(Locale.US)) {
+            "pdf.min.js", "pdf.js" -> servePdfJsMain()
+            "pdf.worker.min.js", "pdf.worker.js" -> serveBundledScript(PDFJS_WORKER_ASSET)
+            else -> null
+        }
+    }
+
+    /** 내장 pdf.min.js 본문 끝에 workerSrc 를 같은 출처로 고정하는 꼬리 코드를 붙여 돌려줍니다. */
+    private fun servePdfJsMain(): WebResourceResponse? {
+        pdfJsPatchedBytes?.let { return scriptResponse(it) }
+        return try {
+            val original = assets.open(PDFJS_MAIN_ASSET).use { it.readBytes() }
+            val patched = original + PDFJS_WORKER_PATCH.toByteArray(Charsets.UTF_8)
+            pdfJsPatchedBytes = patched
+            scriptResponse(patched)
+        } catch (e: Exception) {
+            Log.w(TAG, "bundled pdf.js missing: $PDFJS_MAIN_ASSET", e)
+            null
+        }
+    }
+
+    /** 내장 스크립트(assets/경로)를 application/javascript 로 응답합니다. */
+    private fun serveBundledScript(assetPath: String): WebResourceResponse? {
+        return try {
+            val data = assets.open(assetPath)
+            WebResourceResponse("application/javascript", "UTF-8", data).apply {
+                responseHeaders = mapOf(
+                    "Access-Control-Allow-Origin" to "*",
+                    "Cache-Control" to "no-cache"
+                )
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "bundled asset missing: $assetPath", e)
+            null
+        }
+    }
+
+    private fun scriptResponse(bytes: ByteArray): WebResourceResponse {
+        return WebResourceResponse(
+            "application/javascript",
+            "UTF-8",
+            ByteArrayInputStream(bytes)
+        ).apply {
+            responseHeaders = mapOf(
+                "Access-Control-Allow-Origin" to "*",
+                "Cache-Control" to "no-cache"
+            )
         }
     }
 
@@ -1442,7 +1536,49 @@ class MainActivity : AppCompatActivity() {
         // 덮어쓰지 않도록 폴더·파일 이름을 분리합니다(기존 앱 파일은 그대로 둡니다).
         private const val AUTO_BACKUP_FOLDER = "Bookssuk"
         private const val AUTO_BACKUP_NAME = "bookssuk_autobackup.json"
-        private const val VERSION_NAME = "1.0.1"
+        private const val VERSION_NAME = "1.0.2"
+
+        // v1.0.2: 학교 PDF 업로드용 PDF.js 내장 자산과 CDN 주소
+        private const val PDFJS_CDN_HOST = "cdnjs.cloudflare.com"
+        private const val PDFJS_MAIN_ASSET = "vendor/pdf.min.js"
+        private const val PDFJS_WORKER_ASSET = "vendor/pdf.worker.min.js"
+
+        /**
+         * pdf.min.js 끝에 붙여 실행되는 코드.
+         * HTML 은 스크립트가 로드되면(onload) window.pdfjsLib.GlobalWorkerOptions.workerSrc 를
+         * 'https://cdnjs.cloudflare.com/.../pdf.worker.min.js' 로 대입합니다.
+         * 그 값이 그대로 쓰이면 WebView 가 교차 출처 Worker 를 막으므로,
+         * workerSrc 를 접근자 프로퍼티로 바꿔 pdf.worker*.js 주소가 들어오면
+         * 앱 자산(같은 출처 https://appassets.androidplatform.net/assets/vendor/pdf.worker.min.js)으로 바꿔 둡니다.
+         */
+        private val PDFJS_WORKER_PATCH = """
+;(function(){
+  try {
+    var lib = window.pdfjsLib;
+    var opts = lib && lib.GlobalWorkerOptions;
+    if (!opts) return;
+    var local = new URL('vendor/pdf.worker.min.js', document.baseURI).href;
+    var norm = function(v){
+      if (v === null || v === undefined || v === '') return local;
+      var s = String(v);
+      if (/pdf\.worker(\.min)?\.js/i.test(s)) return local;
+      return s;
+    };
+    var current = local;
+    try {
+      Object.defineProperty(opts, 'workerSrc', {
+        configurable: true,
+        enumerable: true,
+        get: function(){ return current; },
+        set: function(v){ current = norm(v); }
+      });
+      current = norm(opts.workerSrc);
+    } catch (err) {
+      try { opts.workerSrc = local; } catch (e2) {}
+    }
+  } catch (err) {}
+})();
+""".trimIndent()
         private val URL_SCHEME_REGEX = Regex("^[A-Za-z][A-Za-z0-9+.-]*:")
         private const val MAX_IMPORT_BYTES = 64L * 1024 * 1024
         private const val MAX_STORE_BYTES = 64 * 1024 * 1024
