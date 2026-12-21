@@ -8,14 +8,15 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        // v4.3.0 북쑥: AI 표지 검색(br425) 프롬프트를 웹 검색·대표 판본·추정 AR 기준으로 개선하고,
-        // 카메라 촬영 사진은 검색 미리보기 전용으로만 쓰며 저장 표지(cover)는 웹 표지 URL만 사용합니다.
+        // v4.3.1 북쑥: AI 표지 검색(br425) 결과 카드 썸네일에 찾은 웹 표지를 표시하고(후보 전환),
+        // 저자 토큰 매칭·제목+저자 재검색·다중 결과 보완으로 ISBN·쪽수·출판연도 매칭을 강화합니다.
+        // 카메라 촬영 사진은 검색 미리보기 전용이고 저장 표지(cover)는 웹 표지 URL만 사용합니다.
         // applicationId 는 기존 '북쑥' 앱과 같아야 데이터 손실 없이 덮어쓰기 업데이트됩니다.
         applicationId = "com.bookssuk.readinglog"
         minSdk = 24
         targetSdk = 34
-        versionCode = 10
-        versionName = "4.3.0"
+        versionCode = 11
+        versionName = "4.3.1"
 
         vectorDrawables {
             useSupportLibrary = true
