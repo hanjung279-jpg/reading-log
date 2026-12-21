@@ -8,6 +8,8 @@ android {
     compileSdk = 34
 
     defaultConfig {
+        // v4.3.6 북쑥: AI 표지 검색(br425) 결과 목록 맨 아래(등록 버튼 바로 위)에도 '전체 선택'·'선택 해제' 버튼을 추가.
+        // 상·하단 버튼 문구를 '전체 선택'/'선택 해제'로 통일(등록 가능한 항목만 선택).
         // v4.3.5 북쑥: AI 표지 검색(br425) 반복 독서(n회독) 등록 허용.
         // '오늘 읽은 책' 등록 시 이미 읽은 책(KEY_BOOK)이나 읽을 책(KEY_SHELF)에 있어도 체크박스를 잠그지 않습니다.
         // 이미 KEY_BOOK에 있는 책은 '기존 N회 읽음 · N+1회독 등록 가능'(+ 빈 정보 보완)으로 표시하고, 저장하면
@@ -20,8 +22,8 @@ android {
         applicationId = "com.bookssuk.readinglog"
         minSdk = 24
         targetSdk = 34
-        versionCode = 15
-        versionName = "4.3.5"
+        versionCode = 16
+        versionName = "4.3.6"
 
         vectorDrawables {
             useSupportLibrary = true
