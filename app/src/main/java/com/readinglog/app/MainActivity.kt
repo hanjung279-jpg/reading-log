@@ -3,12 +3,14 @@ package com.readinglog.app
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.media.MediaScannerConnection
 import android.print.PrintAttributes
 import android.print.PrintManager
 import android.net.Uri
@@ -24,6 +26,7 @@ import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.ConsoleMessage
+import android.webkit.DownloadListener
 import android.webkit.JavascriptInterface
 import android.webkit.JsPromptResult
 import android.webkit.JsResult
@@ -45,6 +48,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import androidx.webkit.WebViewAssetLoader
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -215,6 +219,11 @@ class MainActivity : AppCompatActivity() {
 
         webView.addJavascriptInterface(AndroidBridge(), "AndroidBridge")
 
+        // v4.2.7: data:/blob:/http(s) 다운로드 요청 처리(웹뷰 기본 동작 대신 앱이 저장하거나 브라우저로 넘김).
+        webView.setDownloadListener(DownloadListener { url, _ , _ , mimetype, _ ->
+            handleDownloadRequest(url, mimetype)
+        })
+
         webView.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(
                 view: WebView,
@@ -268,6 +277,8 @@ class MainActivity : AppCompatActivity() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 view?.evaluateJavascript(PRINT_OVERRIDE_SCRIPT, null)
+                // v4.2.7: navigator.share/canShare 파일 공유 폴리필 + <a download> data:/blob: 저장 가로채기
+                view?.evaluateJavascript(SHARE_AND_DOWNLOAD_SCRIPT, null)
             }
         }
 
@@ -1198,6 +1209,51 @@ class MainActivity : AppCompatActivity() {
         }
 
         /**
+         * v4.2.7: navigator.share({files, text, title}) 폴리필이 모아 보낸 사진 파일들을
+         * 캐시 폴더(share/)에 저장하고 FileProvider content:// URI 로 시스템 공유창
+         * (ACTION_SEND / ACTION_SEND_MULTIPLE)에 넘깁니다.
+         * filesJson: [{"name":"BOOKSSOOK_01_front.jpg","mime":"image/jpeg","base64":"..."}]
+         * 반환값: 공유창을 열었으면 true.
+         */
+        @JavascriptInterface
+        fun shareData(title: String, text: String, filesJson: String): Boolean {
+            return try {
+                shareViaChooser(title, text, filesJson)
+            } catch (e: Exception) {
+                Log.w(TAG, "shareData failed", e)
+                runOnUiThread {
+                    Toast.makeText(this@MainActivity, "공유창을 열지 못했어요.", Toast.LENGTH_SHORT).show()
+                }
+                false
+            }
+        }
+
+        /**
+         * v4.2.7: data:/blob: 사진·파일(<a download> 폴리필이 base64 로 보냄)을
+         * 다운로드/Bookssuk 폴더에 저장합니다. 이미지는 갤러리·파일 선택기에서 바로 보입니다.
+         * 반환값: "OK:경로" 또는 "ERR:사유"
+         */
+        @JavascriptInterface
+        fun saveDownload(fileName: String, mimeType: String, base64Data: String): String {
+            return try {
+                val bytes = decodeBase64Data(base64Data)
+                if (bytes.isEmpty()) return "ERR:empty"
+                val mime = mimeType.trim().takeIf { it.contains('/') } ?: guessMimeType(fileName)
+                val safeName = safeFileName(fileName)
+                val result = saveImageOrFile(safeName, mime, bytes)
+                if (result.startsWith("OK:")) {
+                    runOnUiThread {
+                        Toast.makeText(this@MainActivity, "저장했어요 · " + safeName, Toast.LENGTH_SHORT).show()
+                    }
+                }
+                result
+            } catch (e: Exception) {
+                Log.e(TAG, "saveDownload failed", e)
+                "ERR:" + (e.message ?: "unknown")
+            }
+        }
+
+        /**
          * 화면 인쇄(안드로이드 인쇄 창 → 프린터 또는 PDF 저장).
          * app.js 의 인쇄·shelfPrint 가 window.print() 를 부르면 PRINT_OVERRIDE_SCRIPT 가
          * 이 함수로 넘겨 줍니다.
@@ -1403,6 +1459,335 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    // ------------------------------------------------------------------
+    // v4.2.7: AI 사진 공유(ACTION_SEND/ACTION_SEND_MULTIPLE) 및 data:/blob: 저장
+    // ------------------------------------------------------------------
+
+    /** data: URL 의 base64 페이로드에서 앞의 data:...;base64, 부분이 있으면 떼어 냅니다. */
+    private fun decodeBase64Data(raw: String): ByteArray {
+        var s = raw.trim()
+        if (s.startsWith("data:", ignoreCase = true)) {
+            val comma = s.indexOf(',')
+            if (comma >= 0) s = s.substring(comma + 1)
+        }
+        if (s.isEmpty()) return ByteArray(0)
+        return Base64.decode(s, Base64.DEFAULT)
+    }
+
+    /** 파일 이름에서 위험한 문자를 지우고 경로 구분자를 없앱니다. */
+    private fun safeFileName(fileName: String): String {
+        val base = fileName
+            .substringAfterLast('/')
+            .substringAfterLast('\\')
+            .replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_")
+            .trim()
+            .trim('.')
+        val fallback = "BOOKSSOOK_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date()) + ".jpg"
+        val safe = base.ifBlank { fallback }
+        if (safe.length <= 150) return safe
+        val dot = safe.lastIndexOf('.')
+        return if (dot > 0 && safe.length - dot <= 10) {
+            safe.substring(0, 150 - (safe.length - dot)) + safe.substring(dot)
+        } else {
+            safe.substring(0, 150)
+        }
+    }
+
+    private fun guessMimeType(name: String): String {
+        return when (name.substringAfterLast('.', "").lowercase(Locale.US)) {
+            "jpg", "jpeg" -> "image/jpeg"
+            "png" -> "image/png"
+            "webp" -> "image/webp"
+            "gif" -> "image/gif"
+            "bmp" -> "image/bmp"
+            "pdf" -> "application/pdf"
+            "json" -> "application/json"
+            "csv" -> "text/csv"
+            "txt" -> "text/plain"
+            "xlsx" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            "xls" -> "application/vnd.ms-excel"
+            else -> "application/octet-stream"
+        }
+    }
+
+    /**
+     * 공유할 파일들을 cacheDir/share/<공유시각>/ 에 쓰고 FileProvider content:// URI 로
+     * 시스템 공유창(ACTION_SEND / ACTION_SEND_MULTIPLE)을 엽니다.
+     *  - 사진만 있으면 image/*, 섞여 있으면 */*, 텍스트만 있으면 text/plain
+     *  - EXTRA_TEXT(text) · EXTRA_SUBJECT/EXTRA_TITLE(title) · 읽기 권한 플래그·ClipData 설정
+     */
+    private fun shareViaChooser(rawTitle: String, rawText: String, filesJson: String): Boolean {
+        val title = rawTitle.trim()
+        val text = rawText.trim()
+        val shareRoot = File(cacheDir, "share").apply { mkdirs() }
+        try {
+            // 한 시간 넘게 남은 이전 공유 임시 폴더 정리
+            val cutoff = System.currentTimeMillis() - 60 * 60 * 1000L
+            shareRoot.listFiles()?.forEach { old ->
+                if (old.isDirectory) {
+                    if (old.lastModified() < cutoff) old.deleteRecursively()
+                } else if (old.lastModified() < cutoff) {
+                    old.delete()
+                }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "share cleanup failed", e)
+        }
+
+        val shareDir = File(shareRoot, "s" + System.currentTimeMillis()).apply { mkdirs() }
+        val uriList = ArrayList<Uri>()
+        var allImages = true
+        val arr = try {
+            JSONArray(filesJson.ifBlank { "[]" })
+        } catch (e: Exception) {
+            Log.w(TAG, "shareData filesJson parse failed", e)
+            JSONArray()
+        }
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val rawName = o.optString("name").ifBlank { "BOOKSSOOK_" + (i + 1) + ".jpg" }
+            val name = safeFileName(rawName)
+            val mime = o.optString("mime").takeIf { it.contains('/') } ?: guessMimeType(name)
+            val bytes = try {
+                decodeBase64Data(o.optString("base64"))
+            } catch (e: Exception) {
+                Log.w(TAG, "shareData base64 decode failed: $name", e)
+                ByteArray(0)
+            }
+            if (bytes.isEmpty()) continue
+            val file = File(shareDir, name)
+            try {
+                file.writeBytes(bytes)
+            } catch (e: Exception) {
+                Log.w(TAG, "shareData write failed: $name", e)
+                continue
+            }
+            val uri = try {
+                FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+            } catch (e: Exception) {
+                Log.w(TAG, "shareData getUriForFile failed: $name", e)
+                null
+            } ?: continue
+            uriList.add(uri)
+            if (!mime.startsWith("image/")) allImages = false
+        }
+
+        val sendIntent: Intent = if (uriList.isEmpty()) {
+            if (text.isEmpty() && title.isEmpty()) return false
+            Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, text)
+                if (title.isNotEmpty()) {
+                    putExtra(Intent.EXTRA_SUBJECT, title)
+                    putExtra(Intent.EXTRA_TITLE, title)
+                }
+            }
+        } else {
+            val mime = if (allImages) "image/*" else "*/*"
+            val withFiles: Intent = if (uriList.size == 1) {
+                Intent(Intent.ACTION_SEND).apply {
+                    type = mime
+                    putExtra(Intent.EXTRA_STREAM, uriList[0])
+                    clipData = ClipData.newUri(contentResolver, "BOOKSSOOK", uriList[0])
+                }
+            } else {
+                Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                    type = mime
+                    putParcelableArrayListExtra(Intent.EXTRA_STREAM, uriList)
+                    clipData = ClipData.newUri(contentResolver, "BOOKSSOOK", uriList[0]).apply {
+                        for (i in 1 until uriList.size) addItem(ClipData.Item(uriList[i]))
+                    }
+                }
+            }
+            if (text.isNotEmpty()) withFiles.putExtra(Intent.EXTRA_TEXT, text)
+            if (title.isNotEmpty()) {
+                withFiles.putExtra(Intent.EXTRA_SUBJECT, title)
+                withFiles.putExtra(Intent.EXTRA_TITLE, title)
+            }
+            withFiles
+        }
+        sendIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+
+        val chooser = Intent.createChooser(sendIntent, title.ifEmpty { "공유" }).apply {
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            if (sendIntent.clipData != null) clipData = sendIntent.clipData
+        }
+        return runOnUiThreadWithResult {
+            if (!isFinishing && !isDestroyed) startExternalIntent(chooser) else false
+        }
+    }
+
+    /**
+     * 웹뷰 DownloadListener.
+     *  - data: → 앱이 직접 base64/URL 인코딩을 해석해 다운로드/Bookssuk 에 저장
+     *  - blob: → 웹뷰 JS 로 읽어 AndroidBridge.saveDownload 로 저장
+     *  - http/https → 기기 브라우저로 넘김
+     */
+    private fun handleDownloadRequest(url: String, mimeType: String?) {
+        val target = url.trim()
+        if (target.isEmpty()) return
+        val lower = target.lowercase(Locale.US)
+        when {
+            lower.startsWith("data:") -> {
+                val parsed = parseDataUrl(target)
+                if (parsed == null) {
+                    Toast.makeText(this, "파일을 저장하지 못했습니다.", Toast.LENGTH_SHORT).show()
+                    return
+                }
+                val (mimeFromUrl, bytes) = parsed
+                val mime = mimeFromUrl.takeIf { it != "application/octet-stream" }
+                    ?: mimeType?.takeIf { it.contains('/') }
+                    ?: guessMimeType("")
+                val ext = when {
+                    mime == "image/jpeg" -> "jpg"
+                    mime == "image/png" -> "png"
+                    mime == "application/pdf" -> "pdf"
+                    else -> "bin"
+                }
+                val name = "Bookssuk_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date()) + "." + ext
+                runOnUiThread { saveDownloadFromNative(name, mime, bytes) }
+            }
+            lower.startsWith("blob:") -> {
+                val script = "(function(){try{if(window.__bookssukSaveHref)window.__bookssukSaveHref(" +
+                    JSONObject.quote(target) + ",null).catch(function(){});}catch(e){}})()"
+                if (::webView.isInitialized) webView.evaluateJavascript(script, null)
+            }
+            lower.startsWith("http://") || lower.startsWith("https://") -> {
+                try {
+                    val view = Intent(Intent.ACTION_VIEW, Uri.parse(target))
+                    if (!startExternalIntent(Intent.createChooser(view, "다운로드"))) {
+                        openExternally(target)
+                    }
+                } catch (e: Exception) {
+                    Log.w(TAG, "download url open failed: $target", e)
+                    openExternally(target)
+                }
+            }
+            else -> openExternally(target)
+        }
+    }
+
+    /** data:[<mime>][;base64],<데이터> 를 mime 과 바이트로 풀어냅니다. */
+    private fun parseDataUrl(url: String): Pair<String, ByteArray>? {
+        if (!url.startsWith("data:", ignoreCase = true)) return null
+        val comma = url.indexOf(',')
+        if (comma < 0) return null
+        val meta = url.substring(5, comma)
+        val payload = url.substring(comma + 1)
+        val parts = meta.split(';')
+        val mime = parts.firstOrNull()?.takeIf { it.contains('/') } ?: "application/octet-stream"
+        val isBase64 = parts.any { it.equals("base64", ignoreCase = true) }
+        val bytes = try {
+            if (isBase64) Base64.decode(payload, Base64.DEFAULT)
+            else Uri.decode(payload).toByteArray(Charsets.UTF_8)
+        } catch (e: Exception) {
+            Log.w(TAG, "data url decode failed", e)
+            null
+        }
+        return bytes?.let { mime to it }
+    }
+
+    private fun saveDownloadFromNative(name: String, mime: String, bytes: ByteArray) {
+        try {
+            val result = saveImageOrFile(safeFileName(name), mime, bytes)
+            if (result.startsWith("OK:")) {
+                Toast.makeText(this, "저장했어요 · " + safeFileName(name), Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(this, "파일을 저장하지 못했습니다.", Toast.LENGTH_SHORT).show()
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "saveDownloadFromNative failed", e)
+            Toast.makeText(this, "파일을 저장하지 못했습니다.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /**
+     * v4.2.7: 다운로드/Bookssuk 에 저장합니다.
+     * Android 10+는 MediaStore.Downloads, 그 미만은 공용 다운로드 폴더(권한이 막히면 앱 전용 폴더)에 쓰고
+     * 이미지는 MediaScannerConnection.scanFile 로 갤러리·파일 선택기에 즉시 보이게 합니다.
+     */
+    private fun saveImageOrFile(fileName: String, mimeType: String, bytes: ByteArray): String {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            saveToBookssukDownloadsQ(fileName, mimeType, bytes)
+        } else {
+            saveToBookssukDownloadsLegacy(fileName, mimeType, bytes, mimeType.startsWith("image/"))
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.Q)
+    private fun saveToBookssukDownloadsQ(name: String, mimeType: String, bytes: ByteArray): String {
+        val relativePath = Environment.DIRECTORY_DOWNLOADS + "/" + DOWNLOAD_IMAGE_FOLDER
+        val resolver = contentResolver
+        val values = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, name)
+            put(MediaStore.Downloads.MIME_TYPE, mimeType)
+            put(MediaStore.Downloads.RELATIVE_PATH, relativePath)
+            put(MediaStore.Downloads.IS_PENDING, 1)
+        }
+        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+            ?: return "ERR:insert"
+        try {
+            val stream = resolver.openOutputStream(uri) ?: run {
+                runCatching { resolver.delete(uri, null, null) }
+                return "ERR:stream"
+            }
+            stream.use { out ->
+                out.write(bytes)
+                out.flush()
+            }
+        } catch (e: Exception) {
+            runCatching { resolver.delete(uri, null, null) }
+            throw e
+        }
+        val done = ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }
+        resolver.update(uri, done, null, null)
+        return "OK:" + relativePath + "/" + name
+    }
+
+    private fun saveToBookssukDownloadsLegacy(name: String, mimeType: String, bytes: ByteArray, isImage: Boolean): String {
+        val publicDir = File(
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+            DOWNLOAD_IMAGE_FOLDER
+        )
+        return try {
+            if (!publicDir.exists()) publicDir.mkdirs()
+            val file = uniqueFile(publicDir, name)
+            file.writeBytes(bytes)
+            if (isImage) scanImage(file, mimeType)
+            "OK:" + file.absolutePath
+        } catch (e: Exception) {
+            Log.w(TAG, "legacy image save to public downloads failed, using app folder", e)
+            val dir = File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), DOWNLOAD_IMAGE_FOLDER)
+            if (!dir.exists()) dir.mkdirs()
+            val file = uniqueFile(dir, name)
+            file.writeBytes(bytes)
+            if (isImage) scanImage(file, mimeType)
+            "OK:" + file.absolutePath
+        }
+    }
+
+    private fun scanImage(file: File, mimeType: String) {
+        try {
+            MediaScannerConnection.scanFile(this, arrayOf(file.absolutePath), arrayOf(mimeType), null)
+        } catch (e: Exception) {
+            Log.w(TAG, "MediaScannerConnection.scanFile failed", e)
+        }
+    }
+
+    private fun uniqueFile(dir: File, name: String): File {
+        var file = File(dir, name)
+        if (!file.exists()) return file
+        val dot = name.lastIndexOf('.')
+        val stem = if (dot > 0) name.substring(0, dot) else name
+        val ext = if (dot > 0) name.substring(dot) else ""
+        var i = 1
+        while (file.exists() && i < 10000) {
+            file = File(dir, stem + " (" + i + ")" + ext)
+            i++
+        }
+        return file
+    }
+
     @RequiresApi(Build.VERSION_CODES.Q)
     private fun saveToDownloads(name: String, mimeType: String, bytes: ByteArray): String {
         val values = ContentValues().apply {
@@ -1536,6 +1921,8 @@ class MainActivity : AppCompatActivity() {
         // 덮어쓰지 않도록 폴더·파일 이름을 분리합니다(기존 앱 파일은 그대로 둡니다).
         private const val AUTO_BACKUP_FOLDER = "Bookssuk"
         private const val AUTO_BACKUP_NAME = "bookssuk_autobackup.json"
+        // v4.2.7: AI 사진 공유·<a download> 사진 저장이 들어가는 다운로드 하위 폴더
+        private const val DOWNLOAD_IMAGE_FOLDER = "Bookssuk"
         private const val VERSION_NAME = "1.0.3"
 
         // v1.0.2: 학교 PDF 업로드용 PDF.js 내장 자산과 CDN 주소
@@ -1593,6 +1980,33 @@ class MainActivity : AppCompatActivity() {
             "(function(){try{if(window.__androidPrintHooked)return;window.__androidPrintHooked=true;" +
                 "window.print=function(){try{if(window.AndroidBridge&&AndroidBridge.printPage){AndroidBridge.printPage();}}catch(e){}};" +
                 "}catch(e){}})()"
+
+        /**
+         * v4.2.7 페이지 로드 후 주입하는 스크립트.
+         *  1) navigator.canShare / navigator.share 폴리필 — 파일(사진)은 FileReader 로 base64 를 읽어
+         *     AndroidBridge.shareData(title, text, filesJson) 로 시스템 공유창을 엽니다.
+         *  2) <a download href="data:.../blob:..."> 클릭을 가로채 fetch(blob)/data URL 을 base64 로 읽고
+         *     AndroidBridge.saveDownload(name, mime, base64) 로 다운로드/Bookssuk 에 저장합니다.
+         *     DOM 에 붙지 않은 <a> 를 click() 하는 코드도 잡도록 HTMLAnchorElement.prototype.click 도 감쌉니다.
+         */
+        private val SHARE_AND_DOWNLOAD_SCRIPT = """(function(){try{
+if(window.__bookssukShareDownloadHooked)return;window.__bookssukShareDownloadHooked=true;
+var bridge=window.AndroidBridge;if(!bridge)return;
+function b64read(blob){return new Promise(function(resolve,reject){try{var r=new FileReader();r.onload=function(){var s=String(r.result||'');var i=s.indexOf(',');resolve({mime:(blob&&blob.type)||'application/octet-stream',b64:i>=0?s.slice(i+1):s});};r.onerror=function(){reject(r.error||new Error('READ_FAILED'));};r.readAsDataURL(blob);}catch(e){reject(e);}});}
+function dataUrlToInfo(href){return new Promise(function(resolve,reject){try{var comma=href.indexOf(',');if(comma<0){reject(new Error('BAD_DATA_URL'));return;}var meta=href.slice(5,comma)||'';var payload=href.slice(comma+1);var parts=meta.split(';');var mime=(parts[0]&&parts[0].indexOf('/')>=0)?parts[0]:'application/octet-stream';var isB64=false;for(var i=0;i<parts.length;i++){if(parts[i].toLowerCase()==='base64')isB64=true;}if(isB64){resolve({mime:mime,b64:payload});}else{var text;try{text=decodeURIComponent(payload);}catch(e){text=payload;}var bytes=new TextEncoder().encode(text);var bin='';for(var j=0;j<bytes.length;j+=0x8000){bin+=String.fromCharCode.apply(null,bytes.subarray(j,j+0x8000));}resolve({mime:mime,b64:btoa(bin)});}}catch(e){reject(e);}});}
+function hrefToInfo(href){if(/^data:/i.test(href))return dataUrlToInfo(href);if(/^blob:/i.test(href)){return fetch(href).then(function(r){return r.blob();}).then(function(blob){return b64read(blob).then(function(x){return {mime:(blob.type||x.mime||'application/octet-stream'),b64:x.b64};});});}return Promise.reject(new Error('UNSUPPORTED_URL'));}
+function nameFromMime(m){var t=String(m||'');if(t.indexOf('image/')===0)return 'BOOKSSOOK_'+Date.now()+'.'+t.slice(6).split(';')[0].replace('jpeg','jpg').replace(/[^a-z0-9]/gi,'')||'jpg';if(t.indexOf('pdf')>=0)return 'BOOKSSOOK_'+Date.now()+'.pdf';return 'BOOKSSOOK_'+Date.now();}
+function saveHref(href,fileName){return hrefToInfo(String(href||'')).then(function(info){if(typeof bridge.saveDownload!=='function')throw new Error('NO_BRIDGE');var mime=info.mime||'application/octet-stream';var name=(fileName&&String(fileName).trim())||nameFromMime(mime);var res=String(bridge.saveDownload(name,mime,info.b64));if(res.indexOf('OK:')!==0){try{bridge.toast('저장하지 못했습니다');}catch(e){}throw new Error(res);}return res;});}
+window.__bookssukSaveHref=saveHref;
+document.addEventListener('click',function(e){try{var t=e.target;var a=(t&&t.closest)?t.closest('a[download]'):null;if(!a)return;var href=a.getAttribute('href')||a.href||'';if(!/^(data:|blob:)/i.test(href))return;var name=a.getAttribute('download')||a.download||'';e.preventDefault();e.stopPropagation();saveHref(href,name).catch(function(e){try{bridge.toast('사진을 저장하지 못했습니다');}catch(_){}});}catch(err){}},true);
+try{var origClick=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){try{if(this&&this.hasAttribute&&this.hasAttribute('download')){var href=this.getAttribute('href')||this.href||'';if(/^(data:|blob:)/i.test(href)){var name=this.getAttribute('download')||this.download||'';saveHref(href,name).catch(function(e){try{bridge.toast('사진을 저장하지 못했습니다');}catch(_){}});return;}}}catch(err){}return origClick.apply(this,arguments);};}catch(e){}
+var origShare=(typeof navigator.share==='function')?navigator.share.bind(navigator):null;
+var origCanShare=(typeof navigator.canShare==='function')?navigator.canShare.bind(navigator):null;
+function canSharePoly(data){try{if(origCanShare&&origCanShare(data))return true;}catch(e){}if(!data)return false;try{if(data.files&&data.files.length)return typeof bridge.shareData==='function';}catch(e){}return !!(data.text||data.url||data.title||(data.files&&Array.isArray(data.files)));}
+function sharePoly(data){return new Promise(function(resolve,reject){try{data=data||{};var files=[];try{if(data.files)files=Array.prototype.slice.call(data.files);}catch(e){}var title=data.title?String(data.title):'';var text=data.text?String(data.text):'';if(!files.length){if(origShare){try{var p=origShare(data);Promise.resolve(p).then(resolve,reject);return;}catch(e){}}if(typeof bridge.shareData!=='function'||(!text&&!title)){reject(new Error('SHARE_UNSUPPORTED'));return;}var ok0=false;try{ok0=bridge.shareData(title,text,'[]');}catch(e){ok0=false;}if(ok0)resolve();else reject(new Error('SHARE_FAILED'));return;}Promise.all(files.map(function(f,i){var nm=(f&&f.name)?String(f.name):('BOOKSSOOK_'+String(i+1).padStart(2,'0')+'.jpg');return b64read(f).then(function(x){return {name:nm,mime:(f&&f.type)||x.mime||'image/jpeg',base64:x.b64};});})).then(function(list){if(typeof bridge.shareData!=='function'){reject(new Error('SHARE_UNSUPPORTED'));return;}var ok=false;try{ok=bridge.shareData(title,text,JSON.stringify(list));}catch(e){ok=false;}if(ok)resolve();else reject(new Error('SHARE_FAILED'));}).catch(reject);}catch(e){reject(e);}});}
+try{Object.defineProperty(navigator,'canShare',{configurable:true,writable:true,value:canSharePoly});}catch(e){try{navigator.canShare=canSharePoly;}catch(_){}}
+try{Object.defineProperty(navigator,'share',{configurable:true,writable:true,value:sharePoly});}catch(e){try{navigator.share=sharePoly;}catch(_){}}
+}catch(e){}})();"""
 
         // 공유/열기로 받은 백업을 자바스크립트가 가져가게 합니다(있으면).
         private const val IMPORT_CHECK_SCRIPT =

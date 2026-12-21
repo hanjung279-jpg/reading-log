@@ -8,13 +8,15 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        // v4.2.6 북쑥: 사용자가 첨부한 북쑥_v426_AI사진공유_연결개선 HTML 을 수정 없이 그대로 담았습니다.
+        // v4.2.7 북쑥: v4.2.6 HTML(수정 없음) 그대로 두고, MainActivity.kt 네이티브 보강으로
+        // AI 사진 공유(navigator.share files → ACTION_SEND/ACTION_SEND_MULTIPLE)와
+        // data:/blob: 사진·파일 저장(<a download> → 다운로드/Bookssuk)을 동작하게 했습니다.
         // applicationId 는 기존 '북쑥' 앱과 같아야 데이터 손실 없이 덮어쓰기 업데이트됩니다.
         applicationId = "com.bookssuk.readinglog"
         minSdk = 24
         targetSdk = 34
-        versionCode = 6
-        versionName = "4.2.6"
+        versionCode = 7
+        versionName = "4.2.7"
 
         vectorDrawables {
             useSupportLibrary = true
