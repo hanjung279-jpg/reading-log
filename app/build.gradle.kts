@@ -8,6 +8,9 @@ android {
     compileSdk = 34
 
     defaultConfig {
+        // v4.3.9 북쑥: 매일 화면에서 선택된 과목 타일(.v9-tile.on, 진한 초록 #183d32) 위 권수·시간(.vl) 글자색이
+        // 배경과 같아 보이지 않던 CSS 대비 문제를 수정했습니다. .nm/.vl/.v9-sub/.edit/아이콘을 흰색 계열로,
+        // 기타 활동 선택 타일의 점 표시·수정 아이콘도 라이트/다크 모드 모두에서 또렷하게 보이도록 보완했습니다.
         // v4.3.8 북쑥: 매일/홈 과목 상세 모달(openStudyDetail → 등록 도서)에 표지·목록·리스트 3가지 보기 전환을 추가했습니다.
         // 표지(3열 표지 격자·모서리 회차 배지·도서명 2줄 말줄임) / 목록(기본, 기존 썸네일+상세 행) / 리스트(썸네일 없는 컴팩트 행: 순번·도서명·회차 배지·쪽수/AR 요약).
         // 보기 설정은 localStorage('readingStudyBookView438')에 저장되고, 보기 전환 시 등록 도서 details는 열린 상태를 유지합니다.
@@ -29,8 +32,8 @@ android {
         applicationId = "com.bookssuk.readinglog"
         minSdk = 24
         targetSdk = 34
-        versionCode = 18
-        versionName = "4.3.8"
+        versionCode = 19
+        versionName = "4.3.9"
 
         vectorDrawables {
             useSupportLibrary = true
