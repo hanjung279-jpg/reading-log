@@ -8,15 +8,15 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        // v4.3.1 북쑥: AI 표지 검색(br425) 결과 카드 썸네일에 찾은 웹 표지를 표시하고(후보 전환),
-        // 저자 토큰 매칭·제목+저자 재검색·다중 결과 보완으로 ISBN·쪽수·출판연도 매칭을 강화합니다.
+        // v4.3.2 북쑥: AI 표지 검색(br425) parse가 ChatGPT 복사 시 섞이는 마크다운 이스케이프(\[ \] \_ 등)와
+        // trailing comma를 정리해 JSON을 파싱하도록 보강했습니다. 기존 v4.3.1 기능은 그대로 유지합니다.
         // 카메라 촬영 사진은 검색 미리보기 전용이고 저장 표지(cover)는 웹 표지 URL만 사용합니다.
         // applicationId 는 기존 '북쑥' 앱과 같아야 데이터 손실 없이 덮어쓰기 업데이트됩니다.
         applicationId = "com.bookssuk.readinglog"
         minSdk = 24
         targetSdk = 34
-        versionCode = 11
-        versionName = "4.3.1"
+        versionCode = 12
+        versionName = "4.3.2"
 
         vectorDrawables {
             useSupportLibrary = true
