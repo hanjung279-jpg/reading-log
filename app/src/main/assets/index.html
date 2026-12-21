@@ -16861,7 +16861,7 @@ function parse(raw,photos){
 }
 function blank(p){return {no:p.no,title:'',author:'',publisher:'',isbn:'',pages:0,year:0,kind:D.from==='shelf'&&state.shelfCat==='한글책읽기'?'한글책':'영어책',ar:'',suggestedAr:'',source:'',status:'',selected:false,registered:false,warning:'직접 입력 또는 AI 검색 필요'}}
 function scopePhotos(){return D.retryOnly?D.photos.filter(p=>{const r=D.rows.find(x=>x.no===p.no);return !r||(!r.registered&&(!r.title||r.warning))}):D.photos}
-function promptText(photos=scopePhotos()){return '첨부한 번호가 표시된 책 표지 사진을 도서별로 분석해 주세요. 사진 번호: '+photos.map(p=>p.no).join(', ')+'. 같은 번호의 뒷표지는 같은 책입니다. 순서를 바꾸거나 번호를 새로 붙이지 마세요. 각 책의 표지 문자를 읽고 실제 도서명, 저자, 출판사, ISBN, 전체 쪽수, 출판연도, 언어, 도서 유형을 확인하세요. 확인 가능한 출처를 명시하세요. 그림책·리더스북·그림책형 리더스북·챕터북 등 독서 유형도 확인해 bookKind에 표시하세요. 동일 제목의 다른 판본을 추정하지 말고 알 수 없는 값은 빈 문자열 또는 null로 표시하세요. 영어 도서는 정확한 제목과 저자 기준 ARBookFind ATOS Book Level을 확인할 수 있는 경우에만 ar에 쓰세요. 확인하지 못한 AR·ISBN·쪽수·출판연도는 지어내지 마세요. 사진에 개인정보가 있으면 무시하세요. 각 사진 번호마다 항목 하나를 작성하고 식별할 수 없는 책도 title을 빈 문자열로 반환하세요. kind는 영어책, 한글책, 문제집, 학습교재 중 하나입니다. JSON 배열만 반환하세요. 예시(값을 실제 확인된 정보로 바꿔 주세요):\n'+JSON.stringify([{photoNo:photos[0]?.no||1,title:'',author:'',publisher:'',isbn:'',pages:null,year:null,language:'',kind:'',bookKind:'',ar:null,source:'',status:'확인 필요'}],null,2)}
+function promptText(photos=scopePhotos()){return '첨부한 번호가 표시된 책 표지 사진을 도서별로 분석해 주세요. 사진 번호: '+photos.map(p=>p.no).join(', ')+'. 같은 번호의 뒷표지는 같은 책입니다. 순서를 바꾸거나 번호를 새로 붙이지 마세요. 사진에 개인정보가 있으면 무시하세요.\n'+'1단계(표지 읽기): 각 사진에서 도서명, 저자, 시리즈명, 출판사, 언어를 먼저 읽어 적으세요.\n'+'2단계(웹 검색 필수): 앞표지에 적혀 있지 않은 ISBN-13, 전체 쪽수, 출판연도, AR 지수는 반드시 웹 검색(Google Books, 교보문고, 아마존, ARBookFind, Bookroo 등)으로 직접 조회해 채우세요. 확인한 출처는 source에 적으세요.\n'+'3단계(판본·AR 기준): 판본이 여러 개면 가장 대표적인 일반 판본 기준으로 쪽수와 ISBN을 적으세요. 영어책은 ARBookFind 공식 ATOS 지수를 우선 ar에 넣고, 공식 퀴즈가 없는 리더스북(ORT, Songbirds 등)은 Bookroo·Lexile 환산 추정 AR 지수를 숫자로 적은 뒤 source에 "(추정)"과 출처를 표시하세요. 웹 검색으로도 끝내 못 찾은 항목만 빈 문자열 또는 null로 두고, 근거 없이 지어내지 마세요.\n'+'kind는 영어책, 한글책, 문제집, 학습교재 중 하나이고, bookKind는 그림책, 리더스북, 그림책형 리더스북, 챕터북 등 독서 유형을 적으세요. 각 사진 번호마다 항목 하나를 작성하고 식별할 수 없는 책도 title을 빈 문자열로 반환하세요. JSON 배열만 반환하세요. 예시(값을 실제 확인된 정보로 바꿔 주세요):\n'+JSON.stringify([{photoNo:photos[0]?.no||1,title:'',author:'',publisher:'',isbn:'',pages:null,year:null,language:'',kind:'',bookKind:'',ar:null,source:'',status:'확인 필요'}],null,2)}
 function getPhoto(no){return D.photos.find(p=>p.no===no)}
 function duplicates(r,rows=D.rows,library=existing()){if(!r.title)return '';if(library.some(b=>same(b,r)))return '기존 도서와 중복';if(rows.some(b=>b.no!==r.no&&b.title&&same(b,r)&&b.no<r.no))return '촬영 목록 내 중복';return ''}
 function ordered(){const rows=D.rows.slice(),idx=new Map(D.photos.map((p,i)=>[p.no,i]));if(D.sort==='title')rows.sort((a,b)=>a.title.localeCompare(b.title,'ko'));else if(D.sort==='ar')rows.sort((a,b)=>(+a.ar||Infinity)-(+b.ar||Infinity));else if(D.sort==='kind')rows.sort((a,b)=>a.kind.localeCompare(b.kind,'ko'));else rows.sort((a,b)=>(idx.get(a.no)??99)-(idx.get(b.no)??99));return rows}
@@ -16871,14 +16871,15 @@ function entry(from){return '<div class="br425-entry"><button type="button" clas
 let lookupBusy=false;
 const MERGE_BLANK=v=>v==null||(typeof v==='string'&&!v.trim())||(typeof v==='number'&&(!isFinite(v)||v===0))||(Array.isArray(v)&&!v.length);
 function photoThumb(r){return getPhoto(r?.no)?.front?.thumb||''}
+function webCover425(u){const s=safeCover(u);return s&&/^https:\/\//i.test(s)&&!coverPageUrl(s)?s:''}
 function coverFields425(r){
-  const thumb=photoThumb(r),looked=[],add=u=>{const s=safeCover(u);if(s&&!/^data:/.test(s)&&!coverPageUrl(s)&&!looked.includes(s))looked.push(s)};
+  const looked=[],add=u=>{const s=webCover425(u);if(s&&!looked.includes(s))looked.push(s)};
   if(r.cover)add(r.cover);
   for(const u of r.coverCandidates||[])add(u);
   const extra=[],i=isbn(r.isbn);
   if(i){extra.push('https://contents.kyobobook.co.kr/sih/fit-in/200x0/pdt/'+i+'.jpg','https://covers.openlibrary.org/b/isbn/'+i+'-M.jpg?default=false')}
-  const cover=r.cover?safeCover(r.cover):(looked[0]||thumb||'');
-  const cand=[];for(const u of [...looked,...extra,thumb])if(u&&!cand.includes(u))cand.push(u);
+  const cover=webCover425(r.cover)||looked[0]||'';
+  const cand=[];for(const u of [...looked,...extra])if(u&&!cand.includes(u))cand.push(u);
   return {cover,coverCandidates:cand};
 }
 function mergePatch(b,r){
@@ -16895,9 +16896,9 @@ function mergePatch(b,r){
   if(MERGE_BLANK(b.publicationYear)&&year(r.year)){patch.publicationYear=year(r.year);labels.push('출판연도')}
   const bk=str(r.bookKind,80);
   if((MERGE_BLANK(b.bookKind)||b.bookKind==='미분류')&&bk&&bk!=='미분류'){patch.bookKind=bk;labels.push('독서 유형')}
-  const cf=coverFields425(r),hasCover=!!String(b.cover||'').trim();
-  if(!hasCover&&cf.cover){patch.cover=cf.cover;labels.push('표지')}
-  const curCand=Array.isArray(b.coverCandidates)?b.coverCandidates.filter(Boolean):[];
+  const cf=coverFields425(r),curCover=String(b.cover||'').trim(),hasWeb=!!webCover425(curCover);
+  if(!hasWeb&&cf.cover){patch.cover=cf.cover;labels.push('표지')}
+  const curCand=Array.isArray(b.coverCandidates)?b.coverCandidates.map(webCover425).filter(Boolean):[];
   if(!curCand.length&&cf.coverCandidates.length&&(patch.cover||labels.length))patch.coverCandidates=cf.coverCandidates;
   return {patch,labels};
 }
@@ -16998,6 +16999,21 @@ async function lookupBatch(selectedOnly){
     }
   }finally{lookupBusy=false}
   notice('표지·정보 검색 완료 · 온라인 표지 '+covers+'권 · 정보 보완 '+fills+'건'+(targets.length>covers?' · 표지 없음 '+(targets.length-covers)+'권':''));
+}
+function hasWebCover425(r){return !!webCover425(r?.cover)}
+async function autoLookup425(rows,label='온라인 표지 찾는 중'){
+  const targets=(rows||[]).filter(r=>r&&!r.registered&&!r.lookedUp&&!r.lookupBusy&&(str(r.title)||isbn(r.isbn)));
+  if(!targets.length)return {total:0,covers:0};
+  lookupBusy=true;let covers=0;
+  try{
+    for(let i=0;i<targets.length;i++){
+      const r=targets[i];if(r.registered||r.lookedUp)continue;
+      notice(label+' '+(i+1)+'/'+targets.length+' · '+(r.title||'사진 '+r.no));
+      try{const res=await lookupOne(r);if(res&&res.coverFound)covers++}catch{}
+      r.lookupBusy=false;r.lookedUp=true;
+    }
+  }finally{lookupBusy=false}
+  return {total:targets.length,covers};
 }
 function view(){const ctx=ctx425(),rows=ordered(),summary=registerSummary(rows,ctx);return '<div class="br425"><div class="br425-head">'+B('‹ 돌아가기','back')+'<h1>AI 표지 검색</h1><span>'+D.photos.length+'/'+MAX+'권</span></div><section class="card br425-card"><h2>1. 표지 촬영</h2><div class="br425-pair">'+B(D.stream?'카메라 닫기':'연속 촬영','camera','','primary')+'<label class="btn br425-upload">갤러리 선택<input type="file" accept="image/*" multiple data-br425-files="front"></label></div><div class="br425-pair"><label class="btn br425-upload">한 장 촬영<input type="file" accept="image/*" capture="environment" data-br425-files="front"></label>'+B('전체 비우기','clear')+'</div><div class="br425-video" '+(D.stream?'':'hidden')+'><video id="br425Video" playsinline autoplay muted aria-label="카메라 미리보기"></video>'+B('표지 촬영','snap','','primary')+'</div><div class="br425-grid">'+D.photos.map((p,i)=>'<div class="br425-photo"><img src="'+E(p.front.thumb)+'" alt="사진 '+p.no+' 표지"><div class="br425-number">사진 '+p.no+(p.back?' · 뒷면 ✓':'')+'</div><div class="br425-mini">'+B('↑','up',p.no)+B('↓','down',p.no)+B('×','delete',p.no)+'</div><label class="btn br425-upload br425-backphoto">'+(p.back?'뒷면 변경':'뒷면 추가')+'<input type="file" accept="image/*" data-br425-files="back" data-no="'+p.no+'"></label>'+B('크게 보기','preview',p.no)+'</div>').join('')+'</div><p class="br425-note">한 권씩 촬영 · 최대 20권. 사진은 이 작업 화면에만 임시 보관됩니다.</p></section>'+
   '<section class="card br425-card"><h2>2. AI 일괄 검색</h2><p class="br425-note">검색할 사진 '+scopePhotos().length+'권 · 사진 첨부가 필수입니다.</p><div class="br425-pair">'+B('전체 사진','scopeAll','',D.retryOnly?'':'primary')+B('미확인만 다시 검색','scopeRetry','',D.retryOnly?'primary':'')+'</div>'+transferView426()+'<details><summary>검색 프롬프트 확인</summary><textarea readonly rows="5" id="br425Prompt">'+E(promptText())+'</textarea></details><label for="br425Raw">AI 답변 붙여넣기 (JSON 또는 번호별 텍스트)</label><textarea id="br425Raw" rows="6" placeholder="AI가 작성한 답변만 붙여넣으세요.">'+E(D.raw)+'</textarea><div class="br425-pair">'+B('검색 결과 불러오기','parse','','primary')+B('클립보드 붙여넣기','paste426')+'</div>'+B('직접 입력','manual')+(D.notice?'<p role="status" class="br425-note">'+E(D.notice)+'</p>':'')+'</section>'+
@@ -17114,11 +17130,11 @@ async function action(arg){if(D.busy)return;sync();const [a,n]=String(arg).split
  if(a==='preview'&&p){const d=document.createElement('dialog');d.className='br425-preview';d.innerHTML='<img src="'+E(p.front.full)+'" alt="사진 '+no+'">'+(p.back?'<img src="'+E(p.back.full)+'" alt="뒷면">':'')+'<button type="button" class="btn primary">닫기</button>';d.querySelector('button').onclick=()=>d.close();d.addEventListener('close',()=>d.remove());document.body.appendChild(d);d.showModal();return}
  if((a==='delete'||a==='up'||a==='down')&&p){if(queue){notice('저장 중인 항목이 있습니다. 먼저 저장을 재시도하세요.');return}const i=D.photos.indexOf(p);if(a==='delete'){D.photos.splice(i,1);D.rows=D.rows.filter(x=>x.no!==no)}else{const j=i+(a==='up'?-1:1);if(j>=0&&j<D.photos.length)[D.photos[i],D.photos[j]]=[D.photos[j],D.photos[i]]}paint();return}
  if(a==='scopeAll'||a==='scopeRetry'){D.retryOnly=a==='scopeRetry';paint();return}if(a==='prepare426'||a==='sheet'){await prepare426();return}if(a==='share426'){await share426();return}if(a==='shareIndividual426'){shareIndividual426();return}if(a==='copy'){if(!scopePhotos().length){notice('먼저 사진을 추가하세요.');return}notice(await copy(promptText())?'프롬프트를 복사했습니다.':'복사 권한이 없습니다. 프롬프트를 직접 복사하세요.');return}if(a==='paste426'){try{const x=await navigator.clipboard.readText();if(x){D.raw=x;notice('답변을 붙여넣었습니다. 검색 결과 불러오기를 누르세요.')}else notice('클립보드가 비어 있습니다.')}catch{notice('답변 입력칸을 길게 눌러 붙여넣기를 선택하세요.')}return}
- if(a==='parse'||a==='manual'){if(queue){notice('저장 재시도 후 검색하세요.');return}if(!D.photos.length){notice('먼저 사진을 추가하세요.');return}if(a==='parse'&&!D.raw.trim()){notice('AI 답변을 붙여넣어 주세요.');return}const old=new Map(D.rows.map(x=>[x.no,x]));if(a==='parse'){const parsed=parse(D.raw,D.photos);D.rows=parsed.rows.map(x=>old.get(x.no)?.registered?old.get(x.no):parsed.matched.includes(x.no)?x:(old.get(x.no)||x));notice(D.rows.filter(x=>x.title).length+'권 제목 인식 · '+D.rows.filter(x=>!x.title).length+'권 확인 필요'+(parsed.ignored?' · 번호 불일치 '+parsed.ignored+'건 제외':''))}else{D.rows=D.photos.map(x=>D.rows.find(r=>r.no===x.no)||blank(x));paint()}return}
+ if(a==='parse'||a==='manual'){if(queue){notice('저장 재시도 후 검색하세요.');return}if(!D.photos.length){notice('먼저 사진을 추가하세요.');return}if(a==='parse'&&!D.raw.trim()){notice('AI 답변을 붙여넣어 주세요.');return}const old=new Map(D.rows.map(x=>[x.no,x]));let msg='';if(a==='parse'){const parsed=parse(D.raw,D.photos);D.rows=parsed.rows.map(x=>old.get(x.no)?.registered?old.get(x.no):parsed.matched.includes(x.no)?x:(old.get(x.no)||x));msg=D.rows.filter(x=>x.title).length+'권 제목 인식 · '+D.rows.filter(x=>!x.title).length+'권 확인 필요'+(parsed.ignored?' · 번호 불일치 '+parsed.ignored+'건 제외':'')}else{D.rows=D.photos.map(x=>D.rows.find(r=>r.no===x.no)||blank(x));msg='직접 입력 목록 준비 완료'}const res=await autoLookup425(D.rows,'온라인 표지 찾는 중');notice(msg+(res.total?' · 온라인 표지 '+res.covers+'/'+res.total+'권 확인':''));return}
  if(a==='title'&&r){notice(await copy(r.title)?'제목을 복사했습니다.':'제목을 직접 복사하세요.');return}
  if(a==='ar'&&r){const title=r.title+' '+r.author+' site:arbookfind.com';external('https://www.google.com/search?q='+encodeURIComponent(title));return}
  if(a==='all'||a==='none'){if(queue){notice('저장 재시도 후 선택을 변경하세요.');return}const ctx=ctx425();D.rows.forEach(x=>{x.selected=a==='all'&&!!x.title&&!x.registered&&rowState(x,D.rows,ctx).selectable});paint();return}
- if(a==='register'){if(!queue){const plan=commit(D.rows,D.target),adds=plan.books.length+plan.materials.length,upds=plan.updates.length;if(!adds&&!upds){notice('등록하거나 보완할 도서를 선택하세요.');return}const msg=adds&&upds?'신규 '+adds+'권 등록 · 기존 책 '+upds+'권 정보 보완을 저장할까요?':adds?'선택한 '+adds+'권을 내 기록에 등록할까요?':'기존 책 '+upds+'권에 빠진 정보와 표지를 채워 넣을까요?';if(!confirm(msg))return;queue=plan}
+ if(a==='register'){if(!queue){const sel=D.rows.filter(x=>x.selected&&!x.registered);const pre=await autoLookup425(sel,'저장 전 온라인 표지 찾는 중');const plan=commit(D.rows,D.target),adds=plan.books.length+plan.materials.length,upds=plan.updates.length;if(!adds&&!upds){notice(pre.total?'온라인 표지 '+pre.covers+'/'+pre.total+'권 확인 · 등록하거나 보완할 도서를 선택하세요.':'등록하거나 보완할 도서를 선택하세요.');return}if(pre.total)notice('온라인 표지 '+pre.covers+'/'+pre.total+'권 확인 · 저장할 항목을 확인하세요.');const msg=adds&&upds?'신규 '+adds+'권 등록 · 기존 책 '+upds+'권 정보 보완을 저장할까요?':adds?'선택한 '+adds+'권을 내 기록에 등록할까요?':'기존 책 '+upds+'권에 빠진 정보와 표지를 채워 넣을까요?';if(!confirm(msg))return;queue=plan}
  const result=saveBatch(queue);if(result.failed){notice(result.done+'권 저장 완료 · 나머지 저장 실패. 공간 확보 후 저장 버튼을 눌러 재시도하세요.');return}const skipped=queue.skip.length;queue=null;notice(result.done+'권 저장 완료'+(result.updated?' · 기존 책 보완 '+result.updated+'권':'')+(skipped?' · 중복/누락 '+skipped+'권 제외':''));return}
 }
 acts.br425Open=from=>{if(state.page!=='br425'){D.from=from||state.page;D.target=D.from==='shelf'?'shelf':'read';state.page='br425';paint();window.scrollTo(0,0)}};
@@ -17131,7 +17147,7 @@ for(const k of ['search','shelf','books']){const prev=views[k];if(prev)views[k]=
 document.addEventListener('change',e=>{const t=e.target;if(!t?.dataset||state.page!=='br425')return;if(t.dataset.br425Files){files(t);return}sync();if(t.id==='br425Sort'){D.sort=t.value;paint();return}if(t.id==='br425Target'){if(!queue)D.target=t.value;paint();return}if(t.dataset.br425Select){const r=D.rows.find(x=>x.no===+t.dataset.br425Select);if(r&&!r.registered)r.selected=t.checked;paint();return}if(t.dataset.br425Row){const r=D.rows.find(x=>x.no===+t.dataset.br425Row),k=t.dataset.field;if(!r||r.registered||queue)return;if(['title','author','bookKind','publisher','isbn','pages','year','kind','ar'].includes(k)){r[k]=k==='isbn'?isbn(t.value):k==='pages'?num(t.value):k==='year'?year(t.value):k==='ar'?ar(t.value):k==='kind'?kind(t.value):str(t.value);if(k==='title'||k==='author'||k==='isbn')r.selected=false;if(k==='isbn'||k==='ar'||k==='pages'||k==='year')t.value=r[k]||'';if(k==='kind'){paint();return}const ctx=ctx425();for(const x of D.rows){const box=document.querySelector('[data-br425-select="'+x.no+'"]');if(!box)continue;const st=rowState(x,D.rows,ctx);if(!st.selectable)x.selected=false;box.disabled=st.disabled;box.checked=!!x.selected;const msg=box.closest('.br425-resulthead')?.querySelector('small');if(msg)msg.textContent=st.msg}const btn=document.querySelector('.br425-register button');if(btn)btn.textContent=registerSummary(D.rows,ctx).text}}},true);
 const oldRender=render;render=function(){if(state.page!=='br425'&&D.stream)stop();oldRender.apply(this,arguments);if(state.page==='br425')mount()};
 const oldBack=window.__androidBack;window.__androidBack=function(){if(state.page==='br425'){action('back');return true}return oldBack?.apply(this,arguments)||false};
-window.br425={parse,promptText,same,kind,commit,saveBatch,data:D,blank,makePart426,prepare426,share426,validPack426,shareAvailable426,shareIndividual426,rowState,mergePatch,coverFields425,lookupOne,registerSummary};
+window.br425={parse,promptText,same,kind,commit,saveBatch,data:D,blank,makePart426,prepare426,share426,validPack426,shareAvailable426,shareIndividual426,rowState,mergePatch,coverFields425,webCover425,hasWebCover425,autoLookup425,lookupOne,registerSummary};
 })();
 
 </script>
