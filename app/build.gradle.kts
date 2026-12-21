@@ -8,13 +8,13 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        // v4.2.5 북쑥: 사용자가 첨부한 북쑥_v425_AI표지검색_일괄도서등록 HTML 을 수정 없이 그대로 담았습니다.
+        // v4.2.6 북쑥: 사용자가 첨부한 북쑥_v426_AI사진공유_연결개선 HTML 을 수정 없이 그대로 담았습니다.
         // applicationId 는 기존 '북쑥' 앱과 같아야 데이터 손실 없이 덮어쓰기 업데이트됩니다.
         applicationId = "com.bookssuk.readinglog"
         minSdk = 24
         targetSdk = 34
-        versionCode = 5
-        versionName = "4.2.5"
+        versionCode = 6
+        versionName = "4.2.6"
 
         vectorDrawables {
             useSupportLibrary = true
