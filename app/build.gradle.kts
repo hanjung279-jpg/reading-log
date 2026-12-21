@@ -8,15 +8,15 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        // v4.2.7 북쑥: v4.2.6 HTML(수정 없음) 그대로 두고, MainActivity.kt 네이티브 보강으로
-        // AI 사진 공유(navigator.share files → ACTION_SEND/ACTION_SEND_MULTIPLE)와
-        // data:/blob: 사진·파일 저장(<a download> → 다운로드/Bookssuk)을 동작하게 했습니다.
+        // v4.2.9 북쑥: AI 표지 검색(br425)에서 온라인 표지·도서 정보를 조회해
+        // 기존 KEY_BOOK/KEY_SHELF 책의 빈 필드·표지를 중복 없이 보완하고,
+        // 새 책도 온라인 표지/후보를 함께 저장하도록 개선했습니다.
         // applicationId 는 기존 '북쑥' 앱과 같아야 데이터 손실 없이 덮어쓰기 업데이트됩니다.
         applicationId = "com.bookssuk.readinglog"
         minSdk = 24
         targetSdk = 34
-        versionCode = 8
-        versionName = "4.2.8"
+        versionCode = 9
+        versionName = "4.2.9"
 
         vectorDrawables {
             useSupportLibrary = true
