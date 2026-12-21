@@ -8,6 +8,10 @@ android {
     compileSdk = 34
 
     defaultConfig {
+        // v4.3.7 북쑥: 사용자가 새로 올린 v427 HTML(프리미엄 UI·아이콘 통합: 책장 범위/상태/언어/추가 분류 탭 br427-scope·status·language·extra)을 새 디자인 베이스로 하고,
+        // 오늘 v4.2.8~v4.3.6에서 추가한 기능(AI 표지 검색 br425 온라인 표지·정보 찾기·AR 추정, 웹 표지 저장, 마크다운 이스케이프 파싱·지우기,
+        // 대체 방법 접기/펼치기·표지 교체, AI 제출 문구 삭제·저장 실패 원인 표시·자동 리셋, 반복 독서·집중듣기/흘려듣기·회차 배지, 상·하단 전체 선택/해제)을
+        // 빠짐없이 이식했습니다. v427의 책장·전체 UI·아이콘 영역은 그대로 유지합니다.
         // v4.3.6 북쑥: AI 표지 검색(br425) 결과 목록 맨 아래(등록 버튼 바로 위)에도 '전체 선택'·'선택 해제' 버튼을 추가.
         // 상·하단 버튼 문구를 '전체 선택'/'선택 해제'로 통일(등록 가능한 항목만 선택).
         // v4.3.5 북쑥: AI 표지 검색(br425) 반복 독서(n회독) 등록 허용.
@@ -22,8 +26,8 @@ android {
         applicationId = "com.bookssuk.readinglog"
         minSdk = 24
         targetSdk = 34
-        versionCode = 16
-        versionName = "4.3.6"
+        versionCode = 17
+        versionName = "4.3.7"
 
         vectorDrawables {
             useSupportLibrary = true

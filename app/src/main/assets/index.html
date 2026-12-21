@@ -6,7 +6,7 @@
 <!-- 우드 라이브러리 · 통합 디자인(한 파일) · v3.9.2 -->
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff">
-<title>북쑥 v426 · 독서와 학습</title>
+<title>북쑥 v427 · 독서와 학습</title>
 <style>
 /*!
  * 독서 기록장 · 화면 스타일 (v1.4.0 통합 디자인)
@@ -2749,7 +2749,7 @@ document.addEventListener('change',e=>{const t=e.target,kind=t.dataset.listSize|
 document.addEventListener('click',e=>{const t=e.target.closest('[data-list-page]');if(!t||t.disabled)return;const kind=t.dataset.listPage;if(!['books','shelf'].includes(kind))return;state[kind+'Page']=Math.max(0,(state[kind+'Page']||0)+Number(t.dataset.step));render();});
 function libraryNav() {
   const on = state.page === 'books' ? 'books' : 'shelf';
-  return `<div class="seg seg-top"><button data-act="go" data-arg="shelf" class="${on === 'shelf' ? 'on' : ''}">읽을 책</button><button data-act="go" data-arg="books" class="${on === 'books' ? 'on' : ''}">읽은 책</button></div>`;
+  return `<div class="br427-status" role="group" aria-label="독서 상태"><button type="button" data-act="go" data-arg="shelf" class="${on === 'shelf' ? 'on' : ''}" aria-pressed="${on === 'shelf'}">읽을 책</button><button type="button" data-act="go" data-arg="books" class="${on === 'books' ? 'on' : ''}" aria-pressed="${on === 'books'}">읽은 책</button></div>`;
 }
 
 function woodArButton(kind,id){return `<button type="button" class="btn small primary" data-war-kind="${esc(kind)}" data-war-id="${esc(id)}">AR 확인</button>`}
@@ -2763,7 +2763,8 @@ function viewBooks() {
   const rows = page.items.map(b => `<div class="brow"><input type="checkbox" style="width:20px;height:20px" data-to-shelf="${esc(b.id)}" aria-label="${esc(b.title)} 책장에 추가 선택" ${sel.includes(b.id) ? 'checked' : ''}>${coverImage(b)}<div class="bt"><b>${esc(b.title)}</b>${window.bookssukReadBadge?window.bookssukReadBadge(b):''}${wood23Badge(b)}<small>${esc(catOf(b.cat)?.label || '')} · ${esc(b.date || '')}${b.domain ? ' · ' + esc(b.domain) : ''}${b.pages ? ' · ' + b.pages + '쪽' : ''}${b.score ? ' · ' + b.score + '점' : ''}</small>${b.memo ? `<small>${esc(b.memo)}</small>` : ''}</div>${ytIcon(b.title,b.cat||state.searchCat)}<div class="row tight" style="flex-direction:column;gap:4px"><button type="button" class="btn tiny" data-act="editBook" data-arg="${esc(b.id)}">수정</button><button type="button" class="btn tiny danger" data-act="delBook" data-arg="${esc(b.id)}">삭제</button></div></div>`).join('') || empty;
   const cards = page.items.map(b => `<div class="book-card"><label class="pick"><input type="checkbox" data-to-shelf="${esc(b.id)}" aria-label="${esc(b.title)} 책장에 추가 선택" ${sel.includes(b.id) ? 'checked' : ''}></label><button type="button" class="book-open" data-act="editBook" data-arg="${esc(b.id)}">${coverImage(b)}<b>${esc(b.title)}</b>${window.bookssukReadBadge?window.bookssukReadBadge(b):''}${wood23Badge(b)}<small>${esc(catOf(b.cat)?.label || '')}${b.domain ? ' · ' + esc(b.domain) : ''}${b.pages ? ' · ' + b.pages + '쪽' : ''}</small></button></div>`).join('') || empty;
   return `${libraryNav()}
-  <div class="chips br420-bookfilter" role="group" aria-label="읽은 책 분류">${['전체', ...CATS.map(c => c.key)].map(k => `<button type="button" class="chip ${state.filterCat === k ? 'on' : ''}" data-act="cat" data-arg="${esc(k)}">${k === '전체' ? '전체' : esc(catOf(k).label)}</button>`).join('')}</div>
+  <div class="br427-language" role="group" aria-label="도서 언어">${['영어책읽기','한글책읽기'].map(k=>`<button type="button" class="${state.filterCat===k?'on':''}" aria-pressed="${state.filterCat===k}" data-act="cat" data-arg="${esc(k)}">${esc(catOf(k).label)}</button>`).join('')}</div>
+  <div class="br427-extra" role="group" aria-label="다른 독서 분류">${['전체',...CATS.map(c=>c.key).filter(k=>!['영어책읽기','한글책읽기'].includes(k))].map(k=>`<button type="button" class="${state.filterCat===k?'on':''}" aria-pressed="${state.filterCat===k}" data-act="cat" data-arg="${esc(k)}">${k==='전체'?'전체':esc(catOf(k).label)}</button>`).join('')}</div>
   ${wood23Stats("books")}
   <section class="card wood23-list">
     <div class="list-head"><span class="muted">${list.length.toLocaleString("ko-KR")}권</span><div class="row tight"><button type="button" class="btn tiny dd-open" data-act="woodDedupe" data-arg="books" aria-label="읽은 책 중복 정리">🧹 중복 정리</button><button type="button" class="icon-btn${grid ? ' on' : ''}" data-act="booksView" data-arg="${grid ? 'list' : 'grid'}" aria-label="${grid ? '목록으로 보기' : '표지로 보기'}">${grid ? '☰' : '▦'}</button><button type="button" class="btn tiny ghost" data-act="printList">🖨 인쇄</button></div></div>
@@ -11815,7 +11816,7 @@ function myAboutScreen(){
   return '<section class="card"><h2>앱 정보</h2>' +
     '<div class="rows" style="display:grid;gap:6px;font-size:13px">' +
     '<div style="display:flex;justify-content:space-between"><span style="color:#606964">앱</span><b>북쑥</b></div>' +
-    '<div style="display:flex;justify-content:space-between"><span style="color:#606964">버전</span><b>v426</b></div>' +
+    '<div style="display:flex;justify-content:space-between"><span style="color:#606964">버전</span><b>v427</b></div>' +
     '<div style="display:flex;justify-content:space-between"><span style="color:#606964">사용자</span><b>' + esc(profile().name) + '</b></div>' +
     '<div style="display:flex;justify-content:space-between"><span style="color:#606964">화면</span><b>' + document.documentElement.clientWidth + ' × ' + document.documentElement.clientHeight + '</b></div></div>' +
     '<p class="muted" style="margin-top:10px">독서 기록·평가·학습 기록은 모두 이 기기 안에만 저장되고 외부로 보내지 않습니다. 구글 AI 모드에 붙여넣는 프롬프트는 보호자가 직접 눌렀을 때만 복사·전송됩니다.</p>' +
@@ -12158,7 +12159,7 @@ views.records = snRecords;
 /* ---------- 책장 ---------- */
 function snLangSeg(kind){
   const cur = kind === 'shelf' ? (state.shelfCat || EN) : (state.filterCat || EN);
-  return '<div class="sn-seg">' + [[EN, '영어책'], [KO, '한글책']].map(([k, l]) => '<button type="button" class="' + (cur === k ? 'on' : '') + '" data-sn="' + (kind === 'shelf' ? 'shelfCat' : 'bookCat') + '|' + k + '">' + l + '</button>').join('') + '</div>';
+  return '<div class="br427-language" role="group" aria-label="도서 언어">' + [[EN, '영어책'], [KO, '한글책']].map(([k, l]) => '<button type="button" class="' + (cur === k ? 'on' : '') + '" aria-pressed="'+(cur===k)+'" data-sn="' + (kind === 'shelf' ? 'shelfCat' : 'bookCat') + '|' + k + '">' + l + '</button>').join('') + '</div>';
 }
 function snShelfStats(cat){
   const list = loadShelf().filter(b => b.cat === cat);
@@ -16534,7 +16535,7 @@ document.addEventListener('toggle',ev=>{const t=ev.target;if(t.isConnected&&t.cl
 document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset?.br418Pick){t.checked?bulkSel.add(t.dataset.br418Pick):bulkSel.delete(t.dataset.br418Pick);render()}else if(t.id==='br418BulkGrade'){bulkGrade=t.value==='기존 값 유지'?'':t.value}else if(t.dataset?.br416Filter){limit=36;let k=t.dataset.br416Filter;if(k==='cat')cat=allowed(t.value,['전체',...CATS]);if(k==='grade')grade=allowed(t.value,['전체',...GRADES]);if(k==='subject')subject=allowed(t.value,['전체',...SUBJECTS]);if(k==='sort')sort=t.value==='title'?'title':'recent';render()}else if(t.hasAttribute?.('data-br416-source')){source=t.value;editing='';render()}});
 document.addEventListener('submit',ev=>{let f=ev.target;if(f.id==='br418-bulk-search'){ev.preventDefault();bulkQ=clean(new FormData(f).get('q'));bulkPage=0;render()}if(f.id==='br418-settings'){ev.preventDefault();const fd=new FormData(f),c=config();c.sharing={mode:allowed(fd.get('mode'),['ask','private','auto']),categories:fd.getAll('category').filter(t=>CATS.includes(t))};if(store(c)){panel='list';render();toast('공유 설정을 저장했습니다.')}}if(f.id==='br416-search'){ev.preventDefault();query=clean(new FormData(f).get('q'));limit=36;render()}if(f.id==='br416-form'){ev.preventDefault();let d=Object.fromEntries(new FormData(f).entries()),r=sanitize({...d,id:editing||uid(),updated:new Date().toISOString()});if(!r){toast('자료 이름을 입력해 주세요.');return}let c=config();let same=c.rows.find(v=>v.id!==editing&&identity(v)===identity(r)&&v.grade===r.grade);if(same){if(!confirm('같은 학년의 동일 자료가 있습니다. 기존 공유용 자료를 업데이트할까요?'))return;r.id=same.id}c.rows=c.rows.filter(v=>v.id!==r.id&&v.id!==editing);c.rows.push(r);if(store(c)){editing='';source='';panel='list';cat='전체';grade='전체';subject='전체';scope='mine';query='';render();toast('이 기기에 저장했습니다. 공개 게시되지 않았습니다.')}}});
 const prevSearch=views.search;if(prevSearch) views.search=()=>'<div class="br418-tools br418-registertools">'+button('문제집·학습자료 간편 등록','br418Material')+button('기존 기록 공유 관리','br418Bulk')+'</div>'+prevSearch();
-const shelfNav420=all=>'<div class="br416-shelfnav" role="group" aria-label="책장 범위">'+button('나의 책장','go','shelf',all?'':'on')+button('모두의 책장','br416Open','',all?'on':'')+'</div>';
+const shelfNav420=all=>'<div class="br427-scope" role="group" aria-label="책장 범위"><button type="button" data-act="go" data-arg="shelf" class="'+(all?'':'on')+'" aria-pressed="'+(!all)+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="16" rx="1"/><path d="m17 5 3-1 2 15-3 1z"/></svg><span>내 책장</span></button><button type="button" data-act="br416Open" data-arg="" class="'+(all?'on':'')+'" aria-pressed="'+all+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v1"/></svg><span>모두의 책</span></button></div>';
 const prevShelf=views.shelf;views.shelf=()=>shelfNav420(false)+prevShelf();
 const prevBooks420=views.books;if(prevBooks420)views.books=()=>shelfNav420(false)+prevBooks420();
 const prevBr416420=views.br416;views.br416=()=> (panel==='list'?shelfNav420(true):'')+prevBr416420();
@@ -16589,7 +16590,7 @@ html:not(.dk) body :is(.v9-av,.v9-uav) :is(.in,.v9-av-ic){color:#183d32!importan
 html:not(.dk) body .v9-usradd{border-top-color:#e4e9e6!important}
 html:not(.dk) body .v9-linkbtn{border-radius:12px;background:#f7faf8!important}
 html:not(.dk) body #wood25Status{background:#fff!important;color:#606964!important;font-size:11px!important;padding:3px 5px!important;border:0!important}
-body #wood25Status::before{content:"v426 · ";color:var(--sub);font-weight:650}
+body #wood25Status::before{content:"v427 · ";color:var(--sub);font-weight:650}
 html:not(.dk) body :is(.aq407-header,.so409-dialoghead,.wp-head,.p412-tools){background:#fff!important;color:#242424!important;border-color:#e4e9e6!important}
 html:not(.dk) body #app :is(.br416-status,.la413-summary,.home-week-activities span){background:#e8f4ee!important;color:#183d32!important}
 html:not(.dk) body #app :is(.br416-more,.v9-more,.so409-back){color:#183d32!important}
@@ -17323,7 +17324,7 @@ document.addEventListener('click',e=>{const link=e.target.closest?.('[data-br426
  // Keep the normal target=_blank link activation; clipboard copy is best effort.
  copy(promptText()).then(ok=>{D.notice=ok?'프롬프트 복사됨 · AI에 사진을 첨부하고 붙여넣으세요.':'프롬프트 복사 버튼을 이용해 주세요.'}).catch(()=>{});
 },true);
-for(const k of ['search','shelf','books']){const prev=views[k];if(prev)views[k]=()=>entry(k)+prev()}
+for(const k of ['search','shelf','books']){const prev=views[k];if(prev)views[k]=()=>{const h=prev();if(k==='search')return entry(k)+h;const marker=k==='shelf'?'<div class="sn-wrap"':(h.includes('<section class="wood23-stats"')?'<section class="wood23-stats"':'<section class="card wood23-list"');const i=h.indexOf(marker);return i<0?entry(k)+h:h.slice(0,i)+entry(k)+h.slice(i)}}
 document.addEventListener('change',e=>{const t=e.target;if(!t?.dataset||state.page!=='br425')return;if(t.dataset.br425Files){files(t);return}sync();if(t.id==='br425Sort'){D.sort=t.value;paint();return}if(t.id==='br425Target'){if(!queue)D.target=t.value;paint();return}if(t.dataset.br425Select){const r=D.rows.find(x=>x.no===+t.dataset.br425Select);if(r&&!r.registered)r.selected=t.checked;paint();return}if(t.dataset.br425Row){const r=D.rows.find(x=>x.no===+t.dataset.br425Row),k=t.dataset.field;if(!r||r.registered||queue)return;if(['title','author','bookKind','publisher','isbn','pages','year','kind','ar'].includes(k)){r[k]=k==='isbn'?isbn(t.value):k==='pages'?num(t.value):k==='year'?year(t.value):k==='ar'?ar(t.value):k==='kind'?kind(t.value):str(t.value);if(k==='title'||k==='author'||k==='isbn')r.selected=false;if(k==='isbn'||k==='ar'||k==='pages'||k==='year')t.value=r[k]||'';if(k==='kind'){paint();return}const ctx=ctx425();for(const x of D.rows){const box=document.querySelector('[data-br425-select="'+x.no+'"]');if(!box)continue;const st=rowState(x,D.rows,ctx);if(!st.selectable)x.selected=false;box.disabled=st.disabled;box.checked=!!x.selected;const msg=box.closest('.br425-resulthead')?.querySelector('small');if(msg)msg.textContent=st.msg}const btn=document.querySelector('.br425-register button');if(btn)btn.textContent=registerSummary(D.rows,ctx).text}}},true);
 document.addEventListener('toggle',e=>{const t=e.target;if(t&&t.matches&&t.matches('.br426-alt')&&state.page==='br425')D.altOpen=!!t.open},true);
 const oldRender=render;render=function(){if(state.page!=='br425'&&D.stream)stop();oldRender.apply(this,arguments);if(state.page==='br425')mount()};
@@ -17336,6 +17337,35 @@ window.br425={parse,promptText,same,kind,commit,saveBatch,data:D,blank,makePart4
 @media screen{
 .br426-transfer{display:grid;gap:10px;min-width:0}.br426-step{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;gap:8px;min-width:0}.br426-step>b{font-size:15px}.br426-ready{background:#e8f4ee;color:#183d32;border-radius:8px;padding:10px;font-size:13px;font-weight:750}.br426-filelist{display:grid;gap:8px}.br426-file{display:grid;grid-template-columns:80px minmax(0,1fr);gap:8px;padding:8px;border:1px solid var(--line);border-radius:10px}.br426-file img{width:80px;height:100px;object-fit:contain}.br426-file>div{display:grid;gap:5px;min-width:0}.br426-file b{font-size:12px;overflow-wrap:anywhere}.br426-file a,.br426-ai{text-decoration:none}.br426-ai{border:1px solid #183d32;background:#e8f4ee!important;color:#183d32!important;font-weight:750}
 .br426-alt{background:var(--card);border:1px solid var(--line);border-radius:10px;min-width:0;overflow:hidden}.br426-alt>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;font-size:15px;font-weight:750;background:var(--card)}.br426-alt>summary::-webkit-details-marker{display:none}.br426-alt>summary::after{content:'펼치기 ▾';font-size:12px;font-weight:700;color:#183d32;white-space:nowrap}.br426-alt[open]>summary::after{content:'접기 ▴'}.br426-alt[open]>summary{border-bottom:1px solid var(--line)}.br426-alt-body{display:grid;gap:10px;padding:10px;min-width:0}
+}
+</style>
+
+<style id="bookssook-v427-tabs">
+@media screen{
+html body[data-bun-page] #app :is(.br427-scope,.br427-status,.br427-language,.br427-extra){box-sizing:border-box;min-width:0;max-width:100%;margin:0 0 6px!important;box-shadow:none!important}
+html body[data-bun-page] #app .br427-scope{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;background:var(--brand-soft)!important;border:0!important;border-radius:12px}
+html body[data-bun-page] #app :is(.br427-scope,.br427-status,.br427-language,.br427-extra)>button{display:flex!important;align-items:center;justify-content:center;gap:6px;min-width:0;max-width:100%;margin:0!important;box-shadow:none!important;outline-offset:2px;font-family:inherit;font-size:14px!important;font-weight:700!important;line-height:1.25!important;white-space:nowrap!important;padding:8px 6px!important;color:var(--ink)!important;background:transparent!important;border:0!important}
+html body[data-bun-page] #app .br427-scope>button{min-height:42px!important;border-radius:9px!important}
+html body[data-bun-page] #app .br427-scope>button.on,html body[data-bun-page] #app .br427-language>button.on{color:#fff!important;background:#183d32!important}
+html.dk body[data-bun-page] #app :is(.br427-scope,.br427-language)>button.on{background:#183d32!important;color:#fff!important;box-shadow:inset 0 0 0 1px var(--brand)!important}
+html body[data-bun-page] #app .br427-scope svg{width:20px;height:20px;flex:0 0 20px}
+html body[data-bun-page] #app .br427-status{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:transparent!important;padding:0}
+html body[data-bun-page] #app .br427-status>button{min-height:40px!important;border-radius:0!important;border-bottom:3px solid transparent!important;color:var(--sub)!important}
+html body[data-bun-page] #app .br427-status>button.on{border-bottom-color:var(--brand)!important;color:var(--brand)!important}
+html body[data-bun-page] #app :is(.br427-language,.br427-extra){display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:0;background:transparent!important;border:0!important}
+html body[data-bun-page] #app .br427-language>button{min-height:40px!important;min-width:84px;border-radius:999px!important;padding:8px 16px!important;border:1px solid var(--line)!important;background:var(--card)!important}
+html body[data-bun-page] #app .br427-extra>button{font-size:12px!important;min-height:34px!important;border-radius:999px!important;padding:5px 12px!important;border:1px solid var(--line)!important;color:var(--sub)!important}
+html body[data-bun-page] #app .br427-extra>button.on{background:var(--brand-soft)!important;color:var(--brand)!important;border-color:var(--brand)!important}
+html body[data-bun-page] #app :is(.br427-scope,.br427-status,.br427-language,.br427-extra)>button:focus-visible{outline:2px solid var(--brand)!important}
+html body[data-bun-page] #app :is(.sn-stat3>div,.wood23-stat){min-height:76px!important;gap:4px!important;padding:8px 3px!important}
+html body[data-bun-page] #app :is(.sn-stat3 b,.wood23-stat b){font-size:clamp(16px,5vw,25px)!important;font-variant-numeric:tabular-nums;line-height:1.25!important;overflow-wrap:anywhere}
+html.dk body[data-bun-page] #app :is(.sn-stat3>div,.wood23-stat){background:var(--card)!important;border-color:var(--line-strong)!important;color:var(--ink)!important}
+html.dk body[data-bun-page] #app :is(.sn-stat3 small,.sn-meta,.wood23-progress,.wood23-stat span,.wood23-stat small){color:var(--sub)!important}
+html.dk body[data-bun-page] #app :is(.sn-stat3 b,.sn-meta b,.wood23-stat b,.wood23-progress b){color:var(--ink)!important}
+html.dk body[data-bun-page] #app .wood23-stat.active{border-color:var(--brand)!important;box-shadow:inset 0 0 0 1px var(--brand)!important}
+html.dk body[data-bun-page] #app .wood23-progress>div{background:var(--line-strong)!important}
+html.dk body[data-bun-page] #app .wood23-progress i{background:var(--brand)!important}
+html body[data-bun-page] #app .br425-entry .br425-entrybtn{min-height:44px!important;font-size:14px!important;border-radius:10px!important}
 }
 </style>
 </body>
