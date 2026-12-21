@@ -13320,11 +13320,56 @@ function studySession(key,date){
 function studyPhotoMarkup(o){
   return o.photos.map((u,i)=>'<div class="study-photo"><button type="button" class="study-thumb" data-v39="studyPhotoView|'+i+'" aria-label="사진 '+(i+1)+' 확대"><img src="'+esc2(u)+'" alt="학습 사진 '+(i+1)+'" loading="lazy"></button><button type="button" class="study-photo-remove" data-v39="studyPhotoDel|'+i+'" aria-label="사진 '+(i+1)+' 삭제">×</button></div>').join('');
 }
+const STUDY_VIEW_KEY438='readingStudyBookView438';
+const STUDY_VIEWS438=[['cover','표지'],['list','목록'],['compact','리스트']];
+function studyBookView438(){
+  if(!STUDY_VIEWS438.some(v=>v[0]===state.studyBookView)){
+    let v='list';try{v=read(STUDY_VIEW_KEY438,'list');}catch(e){}
+    state.studyBookView=STUDY_VIEWS438.some(x=>x[0]===v)?v:'list';
+  }
+  return state.studyBookView;
+}
+function studyBookSegMarkup438(){
+  const cur=studyBookView438();
+  return '<div class="study-view-seg" role="group" aria-label="등록 도서 보기 방식">'+STUDY_VIEWS438.map(v=>'<button type="button" class="'+(cur===v[0]?'on':'')+'" data-v39="studyBookView|'+v[0]+'" aria-pressed="'+(cur===v[0])+'">'+v[1]+'</button>').join('')+'</div>';
+}
+function studyBookSummary438(b,key){
+  const level=bookLevelOf(b,key);
+  return [isReadingCat(key)&&b.pages?b.pages+'쪽':'',level?(key==='한글책읽기'?'단계 ':'AR ')+level:'',listenCat(key)&&b.listenMin?fmtT(b.listenMin):''].filter(Boolean).map(esc2).join(' · ');
+}
+function studyBookDetail438(b,key){
+  const level=bookLevelOf(b,key);
+  return [b.author,isReadingCat(key)&&b.pages?b.pages+'쪽':'',level?(key==='한글책읽기'?'단계 ':'AR ')+level:'',listenCat(key)&&b.listenMin?fmtT(b.listenMin):''].filter(Boolean).map(esc2).join(' · ');
+}
 function studyBookMarkup(list,key){
-  return list.length?list.map(b=>{
-    const level=bookLevelOf(b,key);
-    return '<div class="study-book"><span class="study-book-cover">'+coverOf(b)+'</span><div><b>'+esc2(b.title)+'</b>'+(window.bookssukReadBadge?window.bookssukReadBadge(b):'')+'<small>'+[b.author,isReadingCat(key)&&b.pages?b.pages+'쪽':'',level?(key==='한글책읽기'?'단계 ':'AR ')+level:'',listenCat(key)&&b.listenMin?fmtT(b.listenMin):''].filter(Boolean).map(esc2).join(' · ')+'</small></div></div>';
-  }).join(''):'<p class="v9-muted">이 날짜에 등록한 책이 없습니다.</p>';
+  if(!list.length)return '<p class="v9-muted">이 날짜에 등록한 책이 없습니다.</p>';
+  const view=studyBookView438();
+  const badge=window.bookssukReadBadge||(()=> '');
+  if(view==='cover'){
+    return '<div class="study-book-grid">'+list.map(b=>{
+      const t=esc2(b.title||'제목 없음');
+      return '<div class="study-book-cover-card"><div class="study-cover-thumb">'+coverOf(b)+badge(b,{corner:true})+'</div><b class="study-cover-name" title="'+t+'">'+t+'</b></div>';
+    }).join('')+'</div>';
+  }
+  if(view==='compact'){
+    return '<div class="study-book-compact">'+list.map((b,i)=>{
+      const sum=studyBookSummary438(b,key)||esc2(b.author||'');
+      return '<div class="study-book-row"><span class="study-row-no">'+(i+1)+'</span><div class="study-row-main"><div class="study-row-title"><b>'+esc2(b.title||'제목 없음')+'</b>'+badge(b)+'</div>'+(sum?'<small>'+sum+'</small>':'')+'</div></div>';
+    }).join('')+'</div>';
+  }
+  return '<div class="study-book-list">'+list.map(b=>{
+    return '<div class="study-book"><span class="study-book-cover">'+coverOf(b)+'</span><div><b>'+esc2(b.title)+'</b>'+(window.bookssukReadBadge?window.bookssukReadBadge(b):'')+'<small>'+studyBookDetail438(b,key)+'</small></div></div>';
+  }).join('')+'</div>';
+}
+function studyBookSetView438(v){
+  if(!STUDY_VIEWS438.some(x=>x[0]===v))return;
+  state.studyBookView=v;
+  try{write(STUDY_VIEW_KEY438,v);}catch(e){}
+  const seg=document.querySelector('.v9-sheet .study-view-seg');
+  if(seg)seg.querySelectorAll('button').forEach(b=>{const on=b.getAttribute('data-v39')==='studyBookView|'+v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
+  const body=document.getElementById('studyBooksBody');
+  const o=state.v9Sheet;
+  if(body&&o&&o.type==='studyDetail')body.innerHTML=studyBookMarkup(o.list,o.key);
 }
 function openStudyDetail(key){
   const c=catDef(key);if(!c)return;
@@ -13335,7 +13380,7 @@ function openStudyDetail(key){
     (isReadingCat(key)?'<div><small>독서량</small><b>'+bookPages(o.list).toLocaleString()+'쪽</b></div>':'')+
     '<div><small>'+ (isReadingCat(key)?'독서 시간':'듣기 시간')+'</small><b>'+fmtT(o.mins)+'</b></div></div>';
   const body='<div class="study-detail-content"><p class="v9-muted">'+esc2(dateLabel(date))+'</p>'+summary+
-    '<details class="study-books"><summary>등록 도서 '+o.list.length+'권 <span>펼치기</span></summary>'+studyBookMarkup(o.list,key)+'</details>'+
+    '<details class="study-books"><summary>등록 도서 '+o.list.length+'권 <span>펼치기</span></summary>'+studyBookSegMarkup438()+'<div id="studyBooksBody" class="study-books-body">'+studyBookMarkup(o.list,key)+'</div></details>'+
     '<label class="lbl" for="studyDetailMins">'+(isReadingCat(key)?'독서 시간':'듣기 시간')+'</label>'+
     '<div class="v9-quick" id="studyDetailChips">'+[10,15,30,45,60].map(n=>'<button type="button" class="'+(o.mins===n?'on':'')+'" data-v39="studyTime|'+n+'">'+n+'분</button>').join('')+'<button type="button" data-v39="studyTime|-1" class="'+(o.mins&&![10,15,30,45,60].includes(o.mins)?'on':'')+'">직접 입력</button></div>'+
     '<div class="study-time-input"><input id="studyDetailMins" type="number" min="'+auto+'" max="1440" inputmode="numeric" value="'+o.mins+'"><span>분</span></div>'+
@@ -13566,6 +13611,7 @@ document.addEventListener('click', e => {
     case 'studyRegister': openStudyRegister(v); return;
     case 'studyDetail': openStudyDetail(v); return;
     case 'studyTime': {const o=state.v9Sheet,input=$('studyDetailMins');if(o?.type!=='studyDetail'||!input)return;if(Number(v)===-1){input.focus();input.select();}else{input.value=v;o.mins=Number(v);}document.querySelectorAll('#studyDetailChips button').forEach(b=>b.classList.toggle('on',b.getAttribute('data-v39')==='studyTime|'+v));return;}
+    case 'studyBookView': studyBookSetView438(v);return;
     case 'studySave': studySave(state.v9Sheet);return;
     case 'studyAddBook': studySave(state.v9Sheet,true);return;
     case 'studyPhotoDel': {const o=state.v9Sheet;if(o?.type!=='studyDetail'||o.loading)return;if(!confirm('이 사진을 삭제할까요? 저장하면 반영됩니다.'))return;o.photos.splice(Number(v),1);$('studyDetailPhotos').innerHTML=studyPhotoMarkup(o);return;}
@@ -15975,6 +16021,36 @@ html.dk .printer402{color:#f2f6f2!important}html.dk .wrong-answer{background:#56
 .bs-readbadge.corner:not(.multi){background:#183d32;color:#fff}
 .compact-shelf-title .bs-readbadge{flex:none}
 .study-book .bs-readbadge{font-size:10.5px;padding:0 5px}
+</style>
+<style id="bookssook-v438-studyview">
+.study-view-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#eef3ef;border:1px solid #dfe7e1;border-radius:9px;padding:3px;margin:8px 0 4px}
+.study-view-seg button{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:#4a5a51;font-family:inherit;font-weight:750;font-size:12.5px;min-height:34px;border-radius:7px;padding:4px 2px;cursor:pointer;white-space:nowrap;line-height:1.2;min-width:0}
+.study-view-seg button.on{background:#183d32;color:#ffffff;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.study-books-body{min-width:0}
+.study-book-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px;padding-top:9px}
+.study-book-cover-card{min-width:0;display:flex;flex-direction:column;gap:5px}
+.study-cover-thumb{position:relative;width:100%;aspect-ratio:3/4;display:grid;place-items:center;background:#ffffff;border:1px solid #e7e7e2;border-radius:7px;overflow:hidden}
+.study-cover-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.study-cover-thumb .noimg{position:absolute;inset:0;display:grid;place-items:center;color:#68736b;background:#ffffff}
+.study-cover-thumb .noimg .v9-ic{width:26px;height:26px}
+.study-cover-name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:11.5px;font-weight:700;line-height:1.32;color:#242824;overflow-wrap:anywhere;word-break:keep-all;min-height:2.64em;text-align:center}
+.study-book-compact{display:flex;flex-direction:column;min-width:0}
+.study-book-row{display:flex;align-items:center;gap:8px;padding:7px 1px;border-top:1px solid #e7e7e2;min-width:0}
+.study-book-row:first-child{border-top:0}
+.study-row-no{flex:none;width:20px;height:20px;display:grid;place-items:center;border-radius:6px;background:#e8f4ee;color:#183d32;font-size:10.5px;font-weight:800;line-height:1}
+.study-row-main{flex:1;min-width:0}
+.study-row-title{display:flex;align-items:center;gap:2px;min-width:0}
+.study-row-title b{flex:0 1 auto;min-width:0;font-size:13px;font-weight:750;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.study-row-main small{display:block;font-size:11px;color:#626b65;line-height:1.35;margin-top:1px;overflow-wrap:anywhere}
+html.dk .study-view-seg{background:#2c3a32;border-color:#4a5d51}
+html.dk .study-view-seg button{color:#d7e1db}
+html.dk .study-view-seg button.on{background:#183d32;color:#ffffff}
+html.dk .study-cover-thumb{background:#2c3a32;border-color:#4a5d51}
+html.dk .study-cover-thumb .noimg{background:#2c3a32;color:#c9d5ce}
+html.dk .study-cover-name{color:#f2f5f1}
+html.dk .study-book-row{border-color:#4a5d51}
+html.dk .study-row-no{background:#183d32;color:#ffffff}
+html.dk .study-row-main small{color:#c9d5ce}
 </style>
 <script id="bookssook-v435-readcount">
 /* ===== 북쑥 v4.3.5 · 반복 독서(n회독) 회차 번호 배지 (1회·2회·3회 / 총 N회) ===== */

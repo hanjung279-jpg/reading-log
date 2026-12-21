@@ -8,6 +8,9 @@ android {
     compileSdk = 34
 
     defaultConfig {
+        // v4.3.8 북쑥: 매일/홈 과목 상세 모달(openStudyDetail → 등록 도서)에 표지·목록·리스트 3가지 보기 전환을 추가했습니다.
+        // 표지(3열 표지 격자·모서리 회차 배지·도서명 2줄 말줄임) / 목록(기본, 기존 썸네일+상세 행) / 리스트(썸네일 없는 컴팩트 행: 순번·도서명·회차 배지·쪽수/AR 요약).
+        // 보기 설정은 localStorage('readingStudyBookView438')에 저장되고, 보기 전환 시 등록 도서 details는 열린 상태를 유지합니다.
         // v4.3.7 북쑥: 사용자가 새로 올린 v427 HTML(프리미엄 UI·아이콘 통합: 책장 범위/상태/언어/추가 분류 탭 br427-scope·status·language·extra)을 새 디자인 베이스로 하고,
         // 오늘 v4.2.8~v4.3.6에서 추가한 기능(AI 표지 검색 br425 온라인 표지·정보 찾기·AR 추정, 웹 표지 저장, 마크다운 이스케이프 파싱·지우기,
         // 대체 방법 접기/펼치기·표지 교체, AI 제출 문구 삭제·저장 실패 원인 표시·자동 리셋, 반복 독서·집중듣기/흘려듣기·회차 배지, 상·하단 전체 선택/해제)을
@@ -26,8 +29,8 @@ android {
         applicationId = "com.bookssuk.readinglog"
         minSdk = 24
         targetSdk = 34
-        versionCode = 17
-        versionName = "4.3.7"
+        versionCode = 18
+        versionName = "4.3.8"
 
         vectorDrawables {
             useSupportLibrary = true
