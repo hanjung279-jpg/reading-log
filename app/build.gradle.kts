@@ -8,15 +8,16 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        // v4.3.2 북쑥: AI 표지 검색(br425) parse가 ChatGPT 복사 시 섞이는 마크다운 이스케이프(\[ \] \_ 등)와
-        // trailing comma를 정리해 JSON을 파싱하도록 보강했습니다. 기존 v4.3.1 기능은 그대로 유지합니다.
-        // 카메라 촬영 사진은 검색 미리보기 전용이고 저장 표지(cover)는 웹 표지 URL만 사용합니다.
+        // v4.3.3 북쑥: AI 표지 검색(br425) 대체 방법(묶음 사진 검색 + 다른 AI 열기)을 하나의 접이식 영역으로 묶어
+        // 기본은 접힘 상태로 두고 작업 중 펼침 상태를 유지합니다(D.altOpen). 등록 완료·이미 등록됨 도서도
+        // '다시 선택·수정'(unlockRow)과 '표지 후보 바꾸기'(nextCover)로 다시 선택해 기존 책의 표지를 교체 저장할 수 있습니다.
+        // 기존 v4.3.2 이하 기능은 그대로 유지합니다.
         // applicationId 는 기존 '북쑥' 앱과 같아야 데이터 손실 없이 덮어쓰기 업데이트됩니다.
         applicationId = "com.bookssuk.readinglog"
         minSdk = 24
         targetSdk = 34
-        versionCode = 12
-        versionName = "4.3.2"
+        versionCode = 13
+        versionName = "4.3.3"
 
         vectorDrawables {
             useSupportLibrary = true
