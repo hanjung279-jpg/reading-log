@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="북쑥">
 <meta name="application-name" content="북쑥">
-<title>북쑥 v4.4.2 · 독서 피드</title>
+<title>북쑥 v4.4.3 · 프리미엄 독서 피드</title>
 <style>
 /*!
  * 독서 기록장 · 화면 스타일 (v1.4.0 통합 디자인)
@@ -4189,7 +4189,7 @@ async function importBackupText(rawText){
   }
   if(Array.isArray(incoming.studyTemplates)){const templates=new Map(studyTemplates().map(x=>[x.id,x]));for(const t of incoming.studyTemplates)if(t&&t.id)templates.set(t.id,{...templates.get(t.id),...t});entries.push([STUDY_TEMPLATES,[...templates.values()]]);}
   // Import settings only into an empty installation; never overwrite existing preferences.
-  for(const [k,v]of [[KEY_PROFILE,incoming.profile],[KEY_NAV,incoming.nav],['readingFeedPrefsV438',incoming.feedPrefs438||undefined],[KEY_ICONS,incoming.icons],[KEY_MENU,incoming.menus],['readingBenchmarks',incoming.benchmarks]])if(v!==undefined&&userStorage.getItem(k)===null)entries.push([k,v]);
+  for(const [k,v]of [[KEY_PROFILE,incoming.profile],[KEY_NAV,incoming.nav],[KEY_ICONS,incoming.icons],[KEY_MENU,incoming.menus],['readingBenchmarks',incoming.benchmarks]])if(v!==undefined&&userStorage.getItem(k)===null)entries.push([k,v]);
   if(Array.isArray(incoming.loanNational))entries.push(['readingLoanNationalV408',v408ValidLibs([...(read('readingLoanNationalV408',[])||[]),...incoming.loanNational])]);
   if(Array.isArray(incoming.loanLibraries))entries.push([LOAN_LIBS_KEY,[...new Set([...(userStorage.getItem(LOAN_LIBS_KEY)===null?[]:loanLibIds()),...incoming.loanLibraries.filter(x=>typeof x==='string')])]]);
   if(incoming.loanCache&&typeof incoming.loanCache==='object'&&!Array.isArray(incoming.loanCache)){
@@ -4979,7 +4979,7 @@ function notifySaved() {
 function backupSnapshot() {
   return {userId:ACTIVE_USER,createdAt:new Date().toISOString(), books:loadBooks(), days:loadDays(),
     profile:profile(), icons:read(KEY_ICONS,{}), photos:readPhotos(), menus:loadMenus(),
-    studyTemplates:studyTemplates(),inputRecovery:read('readingInputRecovery',{}),shelf:loadShelf(),feedPrefs438:read('readingFeedPrefsV438',null),nav:read(KEY_NAV,{}),benchmarks:read('readingBenchmarks',{}),loanLibraries:loanLibIds(),loanNational:read('readingLoanNationalV408',[]),social409:read('readingSocialV409',null),bookroot416:read('readingBookrootSharedV416',null),loanCache:loanCacheAll(),draft:read(KEY_DRAFT,null),growth:read('woodGrowthV38',null),aiLearn:read('woodAiLearnV394',null),aiLearnHistory:read('woodAiLearnHistoryV394',[]),wrongNotes:read('readingWrongNotesV39',[]),wrongSettings:read('readingWrongSettingsV402',null),wrongSchedule:read('readingWrongScheduleV39',null),wrongRun:read('readingWrongRunV402',null)};
+    studyTemplates:studyTemplates(),inputRecovery:read('readingInputRecovery',{}),shelf:loadShelf(),nav:read(KEY_NAV,{}),benchmarks:read('readingBenchmarks',{}),loanLibraries:loanLibIds(),loanNational:read('readingLoanNationalV408',[]),social409:read('readingSocialV409',null),bookroot416:read('readingBookrootSharedV416',null),loanCache:loanCacheAll(),draft:read(KEY_DRAFT,null),growth:read('woodGrowthV38',null),aiLearn:read('woodAiLearnV394',null),aiLearnHistory:read('woodAiLearnHistoryV394',[]),wrongNotes:read('readingWrongNotesV39',[]),wrongSettings:read('readingWrongSettingsV402',null),wrongSchedule:read('readingWrongScheduleV39',null),wrongRun:read('readingWrongRunV402',null)};
 }
 async function fullBackupSnapshot(){
   const data=backupSnapshot();
@@ -11902,7 +11902,7 @@ function myAboutScreen(){
   return '<section class="card"><h2>앱 정보</h2>' +
     '<div class="rows" style="display:grid;gap:6px;font-size:13px">' +
     '<div style="display:flex;justify-content:space-between"><span style="color:#606964">앱</span><b>북쑥</b></div>' +
-    '<div style="display:flex;justify-content:space-between"><span style="color:#606964">버전</span><b>v4.4.2</b></div>' +
+    '<div style="display:flex;justify-content:space-between"><span style="color:#606964">버전</span><b>v4.4.3</b></div>' +
     '<div style="display:flex;justify-content:space-between"><span style="color:#606964">사용자</span><b>' + esc(profile().name) + '</b></div>' +
     '<div style="display:flex;justify-content:space-between"><span style="color:#606964">화면</span><b>' + document.documentElement.clientWidth + ' × ' + document.documentElement.clientHeight + '</b></div></div>' +
     '<p class="muted" style="margin-top:10px">독서 기록·평가·학습 기록은 모두 이 기기 안에만 저장되고 외부로 보내지 않습니다. 구글 AI 모드에 붙여넣는 프롬프트는 보호자가 직접 눌렀을 때만 복사·전송됩니다.</p>' +
@@ -13647,8 +13647,8 @@ function setDate(date) {
 function rerender() { render(); }
 function openStudyRegister(key) {
   if (!V9CATS.some(c => c.key === key)) return;
-  const date = state.page === 'home' ? (state.homeDay || todayK()) : (state.date || todayK());
   state.w438Return = state.page === 'records';
+  const date = state.page === 'home' ? (state.homeDay || todayK()) : (state.date || todayK());
   syncDraft();
   state.date = date;
   state.v9Date = date;
@@ -13682,6 +13682,22 @@ document.addEventListener('click', e => {
     case 'studyRegister': openStudyRegister(v); return;
     case 'studyDetail': openStudyDetail(v); return;
     case 'd437Group': d437Group(v); return;
+    case 'f438Mode': if(f438Pref('mode',v))render();return;
+    case 'f438Mark': if(f438Pref('mark',v))render();return;
+    case 'f438Fold': if(f438Pref('fold',v))render();return;
+    case 'f438Month': f438GoMonth(v);return;
+    case 'f438Date': if(f438Valid(v)){setDate(v);render()}return;
+    case 'f438Quick': f438Quick(v);return;
+    case 'f439Manage': f439Manage();return;
+    case 'f439EditActivity': f439EditActivity(v);return;
+    case 'f439SaveActivity': f439SaveActivity($('f439Name')?.value,$('f439Icon')?.value);return;
+    case 'f439RemoveActivity': f439Archive(v,false);return;
+    case 'f439RestoreActivity': f439Archive(v,true);return;
+    case 'f438Book': f438Info(v);return;
+    case 'f438Edit': sheetClose();acts.editBook(v);return;
+    case 'f438Delete': sheetClose();acts.delBook(v);return;
+    case 'f438Reuse': f438Reuse(v);return;
+    case 'f438ReuseBook': f438ReuseBook(v);return;
     case 'd437New': d437New(v); return;
     case 'd437Min': if($('d437Mins'))$('d437Mins').value=v;return;
     case 'd437Save': {const o=state.v9Sheet,err=d437Commit(o,$('d437Name')?.value,Number($('d437Mins')?.value||0),$('d437Memo')?.value);if(err&&$('d437Err'))$('d437Err').textContent=err;return;}
@@ -13689,8 +13705,8 @@ document.addEventListener('click', e => {
     case 'studyBookView': studyBookSetView438(v);return;
     case 'studySave': studySave(state.v9Sheet);return;
     case 'studyAddBook': studySave(state.v9Sheet,true);return;
-    case 'studyPhotoDel': {const o=state.v9Sheet;if(!['studyDetail','d437New'].includes(o?.type)||o.loading)return;if(!confirm('이 사진을 삭제할까요? 저장하면 반영됩니다.'))return;o.photos.splice(Number(v),1);$('studyDetailPhotos').innerHTML=studyPhotoMarkup(o);return;}
-    case 'studyPhotoView': {const o=state.v9Sheet,el=$('studyPhotoPreview');if(!['studyDetail','d437New'].includes(o?.type)||!el||!o.photos[Number(v)])return;el.innerHTML='<button type="button" data-v39="studyPreviewClose" aria-label="확대 사진 닫기">닫기 ×</button><img src="'+esc2(o.photos[Number(v)])+'" alt="학습 사진 확대">';el.hidden=false;return;}
+    case 'studyPhotoDel': {const o=state.v9Sheet;if(o?.type!=='studyDetail'||o.loading)return;if(!confirm('이 사진을 삭제할까요? 저장하면 반영됩니다.'))return;o.photos.splice(Number(v),1);$('studyDetailPhotos').innerHTML=studyPhotoMarkup(o);return;}
+    case 'studyPhotoView': {const o=state.v9Sheet,el=$('studyPhotoPreview');if(o?.type!=='studyDetail'||!el||!o.photos[Number(v)])return;el.innerHTML='<button type="button" data-v39="studyPreviewClose" aria-label="확대 사진 닫기">닫기 ×</button><img src="'+esc2(o.photos[Number(v)])+'" alt="학습 사진 확대">';el.hidden=false;return;}
     case 'studyPreviewClose': {const el=$('studyPhotoPreview');if(el){el.hidden=true;el.innerHTML='';}return;}
     case 'catOpen': openCatDetail(v); return;
     case 'recCat': state.recCat = v; state.date = state.v9Date || state.date; rerender(); return;
@@ -13831,7 +13847,7 @@ document.addEventListener('change', async e => {
   const t = e.target;
   if (!t) return;
   if(t.hasAttribute&&t.hasAttribute('data-study-photo')){
-    const o=state.v9Sheet;if(!['studyDetail','d437New'].includes(o?.type)||o.loading)return;
+    const o=state.v9Sheet;if(o?.type!=='studyDetail'||o.loading)return;
     const files=Array.from(t.files||[]);if(!files.length)return;
     o.loading=true;let failed=0;
     try{for(const file of files){try{const url=await photoDataUrl(file);if(state.v9Sheet!==o||String(ACTIVE_USER)!==o.user)return;o.photos.push(url);}catch(err){failed++;}}if(state.v9Sheet===o){$('studyDetailPhotos').innerHTML=studyPhotoMarkup(o);toast(failed?'일부 사진을 읽지 못했어요. 저장을 눌러 반영하세요.':'사진을 넣었어요. 저장을 눌러 반영하세요.');}}
@@ -13845,6 +13861,7 @@ document.addEventListener('change', async e => {
     return;
   }
   if(t.id==='v401Month'&&/^\d{4}-\d{2}$/.test(t.value)){state.homeAnchor=t.value+'-01';state.homeDay=state.homeAnchor;state.v9Date=state.homeDay;rerender();return;}
+  if(t.id==='f438Year'||t.id==='f438Month'){f438SelectMonth(t.id==='f438Year'?'year':'month',t.value);return;}
   if (t.id === 'v9DayPick' && t.value) { setDate(t.value); rerender(); return; }
   if (t.name === 'v9Repeat' && state.v9Sheet) {
     const s = state.v9Sheet; s.mode = t.value;
@@ -13876,165 +13893,67 @@ function d437ActKind(a){return ["math","english","subject","video","other"].incl
 function d437Groups(date,includeAll=false){const map={math:[],english:[],subject:[],video:[],other:[]},list=includeAll?[...actsForDate(date),...loadActs().filter(a=>!a.ended&&!a.paused)]:actsForDate(date),records=recordsOf(date),seen=new Set();for(const a of list){if(seen.has(a.id))continue;seen.add(a.id);map[d437ActKind(a)].push({a,r:records[a.id]})}return map}
 function d437Recorded(x,date){return recMinutes(x.r)>0||!!String(x.r?.memo||'').trim()||photosOf(date,'activity:'+x.a.id).length>0}
 function d437ActivityRows(rows,date,all=false){return rows.filter(x=>all||d437Recorded(x,date)).map(x=>'<div class="d437-row"><button type="button" data-v39="actOpen|'+esc2(x.a.id)+'">'+w428Icon(D437_TILES.find(t=>t[0]===d437ActKind(x.a))?.[2]||'notes')+'<span>'+esc2(x.a.name)+'</span><b>'+fmtT(recMinutes(x.r))+'</b>'+ic('pencil','sm')+'</button><button class="d437-edit" type="button" data-v39="actEdit|'+esc2(x.a.id)+'" aria-label="활동 설정 수정">'+w428Icon('settings')+'</button></div>').join('')}
+function d437View(){invalidate();const date=state.date||todayK(),m=dayModel(date),groups=d437Groups(date),bookRows=V9CATS.map(c=>{const n=m.books.filter(b=>b.cat===c.key).length,mins=m.mins[c.key]||0;return n||mins?'<div class="d437-row"><button type="button" data-v39="studyDetail|'+esc2(c.key)+'">'+w428Icon(D437_TILES.find(t=>t[0]===c.key)[2])+'<span>'+esc2(c.short)+(n?' · '+n+'권':'')+'</span><b>'+fmtT(mins)+'</b>'+ic('pencil','sm')+'</button></div>':''}).join(''),rows=d437ActivityRows(Object.values(groups).flat(),date);
+ return '<div class="v9-wrap daily-journal d437"><h1>무엇을 기록할까요?</h1>'+v9DateRow(date)+'<div class="d437-grid">'+D437_TILES.map(([key,label,ico],i)=>{const count=i<4?m.books.filter(b=>b.cat===key).length:0,minutes=i<4?m.mins[key]||0:groups[key].reduce((a,x)=>a+recMinutes(x.r),0);return '<button type="button" class="d437-tile" data-v39="'+(i<4?'studyDetail|':'d437Group|')+esc2(key)+'" aria-label="'+label+' 기록">'+w428Icon(ico)+'<strong>'+label+'</strong>'+((count||minutes)?'<small>'+ (i<2?count+'권'+(minutes?' · '+fmtT(minutes):''):fmtT(minutes)+(i<4&&count?' · '+count+'권':''))+'</small>':'<small>기록 추가</small>')+'</button>'}).join('')+'</div>'+v9Summary(m)+'<section class="d437-today"><div class="d437-head"><h2>'+ (date===todayK()?'오늘의 기록':'이날의 기록')+'</h2><button type="button" class="d437-link" data-v39="d437Group|other">활동 관리 ›</button></div>'+(bookRows+rows||'<p class="d437-empty">아직 기록이 없어요.</p>')+'</section><details class="d437-more"><summary>기존 활동 전체 보기</summary>'+v9ActSection(m,date)+'</details><div class="d437-extra"><button type="button" class="btn" data-act="d437Search">'+w428Icon('search')+' 도서 검색·등록</button><button type="button" class="btn" data-act="d437History">'+w428Icon('chart')+' 분류별 기록</button></div></div>'
+}
 function d437Group(key){invalidate();const date=state.date||todayK(),tile=D437_TILES.find(t=>t[0]===key);if(!tile||!['math','english','subject','video','other'].includes(key))return;const rows=d437Groups(date,true)[key];if(!rows.length){d437New(key);return}state.v9Sheet={type:'d437Group',date,user:String(ACTIVE_USER)};sheetOpen(v9SheetHtml(tile[1],'<div class="d437-picker">'+d437ActivityRows(rows,date,true)+'<button type="button" class="btn primary" data-v39="d437New|'+key+'">＋ 새 활동 기록</button><button type="button" class="btn" data-v39="actAdd|">반복 활동 추가</button></div>'))}
-function d437New(key){const t=D437_TILES.find(t=>t[0]===key);if(!t||!['math','english','subject','video','other'].includes(key))return;state.v9Sheet={type:'d437New',key,date:state.date||todayK(),user:String(ACTIVE_USER),photos:[]};sheetOpen(v9SheetHtml(t[1]+' 기록','<div class="d437-picker"><label class="lbl">활동 이름</label><input id="d437Name" maxlength="20" value="'+esc2(key==='other'?'':t[1])+'" placeholder="활동 이름"><label class="lbl">시간 (분)</label><div class="d437-mins">'+[10,15,30,45,60].map(n=>'<button type="button" class="btn" data-v39="d437Min|'+n+'">'+n+'분</button>').join('')+'</div><input type="number" id="d437Mins" min="0" max="1440" inputmode="numeric" value=""><label class="lbl">메모 (선택)</label><textarea id="d437Memo" rows="2"></textarea><div class="study-photo-tools"><label>'+ic('camera','sm')+' 사진 찍기<input type="file" accept="image/*" capture="environment" data-study-photo hidden></label><label>'+ic('gallery','sm')+' 갤러리<input type="file" accept="image/*" multiple data-study-photo hidden></label></div><div id="studyDetailPhotos" class="study-photos"></div><div id="studyPhotoPreview" class="study-photo-preview" hidden></div><label class="d437-keep"><input type="checkbox" id="d437Keep" '+(key==='other'?'':'checked')+'><span>다음에도 계속 보여 주기</span></label><p id="d437Err" role="alert"></p><button type="button" class="btn primary" data-v39="d437Save|">저장</button></div>'))}
-function d437Commit(o,name,n,memo){
- if(!o||o.type!=='d437New'||o.user!==String(ACTIVE_USER))return '다시 열어 주세요.';
- if(o.loading)return '사진을 불러오는 중입니다.';
- name=String(name||'').trim();memo=String(memo||'').trim();const pics=o.photos||[];
- if(!name||name.length>20||!Number.isInteger(n)||n<0||n>1440||(!n&&!memo&&!pics.length))return '활동 이름과 시간, 메모, 사진 중 하나를 입력해 주세요.';
- const list=loadActs(),old=list.find(a=>a.name===name&&!a.ended);
- if(old&&d437Recorded({a:old,r:recordsOf(o.date)[old.id]},o.date))return '이날 이미 기록한 활동이에요. 목록에서 눌러 수정해 주세요.';
- const id=old?old.id:uid(),icon=guessActIcon(name),keep=$('d437Keep')?$('d437Keep').checked:true;
- if(!old){list.push(normalizeAct({id,name,icon,color:guessActColor(icon),d437Kind:o.key,oneOff:!keep,repeat:keep?{mode:'daily',dates:[],days:[]}:{mode:'date',dates:[o.date],days:[]},start:o.date,createdAt:Date.now()}));if(!saveActs(list))return '활동 저장 실패'}
- let ok=true;if(pics.length){const all=readPhotos();all[o.date+'|activity:'+id]=pics.slice();ok=write(KEY_PHOTO,all)!==false}
- if(!setActRecord(o.date,id,n,memo))ok=false;
- sheetClose();render();toast(ok?'기록을 저장했어요':'일부를 저장하지 못했어요. 항목을 눌러 다시 확인해 주세요.');return null}
+function d437New(key){const t=D437_TILES.find(t=>t[0]===key);if(!t||!['math','english','subject','video','other'].includes(key))return;state.v9Sheet={type:'d437New',key,date:state.date||todayK(),user:String(ACTIVE_USER)};sheetOpen(v9SheetHtml(t[1]+' 기록','<div class="d437-picker"><label class="lbl">활동 이름</label><input id="d437Name" maxlength="20" value="'+esc2(key==='other'?'':t[1])+'" placeholder="활동 이름"><label class="lbl">시간 (분)</label><div class="d437-mins">'+[10,15,30,45,60].map(n=>'<button type="button" class="btn" data-v39="d437Min|'+n+'">'+n+'분</button>').join('')+'</div><input type="number" id="d437Mins" min="0" max="1440" inputmode="numeric" value=""><label class="lbl">메모 (선택)</label><textarea id="d437Memo" rows="2"></textarea><p id="d437Err" role="alert"></p><button type="button" class="btn primary" data-v39="d437Save|">저장</button></div>'))}
+function d437Commit(o,name,n,memo){if(!o||o.type!=='d437New'||o.user!==String(ACTIVE_USER))return '다시 열어 주세요.';name=String(name||'').trim();memo=String(memo||'').trim();if(!name||name.length>20||!Number.isInteger(n)||n<0||n>1440||(!n&&!memo))return '활동명과 시간 또는 메모를 입력해 주세요.';const list=loadActs(),existing=list.find(a=>a.name===name&&!a.ended);if(existing)return '이미 있는 활동입니다. 해당 항목에서 기록해 주세요.';const id=uid(),icon=guessActIcon(name);list.push(normalizeAct({id,name,icon,color:guessActColor(icon),d437Kind:o.key,repeat:{mode:'daily',dates:[],days:[]},start:o.date,createdAt:Date.now()}));if(!saveActs(list))return '활동 저장 실패';if(!setActRecord(o.date,id,n,memo)){toast('시간 저장 실패 · 기존 활동에서 다시 입력해 주세요.');sheetClose();render();return null}sheetClose();render();toast('기록을 저장했어요');return null}
 
-/* ===== 북쑥 v438 · 독서 출석 달력 + 독서 피드 =====
- * 출석은 따로 저장하지 않습니다. 영어책·한글책 기록(책 날짜)에서 매번 다시 계산합니다.
- * 화면 설정(보기 방식·접기·달력 모양)만 사용자별로 저장합니다. */
-const W438_KEY='readingFeedPrefsV438', W438_LIMIT={feed:6,list:8,cover:9}, W438_LEARN=['math','english','subject','video','other'], W438_MINS=[10,15,30,45,60];
-function w438Pref(){const p=read(W438_KEY,{})||{};return {cal:p.cal!==false,mark:p.mark==='dot'?'dot':'heart',view:['feed','list','cover'].includes(p.view)?p.view:'feed',open:p.open&&typeof p.open==='object'?p.open:{}}}
-function w438Set(patch){return write(W438_KEY,{...w438Pref(),...patch})}
-function w438Open(pref,key){return key in pref.open?!!pref.open[key]:!W438_LEARN.includes(key)}
-const W438_SVG={feed:'<rect x="4" y="3" width="16" height="13" rx="2"/><path d="M4 20h10"/>',list:'<rect x="4" y="4" width="4" height="6" rx="1"/><rect x="4" y="14" width="4" height="6" rx="1"/><path d="M12 7h8M12 17h8"/>',cover:'<rect x="4" y="4" width="6.5" height="7" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="7" rx="1.5"/><rect x="4" y="14" width="6.5" height="6" rx="1.5"/><rect x="13.5" y="14" width="6.5" height="6" rx="1.5"/>',down:'<path d="m6 9 6 6 6-6"/>',left:'<path d="m15 6-6 6 6 6"/>',right:'<path d="m9 6 6 6-6 6"/>',edit:'<path d="M5 19h3.5L19 8.5a2 2 0 0 0-3-3L5.5 16z"/>',heart:'<path d="M12 20C5 15 3 12 3 8.6A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 9 1.6C21 12 19 15 12 20z"/>',dot:'<circle cx="12" cy="12" r="8.5"/>',trash:'<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>'};
-function w438Ic(k){return W438_SVG[k]?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+W438_SVG[k]+'</svg>':w428Icon(k)}
-function w438Btn(act,arg,cls,html,label,more){return '<button type="button" class="'+cls+'" data-act="'+act+'" data-arg="'+esc2(arg)+'"'+(label?' aria-label="'+esc2(label)+'"':'')+(more?' '+more:'')+'>'+html+'</button>'}
+// v438: UI preferences only. Attendance is derived, never written as a second record.
+const F438_KEY='readingFeed438Prefs';
+const F438_LANG=['영어책읽기','한글책읽기','집중듣기','흘려듣기'];
+const F438_META={
+ '영어책읽기':['영어책','book'],'한글책읽기':['한글책','books'],'집중듣기':['집중듣기','head'],'흘려듣기':['흘려듣기','audio']
+};
+function f438Prefs(){const p=read(F438_KEY,{})||{};return {mode:['feed','list','cover'].includes(p.mode)?p.mode:'feed',mark:p.mark==='dot'?'dot':'heart',folds:p.folds&&typeof p.folds==='object'?p.folds:{}}}
+function f438Pref(kind,value){const p=f438Prefs();if(kind==='mode'&&['feed','list','cover'].includes(value))p.mode=value;else if(kind==='mark'&&['heart','dot'].includes(value))p.mark=value;else if(kind==='fold'&&['calendar','study',...F438_LANG].includes(value))p.folds={...p.folds,[value]:!p.folds[value]};else return false;if(write(F438_KEY,p)===false){toast('화면 설정을 저장하지 못했어요.');return false}return true}
+function f438Valid(d){if(typeof d!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(d))return false;const n=Date.parse(d+'T00:00:00Z');return Number.isFinite(n)&&new Date(n).toISOString().slice(0,10)===d}
+const f438Day=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*86400000).toISOString().slice(0,10);
+function f438MonthDays(y,m){return new Date(Date.UTC(y,m,0)).getUTCDate()}
+function f438MonthDate(y,m,d){return String(y).padStart(4,'0')+'-'+String(m).padStart(2,'0')+'-'+String(Math.min(d,f438MonthDays(y,m))).padStart(2,'0')}
+function f438Attendance(books,eff,today){const dates=new Set();for(const b of books||[]){if(!b||!F438_LANG.slice(0,2).includes(b.cat))continue;const d=eff(b);if(f438Valid(d)&&d<=today)dates.add(d)}return dates}
+function f438Stats(dates,selected,today){const ym=selected.slice(0,7),y=+selected.slice(0,4),m=+selected.slice(5,7),days=f438MonthDays(y,m),elapsed=ym<today.slice(0,7)?days:ym===today.slice(0,7)?+today.slice(8,10):0,monthly=[...dates].filter(d=>d.startsWith(ym+'-')).length;let current=0,longest=0,run=0,prev='';for(const d of [...dates].sort()){run=prev&&f438Day(prev,1)===d?run+1:1;longest=Math.max(longest,run);prev=d}let d=dates.has(today)?today:f438Day(today,-1);while(dates.has(d)){current++;d=f438Day(d,-1)}return{monthly,elapsed,rate:elapsed?Math.round(monthly/elapsed*100):null,current,longest}}
+function f438GoMonth(delta){const d=f438Valid(state.date)?state.date:todayK(),p=new Date(Date.UTC(+d.slice(0,4),+d.slice(5,7)-1+Number(delta),1));const y=p.getUTCFullYear(),m=p.getUTCMonth()+1;if(y<1900||y>2100)return;setDate(f438MonthDate(y,m,+d.slice(8,10)));render()}
+function f438SelectMonth(kind,val){const d=f438Valid(state.date)?state.date:todayK(),y=kind==='year'?Number(val):+d.slice(0,4),m=kind==='month'?Number(val):+d.slice(5,7);if(!Number.isInteger(y)||!Number.isInteger(m)||y<1900||y>2100||m<1||m>12)return;setDate(f438MonthDate(y,m,+d.slice(8,10)));render()}
+function f438Calendar(date,dates,p){const today=todayK(),s=f438Stats(dates,date,today),y=+date.slice(0,4),m=+date.slice(5,7),fold=!!p.folds.calendar,days=f438MonthDays(y,m),first=new Date(Date.UTC(y,m-1,1)).getUTCDay();
+ const years=[...dates].map(d=>+d.slice(0,4)),min=Math.max(1900,Math.min(+today.slice(0,4)-10,y,...years)),max=Math.min(2100,Math.max(+today.slice(0,4)+1,y,...years));const opts=(lo,hi,selected,suffix)=>Array.from({length:hi-lo+1},(_,i)=>lo+i).map(n=>'<option value="'+n+'" '+(selected===n?'selected':'')+'>'+n+suffix+'</option>').join('');
+ const nav='<div class="f438-month"><button type="button" data-v39="f438Month|-1" aria-label="이전 달">‹</button><select id="f438Year" aria-label="연도">'+opts(min,max,y,'년')+'</select><select id="f438Month" aria-label="월">'+opts(1,12,m,'월')+'</select><button type="button" data-v39="f438Month|1" aria-label="다음 달">›</button><button type="button" class="f438-todaybtn" data-v39="f438Date|'+today+'">오늘</button></div>';
+ const grid='<div class="f438-week">'+['일','월','화','수','목','금','토'].map((v,i)=>'<span class="'+(i===0?'sun':i===6?'sat':'')+'">'+v+'</span>').join('')+'</div><div class="f438-days">'+Array.from({length:first},()=>'<span aria-hidden="true"></span>').join('')+Array.from({length:days},(_,i)=>{const d=f438MonthDate(y,m,i+1),done=dates.has(d);return '<button type="button" class="f438-day'+(d===today?' istoday':'')+(done?' complete':'')+'" aria-pressed="'+(d===date)+'" aria-label="'+d+(done?' 독서 완료':'')+'" data-v39="f438Date|'+d+'"><span>'+ (i+1)+'</span>'+(done?'<span class="f438-attended" aria-hidden="true">'+(p.mark==='heart'?'♥':'●')+'</span>':'')+'</button>'}).join('')+'</div>';
+ return '<section class="f438-card f438-calendar"><div class="f438-head"><h2>독서 출석</h2><button type="button" data-v39="f438Fold|calendar" aria-expanded="'+!fold+'" aria-label="'+(fold?'달력 펼치기':'달력 접기')+'">'+(fold?'펼치기 ▾':'접기 ▴')+'</button></div>'+nav+'<div class="f438-attstats"><div><small>'+m+'월</small><b>'+s.monthly+'일</b></div><div><small>출석률</small><b>'+(s.rate===null?'—':s.rate+'%')+'</b></div><div><small>연속 독서</small><b>'+s.current+'일</b></div><div><small>최장</small><b>'+s.longest+'일</b></div></div>'+(!fold?grid+'<div class="f438-markbar"><span><b class="f438-legend">'+(p.mark==='heart'?'♥':'●')+'</b> 독서 완료</span><div class="f438-seg f438-marks" role="group" aria-label="출석 표시"><button type="button" data-v39="f438Mark|heart" aria-pressed="'+(p.mark==='heart')+'" aria-label="하트 표시">♥</button><button type="button" data-v39="f438Mark|dot" aria-pressed="'+(p.mark==='dot')+'" aria-label="동그라미 표시">●</button></div></div>':'')+'</section>'
+}
+function f438ModeIcon(k){if(k==='feed')return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="1"/><rect x="14" y="4" width="7" height="7" rx="1"/><path d="M3 15h7m4 0h7M3 19h5m6 0h5"/></svg>';if(k==='list')return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="4" height="4" rx="1"/><rect x="3" y="10" width="4" height="4" rx="1"/><rect x="3" y="16" width="4" height="4" rx="1"/><path d="M10 6h11m-11 6h11m-11 6h11"/></svg>';return w428Icon('books')}
+function f438Modes(p){return '<div class="f438-modehead"><h2>독서 피드</h2><div class="f438-seg f438-viewmodes" role="group" aria-label="보기 방식">'+[['feed','피드'],['list','목록'],['cover','표지만']].map(([k,l])=>'<button type="button" data-v39="f438Mode|'+k+'" aria-pressed="'+(p.mode===k)+'">'+f438ModeIcon(k)+'<span>'+l+'</span></button>').join('')+'</div></div>'}
+function f438BookAR(b){const ar=actualBookAR(b);return ar==null?'':'<small class="f438-ar">AR '+esc2(ar.toFixed(1))+'</small>'}
+function f438Feed(m,cat,p){const rows=m.books.filter(b=>b.cat===cat),listen=F438_LANG.slice(2).includes(cat),mins=m.mins[cat]||0,fold=!!p.folds[cat],label=F438_META[cat][0],ico=F438_META[cat][1];return '<section class="f438-card f438-feed"><div class="f438-head"><h3>'+w428Icon(ico)+label+' <b class="f438-count">'+rows.length+'권</b></h3><div class="f438-feedactions"><button type="button" data-v39="studyRegister|'+cat+'" aria-label="'+label+' 도서 등록">'+w428Icon('plus')+'</button><button type="button" data-v39="f438Fold|'+cat+'" aria-expanded="'+!fold+'" aria-label="'+label+(fold?' 펼치기':' 접기')+'">'+(fold?'펼치기 ▾':'접기 ▴')+'</button></div></div><div class="f438-sumline">'+(!listen?'<span>'+bookPages(rows).toLocaleString('ko-KR')+'쪽</span>':'')+'<button type="button" data-v39="studyDetail|'+cat+'" aria-label="'+label+' 시간 기록">'+w428Icon('clock')+' '+fmtT(mins)+' '+ic('pencil','sm')+'</button></div>'+(!fold?'<div class="f438-books '+p.mode+'">'+rows.map(b=>f438Book(b,p.mode,cat)).join('')+'</div>'+(rows.length?'':'<button type="button" class="f438-addbook" data-v39="studyRegister|'+cat+'">'+w428Icon('plus')+' 책 추가</button>')+(listen?'<button class="f438-reuse" type="button" data-v39="f438Reuse|'+cat+'">'+w428Icon('book')+' 읽은 책에서 불러오기</button>':''):'')+'</section>'}
+function f438Info(id){const b=booksAll().find(x=>String(x.id)===id);if(!b)return;const listen=F438_LANG.slice(2).includes(b.cat),lv=actualBookAR(b),rows=[['저자',b.author],['읽은 날짜',effectiveDates()(b)],['쪽수',b.pages?b.pages+'쪽':''],['도서 평점',f439Score(b)===null?'':'★ '+f439Score(b).toFixed(1)],['AR 지수',lv===null?'':lv.toFixed(1)],['듣기 시간',listen&&b.listenMin?fmtT(b.listenMin):''],['ISBN',b.isbn],['메모',b.memo]].filter(([,v])=>v);state.v9Sheet={type:'book',id:b.id};sheetOpen(v9SheetHtml('도서 정보','<div class="f438-detail"><span class="f438-cover">'+coverImage(b)+'</span><h3>'+esc2(b.title)+'</h3>'+rows.map(([l,v])=>'<div class="f438-detailrow"><small>'+l+'</small><b>'+esc2(v)+'</b></div>').join('')+'<div class="row2"><button class="btn primary" type="button" data-v39="f438Edit|'+esc2(b.id)+'">수정</button><button class="btn" type="button" data-v39="f438Delete|'+esc2(b.id)+'">삭제</button></div></div>'));mountCovers(sheetRoot())}
+function f438ReuseRows(q){const o=state.v9Sheet;if(o?.type!=='f438Reuse')return '';const query=String(q||'').trim().toLowerCase(),eff=effectiveDates(),seen=new Set(),rows=loadBooks().filter(b=>b.cat==='영어책읽기'&&(!query||[b.title,b.author,b.isbn].join(' ').toLowerCase().includes(query))).sort((a,b)=>String(eff(b)).localeCompare(String(eff(a)))).filter(b=>{const key=String(b.isbn||'').trim()||String(b.title+'|'+(b.author||'')).toLowerCase();if(seen.has(key))return false;seen.add(key);return true}).slice(0,50);return rows.map(b=>'<button type="button" class="f438-reuserow" data-v39="f438ReuseBook|'+esc2(b.id)+'"><span class="f438-cover">'+coverImage(b)+'</span><span>'+esc2(b.title)+' '+f438BookAR(b)+'</span>'+w428Icon('plus')+'</button>').join('')||'<p>해당 영어책이 없습니다.</p>'}
+function f438Reuse(cat){if(!F438_LANG.slice(2).includes(cat))return;state.v9Sheet={type:'f438Reuse',cat,date:state.date||todayK(),user:String(ACTIVE_USER)};sheetOpen(v9SheetHtml('읽은 책에서 불러오기','<div class="d437-picker"><input id="f438ReuseQuery" placeholder="제목 · 저자 · ISBN" aria-label="등록한 책 검색"><div id="f438ReuseList">'+f438ReuseRows('')+'</div></div>'));mountCovers(sheetRoot())}
+function f438ReuseBook(id){const o=state.v9Sheet;if(o?.type!=='f438Reuse'||o.user!==String(ACTIVE_USER))return;const b=loadBooks().find(x=>String(x.id)===id&&x.cat==='영어책읽기');if(!b)return;if(state.draft&&String(state.draft.title||'').trim()&&!confirm('작성 중인 책 등록 정보를 바꾸고 선택한 책을 불러올까요?'))return;const c=o.cat,d=o.date;state.draft={...coverFields(b),title:b.title,author:b.author||'',isbn:b.isbn||'',pages:b.pages||0,ar:b.ar||'',arStage:b.arStage||'',level:b.level||'',cat:c,date:d,listen:0,score:0,memo:'',br418Consent:false};state.date=d;state.v9Date=d;state.recCat=c;state.searchCat=c;state.myTab='input';state.shelfAdding=false;state.q='';state.lastResults=[];state.page='search';sheetClose();render();syncDraft();window.scrollTo(0,0)}
+function f438View(){invalidate();const d=f438Valid(state.date)?state.date:todayK(),m=dayModel(d),p=f438Prefs(),dates=f438Attendance(loadBooks(),effectiveDates(),todayK()),groups=d437Groups(d),rows=d437ActivityRows(Object.values(groups).flat(),d),studyFold=!!p.folds.study;const summary='<div class="f438-kpis"><div><small>읽은 책</small><b>'+m.readCount+'권</b></div><div><small>독서량</small><b>'+m.pages.toLocaleString('ko-KR')+'쪽</b></div><div><small>독서 시간</small><b>'+fmtT((m.mins[F438_LANG[0]]||0)+(m.mins[F438_LANG[1]]||0))+'</b></div></div>';return '<div class="v9-wrap daily-journal d437 f438">'+f438Calendar(d,dates,p)+'<section class="f438-card f438-selected"><div class="f438-head"><h2>'+esc2(shortLabel(d))+' 기록</h2><span class="f438-datepick"><input type="date" id="v9DayPick" value="'+d+'" aria-label="기록 날짜"></span></div>'+summary+'</section><div class="f438-quick">'+[['reading','book','독서'],['listening','head','듣기'],['study','notes','학습'],['other','plus','기타']].map(([k,i,l])=>'<button type="button" data-v39="f438Quick|'+k+'"><span>'+w428Icon(i)+'</span><b>'+l+'</b></button>').join('')+'</div>'+f438Modes(p)+F438_LANG.map(c=>f438Feed(m,c,p)).join('')+f439Study(d,m,p)+'<div class="d437-extra"><button type="button" class="btn" data-act="d437Search">'+w428Icon('search')+' 도서 검색·등록</button><button type="button" class="btn" data-act="d437History">'+w428Icon('chart')+' 분류별 기록</button></div></div>'}
 
-/* ---------- 출석 계산 (순수 함수) ---------- */
-function w438Attendance(books,eff,today){const map=new Map();for(const b of w431Unique(books)){if(!isReadingCat(b.cat))continue;const d=w431Date(eff(b));if(d&&d<=today)map.set(d,(map.get(d)||0)+1)}return map}
-function w438Stats(map,ym,today){
- const [y,m]=ym.split('-').map(Number),cur=today.slice(0,7),elapsed=ym<cur?new Date(y,m,0).getDate():ym===cur?Number(today.slice(8)):0;
- let days=0,longest=0,run=0,prev='';
- for(const d of [...map.keys()].sort()){if(d.slice(0,7)===ym)days++;run=prev&&addDays(prev,1)===d?run+1:1;longest=Math.max(longest,run);prev=d}
- let d=map.has(today)?today:addDays(today,-1),streak=0;while(map.has(d)){streak++;d=addDays(d,-1)}
- return {days,elapsed,rate:elapsed?Math.round(days/elapsed*100):null,streak,longest,todayDone:map.has(today)};
-}
+// v439: compact reading feed; activity definitions are stored in original ACT_KEY.
+function f439Score(b){const n=Number(b?.score);return Number.isFinite(n)&&n>=1&&n<=5?n:null}
+function f439Rating(b){const n=f439Score(b);return n===null?'':'<span class="f439-rating" aria-label="도서 평점 '+n+'점">★ '+n.toFixed(1)+'</span>'}
+function f438Book(b,mode,cat){const title=String(b.title||'제목 없음'),listen=F438_LANG.slice(2).includes(cat),info=listen?(Number(b.listenMin)>0?fmtT(Number(b.listenMin)):''):(Number(b.pages)>0?Number(b.pages).toLocaleString('ko-KR')+'쪽':'');const rating=f439Rating(b),ar=f438BookAR(b);return '<button type="button" class="f438-book" data-v39="f438Book|'+esc2(b.id)+'" aria-label="'+esc2(title)+' 상세 정보'+(f439Score(b)!==null?' · 평점 '+f439Score(b)+'점':'')+'"><span class="f438-cover">'+coverImage(b)+(mode==='list'?'':rating)+'</span>'+(mode==='cover'?'':'<span class="f438-booktext"><span class="f438-title"><span>'+esc2(title)+'</span></span><span class="f439-meta">'+ar+((mode==='list'||listen)&&info?'<small class="f438-info">'+esc2(info)+'</small>':'')+'</span></span>')+(mode==='list'?rating:'')+'</button>'}
+function f439Icon(a){return ic(ICON_COLOR[a.icon]||'leaf')}
+function f439Kind(a){return a.d437Kind==='other'?'other':d437ActKind(a)}
+function f439Active(a){return !a.ended&&!a.paused&&!['english','video'].includes(f439Kind(a))}
+function f439Rows(date){const recs=recordsOf(date);return actsForDate(date).map(a=>({a,r:recs[a.id]}))}
+function f439Tile(label,icon,time,action,extra=''){return '<button type="button" class="f439-tile" data-v39="'+esc2(action)+'" '+extra+'>'+icon+'<strong>'+esc2(label)+'</strong>'+(time===null?'':'<small>'+esc2(fmtT(time))+'</small>')+'</button>'}
+function f439Study(date,m,p){const rows=f439Rows(date),active=rows.filter(x=>f439Active(x.a)),legacy=rows.filter(x=>!f439Active(x.a)&&d437Recorded(x,date));const sum=k=>active.filter(x=>f439Kind(x.a)===k).reduce((n,x)=>n+recMinutes(x.r),0);
+const tiles=f439Tile('수학',w428Icon('calc'),sum('math'),'d437Group|math')+f439Tile('교과학습',w428Icon('learn'),sum('subject'),'d437Group|subject')+active.filter(x=>f439Kind(x.a)==='other').map(x=>f439Tile(x.a.name,f439Icon(x.a),recMinutes(x.r),'actOpen|'+x.a.id)).join('')+f439Tile('추가',w428Icon('plus'),null,'f439EditActivity|');
+return '<section class="f438-card f439-study"><div class="f438-head"><h3>학습 기록</h3><div class="f438-feedactions"><button type="button" data-v39="f439Manage|" aria-label="학습 항목 관리">'+w428Icon('settings')+' 관리</button><button type="button" data-v39="f438Fold|study" aria-expanded="'+!p.folds.study+'">'+(p.folds.study?'펼치기 ▾':'접기 ▴')+'</button></div></div><div class="f438-sumline">총 '+fmtT(m.studyMin)+'</div>'+(!p.folds.study?'<div class="f439-tiles">'+tiles+'</div>':'')+(legacy.length?'<details class="f439-legacy"><summary>이전 활동 기록 · '+legacy.length+'개</summary>'+d437ActivityRows(legacy,date,true)+'</details>':'')+'</section>'}
+function f439Manage(){migrateActs();const list=loadActs().filter(a=>f439Kind(a)==='other');state.v9Sheet={type:'f439Manage',user:String(ACTIVE_USER)};let rows=list.filter(a=>!a.ended).map(a=>'<div class="f439-manage-row">'+f439Icon(a)+'<b>'+esc2(a.name)+'</b><button type="button" class="btn small" data-v39="f439EditActivity|'+esc2(a.id)+'">수정</button><button type="button" class="btn small" data-v39="f439RemoveActivity|'+esc2(a.id)+'">삭제</button></div>').join('');let ended=list.filter(a=>a.ended).map(a=>'<div class="f439-manage-row"><b>'+esc2(a.name)+'</b><button type="button" class="btn small" data-v39="f439RestoreActivity|'+esc2(a.id)+'">다시 사용</button></div>').join('');sheetOpen(v9SheetHtml('기타 학습 관리','<div class="f439-manager">'+(rows||'')+'<button class="btn primary" type="button" data-v39="f439EditActivity|">＋ 항목 추가</button>'+(ended?'<details><summary>삭제한 항목</summary>'+ended+'</details>':'')+'</div>'))}
+function f439EditActivity(id){const a=id?loadActs().find(x=>x.id===id&&f439Kind(x)==='other'&&!x.ended):null;if(id&&!a)return;state.v9Sheet={type:'f439EditActivity',id:a?.id||'',user:String(ACTIVE_USER)};sheetOpen(v9SheetHtml(a?'기타 학습 수정':'기타 학습 추가','<div class="f439-manager"><label class="lbl" for="f439Name">학습 이름</label><input id="f439Name" maxlength="20" placeholder="예: 피아노, 한자" value="'+esc2(a?.name||'')+'"><label class="lbl" for="f439Icon">아이콘</label><select id="f439Icon"><option value="auto">자동 선택</option>'+ACT_ICONS.map(([k,l])=>'<option value="'+k+'" '+(a?.icon===k?'selected':'')+'>'+esc2(l)+'</option>').join('')+'</select><button type="button" class="btn primary" data-v39="f439SaveActivity|">저장</button></div>'))}
+function f439SaveActivity(name,icon){const o=state.v9Sheet;if(o?.type!=='f439EditActivity'||o.user!==String(ACTIVE_USER))return false;name=String(name||'').trim();if(!name||name.length>20){toast('활동명은 1~20자로 입력해 주세요.');return false}const list=loadActs();if(list.some(x=>!x.ended&&x.id!==o.id&&x.name===name)||['수학','교과학습'].includes(name)){toast('이미 있는 학습 항목입니다.');return false}icon=ACT_ICONS.some(x=>x[0]===icon)?icon:guessActIcon(name);if(o.id){const a=list.find(x=>x.id===o.id&&f439Kind(x)==='other'&&!x.ended);if(!a)return false;Object.assign(a,{name,icon,d437Kind:'other'})}else{list.push(normalizeAct({id:uid(),name,icon,color:guessActColor(icon),d437Kind:'other',repeat:{mode:'daily',days:[],dates:[]},start:state.date||todayK(),createdAt:Date.now()}))}if(!saveActs(list)){toast('저장하지 못했습니다.');return false}invalidate();sheetClose();render();toast('저장했습니다.');return true}
+function f439Archive(id,restore){const list=loadActs(),a=list.find(x=>x.id===id&&f439Kind(x)==='other');if(!a)return false;if(!restore&&!confirm('이 항목을 삭제할까요? 기존 학습 기록은 유지됩니다.'))return false;if(restore&&list.some(x=>x.id!==a.id&&!x.ended&&x.name===a.name)){toast('같은 이름의 활동이 있습니다.');return false}a.ended=!restore;a.paused=false;a.endedAt=restore?'':todayK();if(!saveActs(list)){toast('저장하지 못했습니다.');return false}invalidate();render();f439Manage();return true}
+function f438Quick(k){const items=k==='reading'?F438_LANG.slice(0,2):k==='listening'?F438_LANG.slice(2):null;if(k==='other'){f439Manage();return}const date=state.date||todayK();state.v9Sheet={type:'f438Quick',date,user:String(ACTIVE_USER)};sheetOpen(v9SheetHtml(k==='reading'?'독서 기록':k==='listening'?'듣기 기록':'학습 기록','<div class="d437-picker">'+(items?items.map(c=>'<button type="button" class="btn" data-v39="studyDetail|'+c+'">'+w428Icon(F438_META[c][1])+' '+F438_META[c][0]+'</button>').join(''):'<button type="button" class="btn" data-v39="d437Group|math">수학</button><button type="button" class="btn" data-v39="d437Group|subject">교과학습</button>'+f439Rows(date).filter(x=>f439Active(x.a)&&f439Kind(x.a)==='other').map(x=>'<button type="button" class="btn" data-v39="actOpen|'+esc2(x.a.id)+'">'+esc2(x.a.name)+'</button>').join('')+'<button type="button" class="btn" data-v39="f439EditActivity|">＋ 기타 학습 추가</button>')+'</div>'))}
 
-/* ---------- 달력 ---------- */
-function w438Calendar(date,today,pref,map){
- const ym=state.w438Month,[y,m]=ym.split('-').map(Number),s=w438Stats(map,ym,today),first=new Date(y,m-1,1).getDay(),last=new Date(y,m,0).getDate();
- const tools='<div class="c438-mark" role="group" aria-label="출석 표시 모양">'+[['heart','하트형'],['dot','동그라미형']].map(([k,l])=>w438Btn('w438Mark',k,pref.mark===k?'on':'',w438Ic(k),l,'aria-pressed="'+(pref.mark===k)+'"')).join('')+'</div>';
- const head='<div class="c438-head">'+w438Btn('w438Cal','','c438-title','<h2>독서 출석</h2><span class="chev">'+w438Ic('down')+'</span>','독서 출석 달력 '+(pref.cal?'접기':'펼치기'),'aria-expanded="'+pref.cal+'"')+(pref.cal?tools:'<span class="c438-mini">'+m+'월 <b>'+s.days+'일</b> · 연속 <b>'+s.streak+'일</b></span>')+'</div>';
- if(!pref.cal)return '<section class="c438 closed" aria-label="독서 출석 달력">'+head+'</section>';
- const years=[...map.keys()].map(d=>+d.slice(0,4)),ty=+today.slice(0,4),from=Math.min(y,ty-5,...years),to=Math.max(y,ty+1),opts=(a,b,v,u)=>{let h='';for(let i=a;i<=b;i++)h+='<option value="'+i+'"'+(i===v?' selected':'')+'>'+i+u+'</option>';return h};
- const nav='<div class="c438-nav">'+w438Btn('w438Shift','-1','c438-arrow',w438Ic('left'),'이전 달')+'<div class="c438-ym"><select data-w438-sel="y" aria-label="연도 선택">'+opts(from,to,y,'년')+'</select><select data-w438-sel="m" aria-label="월 선택">'+opts(1,12,m,'월')+'</select></div>'+w438Btn('w438Shift','1','c438-arrow',w438Ic('right'),'다음 달')+w438Btn('w438Today','','c438-today','오늘','오늘 날짜로 이동')+'</div>';
- const cells=Array.from({length:first},()=>'<span></span>');
- for(let i=1;i<=last;i++){const d=ym+'-'+pad(i),n=map.get(d)||0,future=d>today,done=n>0;
-  cells.push(w438Btn('w438Day',d,'c438-day'+(done?' done':'')+(d===today?' today':'')+(d===date?' sel':'')+(future?' future':''),'<span class="mk">'+w438Ic(done?pref.mark:'dot')+'<b>'+i+'</b></span>',m+'월 '+i+'일'+(d===today?' 오늘':'')+(done?' 독서 '+n+'권 완료':future?'':' 독서 기록 없음'),'aria-pressed="'+(d===date)+'"'+(d===today?' aria-current="date"':'')))}
- const stat=(l,v,u)=>'<div><small>'+l+'</small><b>'+v+(u?'<em>'+u+'</em>':'')+'</b></div>';
- return '<section class="c438" aria-label="독서 출석 달력">'+head+nav+'<div class="c438-grid '+pref.mark+'">'+[...'일월화수목금토'].map(w=>'<span class="w">'+w+'</span>').join('')+cells.join('')+'</div><div class="c438-stat">'+stat(m+'월 출석',s.days,'일')+stat('출석률',s.rate===null?'—':s.rate,s.rate===null?'':'%')+stat(s.streak&&!s.todayDone?'연속 (어제까지)':'연속 독서',s.streak,'일')+stat('최장 연속',s.longest,'일')+'</div></section>';
-}
-
-/* ---------- 독서·듣기 피드 ---------- */
-function w438AR(b,cat){const n=wood23AR(b);if(n!==null)return '<i class="ar">AR '+n+'</i>';return cat==='영어책읽기'||cat==='집중듣기'?'<i class="ar none">AR 미확인</i>':''}
-function w438Meta(b,cat){const pages=w431Num(b.pages),mins=w431Num(b.listenMin);if(!listenCat(cat))return pages?pages.toLocaleString()+'쪽':'<span class="todo">쪽수 입력</span>';return (mins?fmtT(mins):'<span class="todo">시간 입력</span>')+(pages?' · '+pages.toLocaleString()+'쪽':'')}
-function w438Book(b,cat,view){
- const cv='<span class="cv">'+coverImage(b)+'</span>',tt='<span class="tt"><b>'+esc2(b.title)+'</b> '+w438AR(b,cat)+'</span>',body=view==='cover'?cv:view==='list'?cv+'<span class="tx">'+tt+'<small>'+(b.author?esc2(b.author)+' · ':'')+w438Meta(b,cat)+'</small></span>':cv+tt+'<small>'+w438Meta(b,cat)+'</small>';
- return w438Btn('w438Book',b.id,'f438-book',body,b.title+' 상세 정보 및 수정');
-}
-function w438Section(c,m,date,pref,photos){
- const key=c.key,own=!!catDef(key),listen=listenCat(key),list=m.books.filter(b=>b.cat===key),x=dayOf(date).categories[key]||{},direct=w431Num(x.hours)*60+w431Num(x.minutes),bookMin=listen?list.reduce((n,b)=>n+w431Num(b.listenMin),0):0,mins=direct+bookMin,memo=String(x.memo||'').trim(),pics=photos[date+'|'+key]||[];
- if(!own&&!list.length&&!mins)return '';
- const open=w438Open(pref,key),label=c.short||c.label,limit=W438_LIMIT[pref.view],all=!!state.w438All?.[date+key],shown=all?list:list.slice(0,limit);
- const sum=[list.length?list.length+'권':'',listen?(mins?fmtT(mins):''):(bookPages(list)?bookPages(list).toLocaleString()+'쪽':'')].filter(Boolean).join(' · ');
- const ico=(D437_TILES.find(t=>t[0]===key)||[])[2]||'notes';
- let body='';
- if(open){
-  body=(list.length?'<div class="f438-books '+pref.view+'">'+shown.map(b=>w438Book(b,key,pref.view)).join('')+'</div>':'')+(list.length>limit?w438Btn('w438All',date+key,'f438-all',all?'접기':'나머지 '+(list.length-limit)+'권 더 보기'):'')+
-  (own?'<button type="button" class="f438-time" data-v39="studyDetail|'+esc2(key)+'">'+w438Ic('clock')+'<span>'+(mins?(listen?'전체 듣기 ':'읽은 시간 ')+'<b>'+fmtT(mins)+'</b>'+(listen&&direct&&bookMin?'<small>책 '+fmtT(bookMin)+' + 직접 입력 '+fmtT(direct)+'</small>':''):'시간 · 사진 · 메모')+'</span>'+w438Ic('edit')+'</button>':(mins?'<p class="f438-memo">'+fmtT(mins)+'</p>':''))+
-  (memo?'<p class="f438-memo">'+esc2(memo)+'</p>':'')+(own?w438Pics(pics,'studyDetail|'+key):'');
- }
- return '<section class="f438-sec'+(open?' open':'')+'" data-w438-sec="'+esc2(key)+'"><div class="f438-head">'+w438Btn('w438Fold',key,'f438-toggle',w438Ic(ico)+'<b>'+esc2(label)+'</b><small>'+sum+'</small><span class="chev">'+w438Ic('down')+'</span>',label+' '+(sum||'기록 없음')+(open?' 접기':' 펼치기'),'aria-expanded="'+open+'"')+(own?'<button type="button" class="f438-add" data-v39="studyRegister|'+esc2(key)+'" aria-label="'+esc2(label)+' 추가 등록">'+w438Ic('plus')+'</button>':'')+'</div>'+(body?'<div class="f438-body">'+body+'</div>':'')+'</section>';
-}
-function w438Pics(list,open){return list.length?'<div class="f438-pics">'+list.slice(0,4).map((u,i)=>'<button type="button" data-v39="'+esc2(open)+'" aria-label="기록 사진 '+(i+1)+' 보기"><img src="'+esc2(u)+'" alt="" loading="lazy">'+(i===3&&list.length>4?'<span>+'+(list.length-4)+'</span>':'')+'</button>').join('')+'</div>':''}
-
-/* ---------- 학습 기록 ---------- */
-function w438Groups(date){
- const g=d437Groups(date);for(const k in g)g[k]=g[k].filter(x=>!(x.a.oneOff&&x.a.repeat.mode==='date')||d437Recorded(x,date));
- const known=new Set(loadActs().map(a=>String(a.id)));
- for(const r of Object.values(recordsOf(date)))if(!known.has(String(r.id))&&(recMinutes(r)||String(r.memo||'').trim()))g[d437Kind(r.title)].push({a:{id:String(r.id),name:r.title||'공부'},r,orphan:true});
- return g;
-}
-function w438Learn(key,rows,date,pref,photos){
- const [,label,ico]=D437_TILES.find(t=>t[0]===key),open=w438Open(pref,key),total=rows.reduce((n,x)=>n+recMinutes(x.r),0);
- const chips=(act,id,direct)=>'<div class="l438-chips">'+W438_MINS.map(n=>w438Btn(act,id+'|'+n,'',n+'분')).join('')+direct+'</div>';
- let body='';
- if(open){
-  body=rows.map(x=>{const id=String(x.a.id),pics=photos[date+'|activity:'+id]||[],memo=String(x.r?.memo||'').trim(),mins=recMinutes(x.r),name=esc2(x.a.name);
-   if(x.orphan)return '<div class="l438-row"><div class="l438-line"><span><b>'+name+'</b>'+(memo?'<small>'+esc2(memo)+'</small>':'')+'</span><strong>'+fmtT(mins)+'</strong><button type="button" class="l438-del" data-v39="actClear|'+esc2(id)+'" aria-label="'+name+' 기록 삭제">'+w438Ic('trash')+'</button></div></div>';
-   if(mins||memo||pics.length)return '<div class="l438-row"><button type="button" class="l438-line" data-v39="actOpen|'+esc2(id)+'" aria-label="'+name+' '+fmtT(mins)+' 수정"><span><b>'+name+'</b>'+(memo?'<small>'+esc2(memo)+'</small>':'')+'</span><strong>'+(mins?fmtT(mins):'')+'</strong>'+w438Ic('edit')+'</button>'+w438Pics(pics,'actOpen|'+id)+'</div>';
-   return '<div class="l438-row"><b class="l438-name">'+name+'</b>'+chips('w438Quick',id,'<button type="button" data-v39="actOpen|'+esc2(id)+'">직접</button>')+'</div>';
-  }).join('')||(key==='other'?'':'<div class="l438-row">'+chips('w438QuickNew',key,'<button type="button" data-v39="d437New|'+key+'">직접</button>')+'</div>')||'<button type="button" class="f438-time" data-v39="d437New|other">'+w438Ic('plus')+'<span>활동 기록하기</span></button>';
- }
- return '<section class="f438-sec l438'+(open?' open':'')+'" data-w438-sec="'+key+'"><div class="f438-head">'+w438Btn('w438Fold',key,'f438-toggle',w438Ic(key==='other'?'grow':ico)+'<b>'+label+'</b><small>'+(total?fmtT(total):'')+'</small><span class="chev">'+w438Ic('down')+'</span>',label+' '+(total?fmtT(total):'기록 없음')+(open?' 접기':' 펼치기'),'aria-expanded="'+open+'"')+'<button type="button" class="f438-add" data-v39="d437Group|'+key+'" aria-label="'+label+' 활동 추가">'+w438Ic('plus')+'</button></div>'+(body?'<div class="f438-body">'+body+'</div>':'')+'</section>';
-}
-
-/* ---------- 기록 화면 ---------- */
-function w438View(){
- invalidate();
- const today=todayK(),date=state.date||today,pref=w438Pref();
- if(!state.w438Month||state.w438Seen!==date){state.w438Month=date.slice(0,7);state.w438Seen=date}
- const B=bundle(),m=dayModel(date),map=w438Attendance(B.books,B.eff,today),photos=readPhotos(),groups=w438Groups(date),d=new Date(date+'T12:00:00'),focus=m.books.filter(b=>b.cat==='집중듣기').length;
- const kpi=(l,v,u)=>'<div><small>'+l+'</small><b>'+v+'<em>'+u+'</em></b></div>',H=Math.floor(m.totalMin/60),M=m.totalMin%60;
- const day='<section class="d438" aria-label="선택한 날짜 기록 요약"><div class="d438-date">'+w438Btn('w438Move','-1','c438-arrow',w438Ic('left'),'이전 날')+'<h2>'+(d.getFullYear()!==+today.slice(0,4)?d.getFullYear()+'년 ':'')+(d.getMonth()+1)+'월 '+d.getDate()+'일 '+'일월화수목금토'[d.getDay()]+'요일'+(date===today?' <span>오늘</span>':'')+'</h2>'+w438Btn('w438Move','1','c438-arrow',w438Ic('right'),'다음 날')+'</div><div class="d438-kpi">'+kpi('읽은 책',m.readCount,'권')+kpi('읽은 쪽수',m.pages.toLocaleString(),'쪽')+kpi('집중듣기',focus,'권')+kpi('전체 시간',H||'',H?'시간':'').replace('</b>',(M||!H?(H?' ':'')+M+'<em>분</em>':'')+'</b>').replace('<em></em>','')+'</div></section>';
- const views438='<div class="f438-bar"><h2>독서 피드</h2><div class="f438-view" role="group" aria-label="도서 보기 방식">'+[['feed','피드'],['list','목록'],['cover','표지']].map(([k,l])=>w438Btn('w438ViewMode',k,pref.view===k?'on':'',w438Ic(k)+'<span>'+l+'</span>',l+' 보기','aria-pressed="'+(pref.view===k)+'"')).join('')+'</div></div>';
- const cats=[...V9CATS,...CATS.filter(c=>!catDef(c.key))];
- return '<div class="v9-wrap daily-journal r438">'+w438Calendar(date,today,pref,map)+day+views438+cats.map(c=>w438Section(c,m,date,pref,photos)).join('')+
-  '<div class="f438-bar"><h2>학습 기록</h2>'+(m.studyMin?'<small>'+fmtT(m.studyMin)+'</small>':'')+'</div>'+W438_LEARN.map(k=>w438Learn(k,groups[k],date,pref,photos)).join('')+
-  '<div class="r438-more">'+w438Btn('d437History','','btn',w438Ic('chart')+' 분류별 기록')+w438Btn('w438Manage','','btn',w438Ic('settings')+' 활동 관리')+'</div></div>';
-}
-
-/* ---------- 도서 상세 · 수정 ---------- */
-function w438OpenBook(id){
- const b=booksAll().find(x=>String(x.id)===String(id));if(!b)return;
- const listen=listenCat(b.cat),ar=wood23AR(b),date=w431Date(bundle().eff(b)),x=date?dayOf(date).categories[b.cat]||{}:{},direct=w431Num(x.hours)*60+w431Num(x.minutes),mins=w431Num(b.listenMin);
- const rows=[['분류',(catOf(b.cat)||{}).label||b.cat],['AR 지수',ar!==null?String(ar):(b.cat==='한글책읽기'?'':'미확인')],['쪽수',b.pages?b.pages.toLocaleString()+'쪽':(listen?'':'미입력')],['단계',b.cat==='한글책읽기'?bookLevelOf(b,b.cat):''],[listen?'들은 날':'읽은 날',date],['출판사',b.publisher||b.pub||''],['평점',b.score?'★ '+b.score:''],['ISBN',b.isbn||'']].filter(r=>r[1]);
- state.v9Sheet={type:'w438book',id:String(b.id),date:date||state.date,user:String(ACTIVE_USER)};
- sheetOpen(v9SheetHtml('도서 정보','<div class="b438"><div class="b438-top"><span class="cv">'+coverImage(b,true)+'</span><div><b>'+esc2(b.title)+'</b><small>'+esc2(b.author||'저자 미상')+'</small>'+(b.memo?'<p>'+esc2(b.memo)+'</p>':'')+'</div></div><dl>'+rows.map(r=>'<div><dt>'+esc2(r[0])+'</dt><dd>'+esc2(r[1])+'</dd></div>').join('')+'</dl>'+
-  (listen?'<label class="lbl" for="b438Mins">이 책을 들은 시간</label><div class="l438-chips">'+W438_MINS.map(n=>w438Btn('w438BookMin',String(n),mins===n?'on':'',n+'분')).join('')+'</div><div class="b438-save"><input id="b438Mins" type="number" min="0" max="1440" inputmode="numeric" value="'+(mins||'')+'" placeholder="분" aria-label="듣기 시간 (분)">'+w438Btn('w438BookTime',b.id,'ok','시간 저장')+'</div>'+(direct?'<label class="b438-in"><input type="checkbox" id="b438Include" checked><span>직접 입력한 '+fmtT(direct)+'에 포함된 시간이에요 (중복 합산 안 함)</span></label>':''):'')+
-  '<div class="row2">'+w438Btn('w438Edit',b.id,listen?'cancel':'ok','수정')+w438Btn('w438Del',b.id,'cancel del438','삭제')+'</div></div>'));
- mountCovers(sheetRoot());
-}
-function w438BookTime(id){
- const o=state.v9Sheet,n=Number($('b438Mins')?.value||0);if(o?.type!=='w438book'||o.id!==String(id)||o.user!==String(ACTIVE_USER))return;
- if(!Number.isInteger(n)||n<0||n>1440){toast('시간은 0~1440분으로 입력해 주세요.');return}
- const list=loadBooks(),b=list.find(x=>String(x.id)===String(id));if(!b)return;
- const plus=n-w431Num(b.listenMin),include=!!$('b438Include')?.checked,date=w431Date(bundle().eff(b));b.listenMin=n;
- if(!saveBooks(list)){toast('저장하지 못했습니다. 다시 시도해 주세요.');return}
- if(include&&plus>0&&date&&!updateDay(date,d=>{const x=d.categories[b.cat],t=Math.max(0,w431Num(x.hours)*60+w431Num(x.minutes)-plus);x.hours=Math.floor(t/60);x.minutes=t%60})){toast('직접 입력 시간을 정리하지 못했습니다.');}
- sheetClose();render();toast('듣기 시간을 저장했어요');
-}
-
-/* ---------- 동작 ---------- */
-function w438Paint(act,arg){render();const el=[...document.querySelectorAll('#app [data-act="'+act+'"]')].find(x=>x.dataset.arg===String(arg??''));if(el)el.focus({preventScroll:true})}
-function w438Go(date){if(!w431Date(date))return;state.date=date;state.v9Date=date;state.w438Month=date.slice(0,7);state.w438Seen=date}
-Object.assign(acts,{
- w438Cal:()=>{w438Set({cal:!w438Pref().cal});w438Paint('w438Cal','')},
- w438Mark:v=>{w438Set({mark:v});w438Paint('w438Mark',v)},
- w438ViewMode:v=>{w438Set({view:v});w438Paint('w438ViewMode',v)},
- w438Fold:k=>{const p=w438Pref();w438Set({open:{...p.open,[k]:!w438Open(p,k)}});w438Paint('w438Fold',k)},
- w438All:k=>{state.w438All={...state.w438All,[k]:!state.w438All?.[k]};w438Paint('w438All',k)},
- w438Shift:v=>{const [y,m]=state.w438Month.split('-').map(Number);state.w438Month=ymd(new Date(y,m-1+Number(v),1)).slice(0,7);w438Paint('w438Shift',v)},
- w438Day:d=>{w438Go(d);w438Paint('w438Day',d)},
- w438Today:()=>{w438Go(todayK());w438Paint('w438Today','')},
- w438Move:v=>{w438Go(addDays(state.date||todayK(),Number(v)));w438Paint('w438Move',v)},
- w438Book:id=>w438OpenBook(id),
- w438BookMin:v=>{const i=$('b438Mins');if(!i)return;i.value=v;document.querySelectorAll('.b438 .l438-chips button').forEach(b=>b.classList.toggle('on',b.dataset.arg===v))},
- w438BookTime,
- w438Edit:id=>{sheetClose();openEdit(id)},
- w438Del:id=>{acts.delBook(id);if(!loadBooks().some(b=>String(b.id)===String(id))){sheetClose();toast('책 기록을 삭제했어요')}},
- w438Quick:v=>{const i=v.lastIndexOf('|'),id=v.slice(0,i),n=Number(v.slice(i+1)),date=state.date||todayK(),a=actOf(id);if(!a)return;if(setActRecord(date,id,n,recordsOf(date)[id]?.memo||'')===false){toast('저장하지 못했습니다. 다시 시도해 주세요.');return}render();toast(a.name+' '+n+'분 기록했어요')},
- w438QuickNew:v=>{const [key,n]=v.split('|'),t=D437_TILES.find(x=>x[0]===key);if(!t)return;const err=d437Commit({type:'d437New',key,date:state.date||todayK(),user:String(ACTIVE_USER)},t[1],Number(n),'');if(err)toast(err)},
- w438Manage:()=>{state.page='settings';state.mySub='daily';render();window.scrollTo(0,0)}
-});
-/* 책 등록을 마치면 기록 화면으로, 수정 창을 닫으면 자동 저장된 내용까지 달력·통계에 반영합니다. */
-const w438Save=acts.save;acts.save=()=>{const back=state.page==='search'&&state.w438Return;w438Save();if(back&&!state.draft){state.w438Return=false;state.page='records';render();window.scrollTo(0,0)}};
-const w438EditCancel=acts.editCancel;acts.editCancel=()=>{w438EditCancel();if(state.page==='records')render()};
-document.addEventListener('change',e=>{const k=e.target?.dataset?.w438Sel;if(!k||state.page!=='records')return;const [y,m]=state.w438Month.split('-');state.w438Month=k==='y'?e.target.value+'-'+m:y+'-'+pad(e.target.value);render();document.querySelector('[data-w438-sel="'+k+'"]')?.focus({preventScroll:true})});
-window.w438={attendance:w438Attendance,stats:w438Stats,pref:w438Pref};
-views.records = w438View;
+views.records = f438View;
+/* v4.4.2 유지: 기록 탭에서 책 등록을 마치면 기록 화면으로, 수정 창을 닫으면 자동 저장된 내용까지 달력·통계에 반영 */
+const f438Save=acts.save;acts.save=()=>{const back=state.page==='search'&&state.w438Return;f438Save();if(back&&!state.draft){state.w438Return=false;state.page='records';render();window.scrollTo(0,0)}};
+const f438EditCancel=acts.editCancel;acts.editCancel=()=>{f438EditCancel();if(state.page==='records')render()};
 
 /* 마이 → 매일 공부: 새 활동 관리 화면으로 바꿉니다. */
 const baseSettings = views.settings;
@@ -14062,7 +13981,7 @@ render = function () {
 window.wood39 = {
   activities: () => loadActs(), actsForDate, setRecord: setActRecord, clearRecord: clearActRecord,
   migration: migrateActs, manage: v9Manage, open: openActEditor, sheetClose,
-  dayModel, recordsOf, saveActs, normalizeAct
+  dayModel, recordsOf, saveActs, normalizeAct,feedReuseSearch:q=>{const el=$('f438ReuseList');if(el&&state.v9Sheet?.type==='f438Reuse'){el.innerHTML=f438ReuseRows(q);mountCovers(el)}}
 };
 })();
 
@@ -16905,7 +16824,7 @@ html:not(.dk) body :is(.v9-av,.v9-uav) :is(.in,.v9-av-ic){color:#183d32!importan
 html:not(.dk) body .v9-usradd{border-top-color:#e4e9e6!important}
 html:not(.dk) body .v9-linkbtn{border-radius:12px;background:#f7faf8!important}
 html:not(.dk) body #wood25Status{background:#fff!important;color:#606964!important;font-size:11px!important;padding:3px 5px!important;border:0!important}
-body #wood25Status::before{content:"v4.4.2 · ";color:var(--sub);font-weight:650}
+body #wood25Status::before{content:"v4.4.3 · ";color:var(--sub);font-weight:650}
 html:not(.dk) body :is(.aq407-header,.so409-dialoghead,.wp-head,.p412-tools){background:#fff!important;color:#242424!important;border-color:#e4e9e6!important}
 html:not(.dk) body #app :is(.br416-status,.la413-summary,.home-week-activities span){background:#e8f4ee!important;color:#183d32!important}
 html:not(.dk) body #app :is(.br416-more,.v9-more,.so409-back){color:#183d32!important}
@@ -18092,107 +18011,115 @@ acts.d437History=()=>{syncDraft();state.myTab='my';state.page='search';render();
 })();
 </script>
 <style id="bookssook-v438-feed">@media screen{
-html{--k-green:#183d32;--k-on:#fff;--k-mint:#e5f2ec;--k-mint2:#c9e3d7;--k-ring:#c4d3cb;--k-card:#fff;--k-line:#e1eae5;--k-ink:#1d2a24;--k-sub:#5c6a63}
-html.dk{--k-green:#a5dcc2;--k-on:#12271f;--k-mint:#263f35;--k-mint2:#3b5d4e;--k-ring:#5d7469;--k-card:#1f2a24;--k-line:#38483f;--k-ink:#f1f6f3;--k-sub:#b3c3bb}
-body[data-bun-page="records"] #app>.wood-date,body[data-bun-page="records"] #app>.wood-heading{display:none!important}
-.r438{padding:12px 0 8px!important;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;color:var(--k-ink)}
-.r438 svg,.b438 svg{width:22px;height:22px;flex:none;display:block}
-.r438 h2{margin:0;font-size:18px;line-height:1.3;font-weight:750;letter-spacing:-.03em;color:var(--k-ink)}
-.r438 em{font-style:normal;font-size:12px;font-weight:600;margin-left:1px}
-.r438 small{color:var(--k-sub);font-size:12px;line-height:1.35}
-.r438 button,.b438 button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.r438 button:focus-visible,.r438 select:focus-visible,.b438 button:focus-visible{outline:2px solid var(--k-green);outline-offset:2px}
-.r438 .chev svg{width:20px;height:20px;transition:transform .18s}
-.r438 [aria-expanded="true"]>.chev svg{transform:rotate(180deg)}
-.c438,.d438,.f438-sec{background:var(--k-card);border:1px solid var(--k-line);border-radius:18px;min-width:0}
-.c438{padding:8px 12px 12px}.c438.closed{padding:4px 12px}
-.c438-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
-.c438-title{display:flex;align-items:center;gap:4px;min-height:44px;padding:0;border:0;background:none;color:var(--k-ink)}
-.c438-mini{font-size:13px;color:var(--k-sub);text-align:right}.c438-mini b{color:var(--k-green)}
-.c438-mark{display:flex;padding:3px;border-radius:12px;background:var(--k-mint)}
-.c438-mark button{width:44px;height:38px;display:grid;place-items:center;border:0;border-radius:9px;background:none;color:var(--k-sub)}
-.c438-mark button.on{background:var(--k-card);color:var(--k-green)}.c438-mark button.on svg{fill:currentColor}
-.c438-nav{display:flex;align-items:center;gap:2px;margin:2px 0 6px}
-.c438-arrow{width:40px;height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:12px;background:none;color:var(--k-green);flex:none}
-.c438-ym{display:flex;gap:4px;min-width:0}
-html body #app .c438-ym select{appearance:none;-webkit-appearance:none;width:auto;min-width:0;min-height:44px;margin:0;padding:0 6px;border:0!important;border-radius:10px;background:none!important;color:var(--k-ink)!important;font-size:17px!important;font-weight:750;line-height:1.2;font-family:inherit;text-align:center;text-align-last:center}
-html.dk body #app .c438-ym select option{background:#1f2a24;color:#f1f6f3}
-.c438-today{margin-left:auto;min-height:38px;padding:0 14px;border:1px solid var(--k-line);border-radius:19px;background:var(--k-card);color:var(--k-green);font-size:13px;font-weight:700}
-.c438-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px 0;justify-items:center}
-.c438-grid .w{font-size:12px;color:var(--k-sub);padding:2px 0 4px}
-.c438-day{width:100%;max-width:52px;height:46px;padding:0;display:grid;place-items:center;border:2px solid transparent;border-radius:14px;background:none;color:var(--k-ink)}
-.c438-day .mk{position:relative;display:grid;place-items:center;width:40px;height:40px}
-.c438-day .mk svg{position:absolute;inset:0;width:40px;height:40px;color:var(--k-ring);stroke-width:.9}
-.c438-day b{position:relative;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1}
-.c438-day.done .mk svg{color:var(--k-green);fill:currentColor}.c438-day.done b{color:var(--k-on);font-weight:750}
-.c438-grid.heart .c438-day.done .mk svg{inset:-2px;width:44px;height:44px}
-.c438-day.future .mk svg{opacity:.38}.c438-day.future b{color:var(--k-sub);font-weight:500}
-.c438-day.today:not(.done) .mk svg{color:var(--k-green);fill:var(--k-mint);stroke-width:1.3}.c438-day.today:not(.done) b{color:var(--k-green);font-weight:800}
-.c438-day.today .mk::after{content:"";position:absolute;bottom:4px;width:5px;height:5px;border-radius:50%;background:var(--k-green)}
-.c438-day.today.done .mk::after{background:var(--k-on);bottom:7px}
-.c438-day.sel{background:var(--k-mint);border-color:var(--k-green)}
-.c438-stat,.d438-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));text-align:center}
-.c438-stat{margin-top:10px;padding:10px 0;border-radius:14px;background:var(--k-mint)}
-.c438-stat>div,.d438-kpi>div{display:grid;gap:3px;align-content:space-between;min-width:0;padding:0 2px}
-.c438-stat small,.d438-kpi small{font-size:11px;letter-spacing:-.03em;word-break:keep-all}
-.c438-stat b,.d438-kpi b{font-size:19px;line-height:1.2;font-weight:780;letter-spacing:-.03em;color:var(--k-green);font-variant-numeric:tabular-nums}
-.d438{padding:6px 8px 14px}.d438-date{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
-.d438-date h2{text-align:center;font-size:17px}.d438-date span{display:inline-block;margin-left:4px;padding:2px 8px;border-radius:9px;background:var(--k-green);color:var(--k-on);font-size:11px;font-weight:700;letter-spacing:0;vertical-align:2px}
-.d438-kpi b{color:var(--k-ink);font-size:17px}
-.f438-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 2px 0;min-height:40px}
-.f438-bar>small{font-size:14px;font-weight:700;color:var(--k-green)}
-.f438-view{display:flex;padding:3px;border-radius:12px;background:var(--k-mint)}
-.f438-view button{display:flex;align-items:center;gap:4px;min-height:38px;padding:0 10px;border:0;border-radius:9px;background:none;color:var(--k-sub);font-size:13px;font-weight:650}
-.f438-view svg{width:18px;height:18px}.f438-view button.on{background:var(--k-green);color:var(--k-on)}
-.f438-head{display:flex;align-items:center;padding:4px 6px 4px 12px}
-.f438-toggle{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:48px;padding:0;border:0;background:none;color:var(--k-green);text-align:left}
-.f438-toggle b{font-size:16px;font-weight:750;color:var(--k-ink);white-space:nowrap}
-.f438-toggle small{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.f438-toggle .chev{color:var(--k-sub)}
-.f438-add{width:44px;height:44px;margin-left:4px;display:grid;place-items:center;flex:none;padding:0;border:0;background:none;color:var(--k-green)}
-.f438-add svg{width:34px;height:34px;padding:7px;border-radius:50%;background:var(--k-mint);box-sizing:border-box}
-.f438-body{padding:0 12px 12px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
-.f438-books{display:grid;gap:16px 12px;grid-template-columns:repeat(2,minmax(0,1fr))}
-.f438-books.list{grid-template-columns:minmax(0,1fr);gap:0}.f438-books.cover{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.f438-book{display:grid;gap:6px;align-content:start;min-width:0;width:100%;padding:0;border:0;background:none;color:var(--k-ink);text-align:left}
-.f438-book .cv{display:block;aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:var(--k-mint)}
-html body #app .f438-book .cv img.cov,.b438 .cv img.cov{display:block;width:100%!important;height:100%!important;max-width:none;margin:0;border:0;border-radius:0!important;object-fit:cover;box-shadow:none!important}
-.f438-book .tt{display:block;font-size:14px;line-height:1.4;overflow-wrap:anywhere}.f438-book .tt b{font-weight:680;letter-spacing:-.02em}
-.f438-book .ar{font-style:normal;display:inline-block;padding:0 5px;border-radius:6px;background:var(--k-mint);color:var(--k-green);font-size:11px;font-weight:700;line-height:17px;font-family:inherit;white-space:nowrap;vertical-align:1px}
-.f438-book .ar.none{background:none;border:1px solid var(--k-line);color:var(--k-sub);font-weight:500;line-height:15px}
-.f438-book small{font-size:12.5px}.f438-book .todo{color:var(--k-green);text-decoration:underline;text-underline-offset:3px}
-.f438-books.list .f438-book{grid-template-columns:44px minmax(0,1fr);align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--k-line)}
-.f438-books.list .f438-book:last-child{border-bottom:0}.f438-books.list .cv{border-radius:7px}.f438-books.list .tx{display:grid;gap:3px;min-width:0}
-.f438-all{min-height:44px;border:1px solid var(--k-line);border-radius:12px;background:none;color:var(--k-green);font-size:13px;font-weight:700}
-.f438-time{display:flex;align-items:center;gap:8px;width:100%;min-height:46px;padding:6px 12px;border:0;border-radius:12px;background:var(--k-mint);color:var(--k-green);font-size:14px;text-align:left}
-.f438-time span{flex:1;min-width:0}.f438-time small{display:block;margin-top:1px}.f438-time svg{width:19px;height:19px}
-.f438-memo{margin:0;font-size:14px;line-height:1.5;color:var(--k-ink);overflow-wrap:anywhere;white-space:pre-wrap}
-.f438-pics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.f438-pics button{position:relative;aspect-ratio:1;padding:0;border:0;border-radius:10px;overflow:hidden;background:var(--k-mint)}
-.f438-pics img{width:100%;height:100%;object-fit:cover;display:block}.f438-pics span{position:absolute;inset:0;display:grid;place-items:center;background:#183d3299;color:#fff;font-weight:700}
-.l438 .f438-toggle small{text-align:right;font-weight:750;color:var(--k-green);font-size:15px}
-.l438-row{display:grid;gap:8px}.l438-row+.l438-row{border-top:1px solid var(--k-line);padding-top:10px}
-.l438-name{font-size:14px;font-weight:650}
-.l438-line{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0;border:0;background:none;color:var(--k-ink);text-align:left}
-.l438-line>span{flex:1;min-width:0;display:grid;gap:2px;overflow-wrap:anywhere}.l438-line b{font-size:14px;font-weight:650}.l438-line strong{font-size:15px;color:var(--k-green);white-space:nowrap}.l438-line svg{width:18px;height:18px;color:var(--k-sub)}
-.l438-del{width:44px;height:44px;display:grid;place-items:center;border:0;background:none}
-.l438-chips{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
-.l438-chips button{min-height:44px;padding:0;border:1px solid var(--k-mint2);border-radius:12px;background:var(--k-card);color:var(--k-green);font-size:13px;font-weight:700;letter-spacing:-.03em}
-.l438-chips button:active,.l438-chips button.on{background:var(--k-green);color:var(--k-on)}
-.r438-more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:4px}.r438-more .btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;font-size:14px}.r438-more svg{width:19px;height:19px}
-html.dk .v9-sheet .box:has(.b438,.d437-picker){background:#1f2a24!important;color:#f1f6f3!important}
-html.dk .v9-sheet .box:has(.b438,.d437-picker) :is(.bh b,.bh .x,.lbl){color:#f1f6f3!important}
-html.dk .v9-sheet .box:has(.b438,.d437-picker) :is(input,textarea,.cancel){background:#2b3932!important;color:#f1f6f3!important;border-color:#4a5e53!important}
-.b438{display:grid;gap:12px;color:var(--k-ink)}.b438 .l438-chips{grid-template-columns:repeat(5,minmax(0,1fr))}
-.b438-top{display:grid;grid-template-columns:104px minmax(0,1fr);gap:14px}.b438-top .cv{display:block;aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:var(--k-mint)}
-.b438-top b{font-size:18px;line-height:1.35;overflow-wrap:anywhere}.b438-top small{display:block;margin-top:5px;color:var(--k-sub);font-size:13px}.b438-top p{margin:8px 0 0;font-size:14px;line-height:1.5}
-.b438 dl{margin:0;display:grid}.b438 dl div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--k-line);font-size:14px}.b438 dt{color:var(--k-sub)}.b438 dd{margin:0;font-weight:650;text-align:right;overflow-wrap:anywhere}
-.b438 .lbl{margin:0!important}.b438-save{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.b438-save .ok{min-height:46px;padding:0 18px;border-radius:10px;font-weight:750}
-.b438-in{display:flex;align-items:center;gap:8px;font-size:13px;line-height:1.4}.b438-in input{width:20px;height:20px;min-height:0;flex:none;margin:0}
-.b438 .row2{margin:0}.v9-sheet .b438 .del438{color:#a13a2c!important}html.dk .v9-sheet .b438 .del438{color:#ffb4a8!important}
-.d437-keep{display:flex;align-items:center;gap:8px;font-size:14px}.d437-keep input{width:20px;height:20px;min-height:0;flex:none;margin:0}
-@media(max-width:350px){.c438{padding-inline:6px}.c438-day .mk,.c438-day .mk svg{width:36px;height:36px}.c438-grid.heart .c438-day.done .mk svg{width:40px;height:40px}.f438-view span{display:none}.f438-view button{min-width:44px;justify-content:center}.l438-chips button{font-size:12px}.c438-ym select{font-size:15px!important}}
-@media(min-width:700px){.f438-books{grid-template-columns:repeat(4,minmax(0,1fr))}.f438-books.cover{grid-template-columns:repeat(6,minmax(0,1fr))}.f438-books.list{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}}
-@media(prefers-reduced-motion:reduce){.r438 .chev svg{transition:none}}
+body #app .f438{display:grid;gap:14px;padding:12px 0!important;min-width:0}
+.f438-card{padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--card);min-width:0}
+.f438 .f438-head,.f438-modehead{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.f438 h2,.f438 h3,.f438-modehead h2{margin:0;color:var(--ink);font-size:17px;line-height:1.3;letter-spacing:-.035em}
+.f438 h3{display:flex;align-items:center;gap:5px;font-size:16px}
+.f438 h3 svg{width:18px;height:18px;flex:none;color:var(--ink)}
+body #app .f438 button{min-width:0}
+.f438-head button,.f438-month button,.f438-seg button,.f438-sumline button{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:9px;font-size:12px;font-weight:700;min-height:38px;padding:5px 8px}
+.f438-head button:focus-visible,.f438 button:focus-visible{outline:2px solid #75a58e;outline-offset:2px}
+.f438-month{display:grid;grid-template-columns:30px minmax(76px,1.25fr) minmax(52px,.85fr) 30px auto;align-items:center;gap:5px;margin:10px 0}
+.f438-month button{padding:4px;min-height:39px;font-size:20px;min-width:0}
+.f438-month .f438-todaybtn{font-size:12px;padding:4px 8px}
+.f438-month select{min-width:0;width:100%;padding:6px 3px;font-size:13px;height:39px;text-align:center;border-radius:8px;color:var(--ink);background:var(--card)}
+.f438-attstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:8px 3px;margin:8px 0;background:var(--brand-soft);border-radius:11px}
+.f438-attstats>div{display:grid;justify-items:center;gap:3px;text-align:center}
+.f438-attstats small{font-size:10px;color:var(--sub);white-space:nowrap}
+.f438-attstats b{font-size:15px;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+.f438-week,.f438-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+.f438-week{margin:8px 0 4px;font-size:12px;color:var(--sub)}
+.f438-week .sun,.f438-week .sat{color:var(--sub)}
+body #app .f438 .f438-day{position:relative;appearance:none;border:1px solid transparent!important;box-shadow:none!important;border-radius:9px!important;background:transparent!important;color:var(--ink)!important;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:0;min-height:43px;padding:5px 0;font-size:13px;font-weight:600;line-height:1.2}
+body #app .f438 .f438-day.istoday{border-color:#85ac98!important}
+body #app .f438 .f438-day[aria-pressed=true]{background:#183d32!important;color:#fff!important}
+.f438-attended{color:#36705a;font-size:13px;line-height:1.1}
+.f438-day[aria-pressed=true] .f438-attended{color:#fff}
+html.dk .f438-attended,html.dk .f438-legend{color:#a1d8bd}
+.f438-markbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:8px;margin-top:6px;border-top:1px solid var(--line);font-size:12px;color:var(--sub)}
+.f438-legend{color:#36705a;font-size:15px}
+.f438-seg{display:flex;gap:3px;border-radius:10px;padding:3px;background:var(--brand-soft)}
+body #app .f438 .f438-seg button{min-height:38px;display:flex;align-items:center;justify-content:center;gap:4px;border:0!important;border-radius:8px!important;padding:5px 7px;background:transparent!important;color:var(--ink)!important;white-space:nowrap}
+body #app .f438 .f438-seg button[aria-pressed=true]{background:#183d32!important;color:#fff!important}
+.f438-seg svg{width:18px;height:18px;flex:none}
+.f438-marks button{min-width:36px;font-size:16px}
+.f438-datepick input{width:126px;max-width:100%;min-height:38px;font-size:12px;padding:5px 4px}
+.f438-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#183d32;color:#fff;border-radius:12px;margin-top:10px;padding:13px 4px}
+.f438-kpis div{display:grid;justify-items:center;gap:6px;text-align:center}
+.f438-kpis small{font-size:11px;color:#d9f1e6}
+.f438-kpis b{font-size:clamp(14px,4vw,20px);font-weight:750;color:white;overflow-wrap:anywhere}
+.f438-quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:0}
+body #app .f438 .f438-quick button{display:flex;flex-direction:column;align-items:center;gap:6px;background:transparent!important;border:0!important;box-shadow:none!important;padding:3px;color:var(--ink)!important;font-size:13px;min-height:70px}
+.f438-quick button>span{height:48px;width:48px;border-radius:50%;background:#e5f2ec;color:#183d32;display:grid;place-items:center}
+.f438-quick svg{width:25px;height:25px}
+.f438-modehead{flex-wrap:wrap}
+.f438-modehead h2{font-size:17px}
+.f438-viewmodes button{font-size:11px;gap:3px}
+.f438-feedactions{display:flex;align-items:center;gap:4px;flex:none}
+.f438-feedactions button{display:flex;align-items:center;justify-content:center}
+.f438-feedactions svg{width:19px;height:19px}
+.f438-count{font-size:14px;font-weight:750;color:var(--ink);white-space:nowrap}
+.f438-sumline{display:flex;align-items:center;gap:10px;margin:7px 0 10px;color:var(--sub);font-size:13px}
+.f438-sumline button{display:inline-flex;gap:5px;align-items:center;min-height:34px}
+.f438-sumline svg{height:16px;width:16px;flex:none}
+.f438-books{display:grid;gap:12px 8px;min-width:0}
+.f438-books.feed,.f438-books.cover{grid-template-columns:repeat(3,minmax(0,1fr))}
+.f438-books.list{grid-template-columns:minmax(0,1fr);gap:0}
+body #app .f438 .f438-book{min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:6px;text-align:left;padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important;color:var(--ink)!important;border-radius:7px!important}
+.f438-cover{display:block;overflow:hidden;aspect-ratio:3/4;background:var(--brand-soft);border-radius:7px;border:1px solid var(--line);min-width:0}
+body #app .f438 .f438-cover img,.f438-detail .f438-cover img,.f438-reuserow .f438-cover img{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;display:block;background:transparent;border-radius:0!important;margin:0!important}
+.f438-booktext{display:grid;gap:4px;min-width:0}
+.f438-title{font-size:13px;line-height:1.35;font-weight:650;overflow-wrap:anywhere;display:block;min-width:0}
+.f438-title>span{display:inline}
+body #app .f438 .f438-ar,.f438-reuserow .f438-ar{display:inline-block;white-space:nowrap;border-radius:5px;padding:1px 4px;margin-left:4px;font-size:10px!important;font-weight:650;line-height:1.35;color:#183d32!important;background:#e5f2ec!important;vertical-align:baseline}
+.f438-info{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:3px}
+.f438-info svg{width:13px;height:13px}
+body #app .f438 .f438-books.list .f438-book{flex-direction:row;align-items:center;gap:12px;padding:9px 0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important}
+.f438-books.list .f438-cover{width:54px;flex:0 0 54px}
+.f438-books.list .f438-booktext{flex:1}
+.f438-books.list .f438-title{font-size:15px}
+.f438-addbook,.f438-reuse{width:100%;display:flex;align-items:center;justify-content:center;gap:5px;min-height:42px;border:1px dashed var(--line);border-radius:9px;background:transparent;color:var(--ink);font-size:13px;margin-top:8px}
+.f438-addbook svg,.f438-reuse svg{width:18px;height:18px}
+.f438-detail{display:grid;gap:10px}
+.f438-detail>.f438-cover{width:100px;justify-self:center}
+.f438-detail h3{text-align:center;margin:0;overflow-wrap:anywhere}
+.f438-detailrow{display:flex;justify-content:space-between;align-items:start;gap:10px;border-bottom:1px solid var(--line);padding:6px 0}
+.f438-detailrow small{flex:none;color:var(--sub)}
+.f438-detailrow b{text-align:right;overflow-wrap:anywhere}
+.f438-reuserow{width:100%;display:flex;align-items:center;gap:10px;min-width:0;background:var(--card);color:var(--ink);border:0;border-bottom:1px solid var(--line);text-align:left;padding:8px 0}
+.f438-reuserow .f438-cover{width:45px;flex:0 0 45px}
+.f438-reuserow>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}
+.f438-reuserow svg{width:19px;height:19px;flex:none}
+@media(max-width:350px){.f438-card{padding:10px}.f438-attstats b{font-size:13px}.f438-month{gap:3px}.f438-viewmodes button{padding:4px!important}.f438 h3{font-size:14px}.f438-feedactions button{font-size:11px;padding:5px}.f438-datepick input{width:111px}}
+@media(min-width:650px){.f438-books.feed,.f438-books.cover{grid-template-columns:repeat(4,minmax(0,1fr))}.f438-day{min-height:48px}}
+}
+</style>
+<script id="bookssook-v438-reuse-search">
+document.addEventListener('input',e=>{if(e.target?.id==='f438ReuseQuery')window.wood39?.feedReuseSearch?.(e.target.value)});
+</script>
+<style id="bookssook-v439">@media screen{
+body #app .f438 .f438-books.feed,body #app .f438 .f438-books.cover{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 7px}
+.f438 .f438-cover{position:relative}
+.f438 .f438-books.feed .f438-title{font-size:12px;line-height:1.35;min-height:2.7em}
+.f438 .f438-books.feed .f438-title>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.f438 .f439-meta{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0;min-height:14px}
+body #app .f438 .f439-meta .f438-ar{margin:0;font-size:10px!important;padding:1px 3px}
+.f439-rating{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:11px;font-weight:700;line-height:1.4}
+.f438-cover .f439-rating{position:absolute;bottom:3px;right:3px;padding:2px 4px;background:#064438;color:#fff;border-radius:5px}
+.f438-books.list .f439-rating{flex:none;color:var(--ink);background:var(--brand-soft);padding:4px 6px;border-radius:7px}
+.f439-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+body #app .f438 .f439-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:5px;width:100%;min-height:94px;background:var(--brand-soft)!important;color:var(--ink)!important;border:1px solid var(--line)!important;box-shadow:none!important;border-radius:12px!important;padding:8px 3px!important}
+.f439-tile svg{width:23px;height:23px;flex:none}
+.f439-tile strong{font-size:12px;font-weight:700;line-height:1.3;overflow-wrap:anywhere;min-width:0}
+.f439-tile small{font-size:11px;color:var(--sub);font-variant-numeric:tabular-nums}
+.f439-legacy{font-size:13px;color:var(--sub);margin-top:12px}
+.f439-manager{display:grid;gap:12px;padding:4px}
+.f439-manage-row{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:9px 0}
+.f439-manage-row svg{height:22px;width:22px;flex:none;color:var(--ink)}
+.f439-manage-row b{flex:1;min-width:0;overflow-wrap:anywhere}
+.f439-manage-row button{flex:none;min-height:38px}
+@media(max-width:350px){body #app .f438 .f438-books.feed,body #app .f438 .f438-books.cover{gap:10px 5px}.f438 .f438-books.feed .f438-title{font-size:11px}.f439-tile strong{font-size:11px}.f439-tiles{gap:5px}}
 }
 </style>
 </body>
