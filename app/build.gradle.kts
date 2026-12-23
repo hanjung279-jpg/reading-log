@@ -44,12 +44,17 @@ android {
         // 책 등록 시 해당 날짜 독서 시간(d437BookMinutes) · 도서 상세(w438Book·듣기 시간 저장) · br425 등록 위치에 집중듣기/흘려듣기(target focus/casual) 추가.
         // 하단 탭은 홈/기록/책장/설정 4개(등록 탭은 기록 화면의 ＋와 '기록으로 돌아가기'로 이동), 빠른 기록 '챌린지'→'북쑥 월드'.
         // v4.4.1/v4.4.0 기능(추천 학년·AR 전용, 홈 간소화·독서통계, 어휘 수, 3단 보기 등) 전부 유지.
+        // v4.4.3 북쑥: 사용자 v439(4열 독서 피드·도서 평점·새 기록 화면)를 v438 베이스 3-way 병합.
+        // 기록 탭(f438View): 독서 출석 달력(연도/월 선택·하트/동그라미·접기) · 날짜 요약 · 4열 독서 피드(피드/목록/표지만·2줄 제목)
+        // · 도서 평점 배지(★ 1~5, 표지 위·목록 오른쪽) · 도서 정보 모달(평점/AR/듣기 시간) · 읽은 책에서 불러오기 · 학습 기록 타일(f439Study·기타 학습 관리).
+        // v4.4.2/v4.4.1/v4.4.0 기능 전부 유지(JK·J 삭제·추천 학년/AR, 홈 간소화·독서통계 통합, 타일 대비, 3단 보기, 회차 배지,
+        // 전체 선택, JSON 이스케이프 허용, d437BookMinutes, focus/casual 등록, 등록 후 기록 탭 복귀).
         // applicationId 는 기존 '북쑥' 앱과 같아야 데이터 손실 없이 덮어쓰기 업데이트됩니다.
         applicationId = "com.bookssuk.readinglog"
         minSdk = 24
         targetSdk = 34
-        versionCode = 22
-        versionName = "4.4.2"
+        versionCode = 23
+        versionName = "4.4.3"
 
         vectorDrawables {
             useSupportLibrary = true
