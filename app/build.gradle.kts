@@ -49,12 +49,20 @@ android {
         // · 도서 평점 배지(★ 1~5, 표지 위·목록 오른쪽) · 도서 정보 모달(평점/AR/듣기 시간) · 읽은 책에서 불러오기 · 학습 기록 타일(f439Study·기타 학습 관리).
         // v4.4.2/v4.4.1/v4.4.0 기능 전부 유지(JK·J 삭제·추천 학년/AR, 홈 간소화·독서통계 통합, 타일 대비, 3단 보기, 회차 배지,
         // 전체 선택, JSON 이스케이프 허용, d437BookMinutes, focus/casual 등록, 등록 후 기록 탭 복귀).
+        // v4.4.5 북쑥: 사용자가 새로 올린 v441(스마트폰 바코드 바로 열기 · 기록 탭 간소화)을 v439 공통 베이스로 3-way 병합했습니다.
+        // · 스마트폰(짧은 변 < 600 CSS px 모바일 UA)에서 하단 '기록' 탭을 누르면 BookScanner 를 바로 엽니다(f441PhoneMode/f441RecordNav).
+        //   스캔된 ISBN 은 state.f440Auto=true 로 검색 화면에 들어가고, 언어·제목 스크립트로 영어책/한글책을 자동 분류(f440BookCat)합니다.
+        //   카메라 권한 거부·실패 시 기존 폴백 안내(사진으로/앨범/ISBN 직접 입력) 그대로 동작합니다.
+        // · 기록 탭(f438View): 상단에 바코드 · 바코드 없는 도서(br425Open) · 도서명 검색(f440Entry), 주간 독서 출석 달력(f440Calendar,
+        //   월간 펼치기 reading440CalendarFull) · 학습 기록 타일 → 날짜 요약 → 4열 독서 피드 순서로 간소화.
+        // · 도서 등록 폼: 분류 미선택 시 '분류 선택' 안내와 선택 검증, 검색결과 lang 다국어 처리 보강.
+        // · v4.4.4 학교 주간학습안내 PDF 수정(빈 칸 허용·휴일 배지·동아리·가정통신 9항목 등)과 v4.4.3/v4.4.2 기능 전부 유지.
         // applicationId 는 기존 '북쑥' 앱과 같아야 데이터 손실 없이 덮어쓰기 업데이트됩니다.
         applicationId = "com.bookssuk.readinglog"
         minSdk = 24
         targetSdk = 34
-        versionCode = 24
-        versionName = "4.4.4"
+        versionCode = 25
+        versionName = "4.4.5"
 
         vectorDrawables {
             useSupportLibrary = true
