@@ -1,0 +1,185 @@
+/* 북쑥 공용 서버(Supabase) UI — 모두의 책장 · 커뮤니티 · 로그인/승인 · 관리자 관리
+ * v417 순백 + 포리스트 그린(#183d32) 토큰에 맞춘 모바일 우선 스타일. 모든 클래스는 sbx- 접두사. */
+
+.sbx-page{display:grid;gap:12px;min-width:0;color:var(--ink,#242424);box-sizing:border-box}
+.sbx-page *{box-sizing:border-box}
+.sbx-pagehead{display:flex;align-items:center;gap:8px;justify-content:space-between;min-width:0}
+.sbx-pagehead h1{font-size:23px;letter-spacing:-.045em;line-height:1.25;margin:0;flex:1;min-width:0;font-weight:800}
+.sbx-headspace{width:1px;flex:none}
+
+.sbx-card{background:var(--card,#fff);border:1px solid var(--line,#e4e9e6);border-radius:16px;padding:14px;display:grid;gap:10px;min-width:0;overflow-wrap:anywhere}
+.sbx-card h2,.sbx-card h3{margin:0;line-height:1.3;letter-spacing:-.02em}
+.sbx-card h2{font-size:18px;font-weight:800}
+.sbx-card h3{font-size:15px;font-weight:800}
+.sbx-card h3 small{font-size:12px;font-weight:600;color:var(--sub,#606964);margin-left:4px}
+.sbx-muted{color:var(--sub,#606964);font-size:12.5px;line-height:1.55;margin:0}
+.sbx-muted.small,.sbx-page .small{font-size:11.5px}
+.sbx-empty{text-align:center;color:var(--sub,#606964);font-size:13px;padding:12px 4px;margin:0}
+.sbx-error{color:#b3261e;font-size:12.5px;line-height:1.5;margin:0;min-height:1em}
+.sbx-error:empty{display:none}
+.sbx-notice{background:#fff5e6;border:1px solid #f2dcb8;color:#7a4a0c;border-radius:12px;padding:9px 11px;font-size:12.5px;line-height:1.5;margin:0;overflow-wrap:anywhere}
+.sbx-note{background:var(--brand-soft,#e8f4ee);border-radius:12px;padding:10px 11px;font-size:12.5px;line-height:1.55;color:var(--ink,#242424);margin:0}
+.sbx-row{display:flex;flex-wrap:wrap;gap:7px;align-items:center;min-width:0}
+.sbx-center{display:flex;justify-content:center}
+
+/* 버튼 */
+.sbx-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:40px;padding:8px 12px;border:1px solid var(--line-strong,#d2dcd6);border-radius:12px;background:var(--card,#fff);color:var(--ink,#242424);font:inherit;font-size:13px;font-weight:700;line-height:1.25;cursor:pointer;white-space:nowrap;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.sbx-btn.small{min-height:34px;padding:6px 10px;font-size:12px;border-radius:10px;white-space:normal}
+.sbx-btn.primary{background:#183d32;border-color:#183d32;color:#fff}
+.sbx-btn.dark{background:#242424;border-color:#242424;color:#fff}
+.sbx-btn.danger{background:#fdecec;border-color:#f4c7c7;color:#b3261e}
+.sbx-btn:disabled{opacity:.5;cursor:default}
+.sbx-btn:focus-visible,.sbx-chip:focus-visible,.sbx-oauth-btn:focus-visible,.sbx-like:focus-visible{outline:2px solid #75a58e;outline-offset:2px}
+
+/* 상태 배지 · 필 */
+.sbx-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:99px;font-size:11.5px;font-weight:700;background:var(--brand-soft,#e8f4ee);color:#183d32;max-width:100%;overflow-wrap:anywhere;line-height:1.35}
+html.dk .sbx-badge{color:#c9efdd}
+.sbx-badge.warn{background:#fdecec;color:#b3261e}
+.sbx-badge .dot{width:8px;height:8px;border-radius:50%;flex:none;background:#1a9a5b;box-shadow:0 0 0 3px rgba(26,154,91,.16)}
+.sbx-badge .dot.wait{background:#c58a16;box-shadow:0 0 0 3px rgba(197,138,22,.18)}
+.sbx-badge .dot.warn{background:#d34747;box-shadow:0 0 0 3px rgba(211,71,71,.18)}
+.sbx-pill{display:inline-block;padding:3px 8px;border-radius:99px;font-size:10.5px;font-weight:700;line-height:1.4;background:var(--brand-soft,#e8f4ee);color:#183d32;white-space:nowrap}
+.sbx-pill.amber{background:#fff5e6;color:#8a5308}
+.sbx-pill.green{background:#e3f4ea;color:#15603b}
+.sbx-pill.red{background:#fdecec;color:#b3261e}
+.sbx-pill.gray{background:#eef0f3;color:#555e68}
+.sbx-pill.dark{background:#183d32;color:#fff}
+html.dk .sbx-pill,html.dk .sbx-pill.amber,html.dk .sbx-pill.green,html.dk .sbx-pill.gray{color:#111827}
+
+/* 로그인 · 승인 게이트 */
+.sbx-gate{padding:18px 16px;gap:11px}
+.sbx-gate-head{display:flex;justify-content:flex-start}
+.sbx-gate-desc{font-size:13.5px;line-height:1.65;color:var(--sub,#606964);margin:0;overflow-wrap:anywhere}
+.sbx-gate-desc b{color:var(--ink,#242424)}
+.sbx-oauth{display:grid;gap:8px}
+.sbx-oauth-btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:48px;padding:10px 12px;border-radius:12px;border:1px solid var(--line-strong,#d2dcd6);font:inherit;font-size:14px;font-weight:750;cursor:pointer;position:relative}
+.sbx-oauth-btn.google{background:#fff;color:#1f1f1f}
+.sbx-oauth-btn.kakao{background:#fee500;border-color:#f2d900;color:#2b1c00}
+.sbx-oauth-btn:disabled{opacity:.55;cursor:default}
+.sbx-oauth-btn em{font-style:normal;font-size:10px;font-weight:700;padding:2px 6px;border-radius:99px;background:rgba(0,0,0,.08);color:inherit;opacity:.8}
+.sbx-oauth-ico{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#f1f3f4;font-size:12px;font-weight:800;flex:none}
+.sbx-oauth-btn.google .sbx-oauth-ico{background:#fff;border:1px solid #dadce0;color:#1a73e8}
+.sbx-oauth-btn.kakao .sbx-oauth-ico{background:#3c1e1e;color:#fee500}
+
+/* 계정 바 */
+.sbx-account{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--brand-soft,#e8f4ee);border:1px solid #cfe3d8;border-radius:14px;padding:9px 11px;min-width:0}
+.sbx-account-id{display:flex;align-items:center;gap:9px;min-width:0}
+.sbx-avatar{width:34px;height:34px;border-radius:50%;background:#183d32;color:#fff;display:grid;place-items:center;font-size:14px;font-weight:800;flex:none}
+.sbx-account-id div{display:grid;min-width:0}
+.sbx-account-id b{font-size:13.5px;line-height:1.25;overflow-wrap:anywhere}
+.sbx-account-id small{font-size:10.5px;color:var(--sub,#606964)}
+.sbx-account-actions{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+
+/* 책장 범위 · 칩 · 도구 */
+.sbx-scope{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;background:var(--brand-soft,#e8f4ee);border-radius:12px;padding:4px}
+.sbx-scope button{min-height:40px;border:0;border-radius:9px;background:transparent;color:var(--ink,#242424);font:inherit;font-size:13px;font-weight:700;cursor:pointer;padding:6px 4px;min-width:0;line-height:1.25}
+.sbx-scope button.on{background:#183d32;color:#fff}
+.sbx-tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sbx-tools select,body #app .sbx-page .sbx-tools select{width:auto;flex:none;min-height:34px;border:1px solid var(--line,#e4e9e6);border-radius:10px;background:var(--card,#fff);color:var(--ink,#242424);font:inherit;font-size:12px;padding:4px 8px;max-width:140px}
+.sbx-chips{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:2px 0;scrollbar-width:none;min-width:0;min-height:38px}
+.sbx-chips::-webkit-scrollbar{display:none}
+.sbx-chips-wrap{flex-wrap:wrap;overflow:visible}
+.sbx-chip{flex:none;min-height:34px;padding:6px 11px;border-radius:99px;border:1px solid var(--line,#e4e9e6);background:var(--card,#fff);color:var(--sub,#606964);font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.sbx-chip.on{background:#183d32;border-color:#183d32;color:#fff}
+.sbx-search{display:flex;gap:6px;min-width:0}
+.sbx-search input{flex:1;min-width:0;min-height:42px;border:1px solid var(--line,#e4e9e6);border-radius:12px;padding:8px 11px;font:inherit;font-size:14px;background:var(--card,#fff);color:var(--ink,#242424)}
+.sbx-listhead{display:flex;align-items:center;gap:8px;justify-content:space-between;min-width:0}
+.sbx-listhead b{font-size:14px}
+.sbx-listhead span{font-size:12px;color:var(--sub,#606964);flex:1}
+
+/* 모두의 책장 — 책 카드 */
+.sbx-book{gap:8px;padding:11px}
+.sbx-book-main{display:flex;gap:11px;align-items:flex-start;width:100%;min-width:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer}
+.sbx-book-cover{width:58px;flex:0 0 58px;aspect-ratio:3/4;border-radius:7px;overflow:hidden;background:var(--brand-soft,#e8f4ee);border:1px solid var(--line,#e4e9e6);display:block}
+.sbx-book-cover .cov{width:100%;height:100%;object-fit:contain;display:block;margin:0}
+.sbx-book-info{flex:1;min-width:0;display:grid;gap:3px}
+.sbx-book-info b{font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.sbx-book-info small{font-size:11.5px;color:var(--sub,#606964);line-height:1.4;overflow-wrap:anywhere}
+.sbx-book-info .sbx-note-line{color:#8a5308}
+.sbx-tags{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.sbx-tags em{font-style:normal;font-size:10.5px;font-weight:700;padding:2px 6px;border-radius:6px;background:var(--brand-soft,#e8f4ee);color:#183d32;white-space:nowrap}
+html.dk .sbx-tags em{color:#c9efdd}
+.sbx-book-actions{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.sbx-like{display:inline-flex;align-items:center;gap:4px;min-height:34px;padding:5px 10px;border-radius:99px;border:1px solid var(--line,#e4e9e6);background:var(--card,#fff);color:var(--sub,#606964);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.sbx-like.on{color:#c0392b;border-color:#f1c4bf;background:#fdf1ef}
+.sbx-like.big{min-height:40px;padding:7px 14px;font-size:13px}
+
+/* 책 상세 · 한줄평 */
+.sbx-bookdetail{gap:12px}
+.sbx-bookdetail-top{display:flex;gap:13px;align-items:flex-start;min-width:0}
+.sbx-bookdetail-cover{width:92px;flex:0 0 92px;aspect-ratio:3/4;border-radius:9px;overflow:hidden;border:1px solid var(--line,#e4e9e6);background:var(--brand-soft,#e8f4ee)}
+.sbx-bookdetail-cover .cov{width:100%;height:100%;object-fit:contain;display:block;margin:0}
+.sbx-bookdetail-meta{flex:1;min-width:0;display:grid;gap:5px}
+.sbx-bookdetail-meta h2{font-size:17px;line-height:1.35;margin:0;overflow-wrap:anywhere}
+.sbx-book-summary{font-size:13px;line-height:1.6;color:var(--sub,#606964);margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.sbx-form{display:grid;gap:8px;min-width:0}
+.sbx-form label,.sbx-dialogbody label{display:grid;gap:4px;font-size:12.5px;font-weight:700;color:var(--ink,#242424);min-width:0}
+.sbx-form label small,.sbx-dialogbody label small{font-weight:500;color:var(--sub,#606964);font-size:11px}
+.sbx-form input,.sbx-form select,.sbx-form textarea,.sbx-dialogbody input,.sbx-dialogbody select,.sbx-dialogbody textarea{width:100%;min-width:0;border:1px solid var(--line,#e4e9e6);border-radius:10px;padding:9px 10px;font:inherit;font-size:14px;font-weight:500;background:var(--card,#fff);color:var(--ink,#242424)}
+.sbx-form textarea,.sbx-dialogbody textarea{min-height:70px;resize:vertical;line-height:1.5}
+.sbx-more summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--sub,#606964);padding:4px 0}
+.sbx-more[open] summary{margin-bottom:6px}
+.sbx-noteitem{border-top:1px solid var(--line,#e4e9e6);padding:10px 0 2px;display:grid;gap:4px;min-width:0}
+.sbx-noteitem:first-of-type{margin-top:2px}
+.sbx-noteitem-top{display:flex;align-items:center;gap:8px;justify-content:space-between;min-width:0}
+.sbx-noteitem-top b{font-size:13px;overflow-wrap:anywhere}
+.sbx-stars{color:#c58a16;font-size:12.5px;letter-spacing:1px;white-space:nowrap}
+.sbx-oneliner{font-size:13.5px;line-height:1.5;margin:0;overflow-wrap:anywhere;font-weight:600}
+.sbx-review{font-size:12.5px;line-height:1.55;color:var(--sub,#606964);margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* 커뮤니티 */
+.sbx-worldlink{display:flex;align-items:center;gap:11px;width:100%;padding:11px 13px;border:1px solid #cfe3d8;border-radius:14px;background:var(--brand-soft,#e8f4ee);color:#183d32;text-align:left;font:inherit;cursor:pointer}
+html.dk .sbx-worldlink{color:#c9efdd}
+.sbx-worldlink>span{font-size:22px;flex:none}
+.sbx-worldlink div{flex:1;min-width:0;display:grid}
+.sbx-worldlink b{font-size:13.5px}
+.sbx-worldlink small{font-size:11px;opacity:.8}
+.sbx-worldlink strong{font-size:20px;flex:none}
+.sbx-post{gap:8px}
+.sbx-post-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.sbx-meta{font-size:11.5px;color:var(--sub,#606964);overflow-wrap:anywhere}
+.sbx-post-title{font-size:15.5px;line-height:1.4;margin:0;overflow-wrap:anywhere}
+.sbx-post-body{font-size:13.5px;line-height:1.65;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.sbx-post-body.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.sbx-post-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sbx-comments{border-top:1px solid var(--line,#e4e9e6);padding-top:9px;display:grid;gap:8px}
+.sbx-comment{padding:7px 9px;background:var(--bg,#f7f8fa);border-radius:10px;display:grid;gap:3px;min-width:0}
+.sbx-comment-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.sbx-comment-top b{font-size:12px}
+.sbx-comment-top small{font-size:10.5px;color:var(--sub,#606964)}
+.sbx-comment p{font-size:13px;line-height:1.55;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.sbx-comment-actions{display:flex;gap:5px}
+.sbx-comment-actions .sbx-btn{min-height:28px;padding:3px 8px;font-size:11px}
+.sbx-comment-form{display:flex;gap:6px;align-items:flex-end;min-width:0}
+.sbx-comment-form textarea{flex:1;min-width:0;border:1px solid var(--line,#e4e9e6);border-radius:10px;padding:8px 10px;font:inherit;font-size:13px;background:var(--card,#fff);color:var(--ink,#242424);min-height:42px;resize:vertical}
+.sbx-comment-form .sbx-btn{flex:none}
+
+/* 모달 */
+.sbx-dialog{width:min(94vw,520px);max-height:86dvh;margin:auto;padding:0;border:1px solid var(--line,#e4e9e6);border-radius:18px;background:var(--card,#fff);color:var(--ink,#242424);overflow:hidden;box-shadow:0 18px 50px rgba(16,24,40,.28);font-family:var(--app-font,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',system-ui,sans-serif)}
+.sbx-dialog[open]{display:flex;flex-direction:column}
+.sbx-dialog::backdrop{background:rgba(24,61,50,.45)}
+.sbx-dialoghead{background:#183d32;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:13px 15px;flex:none}
+.sbx-dialoghead b{font-size:15px}
+.sbx-dialoghead button{background:transparent;color:inherit;border:0;font-size:25px;line-height:1;cursor:pointer;padding:2px 4px;min-height:36px;min-width:36px}
+.sbx-dialogbody{padding:14px;display:grid;gap:10px;overflow:auto;min-height:0;align-content:start}
+.sbx-dialogfoot{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line,#e4e9e6);flex:none}
+.sbx-dialogfoot .sbx-btn{flex:1;min-height:44px}
+.sbx-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.sbx-admin-dialog{width:min(95vw,560px)}
+.sbx-adminlist{display:grid;gap:8px}
+.sbx-adminrow{border:1px solid var(--line,#e4e9e6);border-radius:12px;padding:10px;display:grid;gap:6px;min-width:0}
+.sbx-adminrow-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.sbx-adminrow-top b{font-size:13.5px;overflow-wrap:anywhere}
+.sbx-adminrow small{font-size:11px}
+.sbx-codeform{padding:10px;border:1px dashed var(--line-strong,#d2dcd6);border-radius:12px}
+
+/* 홈 모두의 책장 카드 배지가 길어져도 넘치지 않게 */
+.w432-recent small{max-width:65%;text-align:right;overflow-wrap:anywhere}
+
+@media(max-width:360px){
+  .sbx-pagehead h1{font-size:19px}
+  .sbx-two{grid-template-columns:minmax(0,1fr)}
+  .sbx-card{padding:11px}
+  .sbx-book-cover{width:50px;flex-basis:50px}
+  .sbx-bookdetail-cover{width:78px;flex-basis:78px}
+}
