@@ -63,12 +63,16 @@ android {
         //   월간 펼치기 reading440CalendarFull) · 학습 기록 타일 → 날짜 요약 → 4열 독서 피드 순서로 간소화.
         // · 도서 등록 폼: 분류 미선택 시 '분류 선택' 안내와 선택 검증, 검색결과 lang 다국어 처리 보강.
         // · v4.4.4 학교 주간학습안내 PDF 수정(빈 칸 허용·휴일 배지·동아리·가정통신 9항목 등)과 v4.4.3/v4.4.2 기능 전부 유지.
+        // v4.6.4 북쑥: 사용자가 새로 올린 v464(디자인 리뉴얼 · 성장 책장)를 v453 원본 베이스로 v4.5.3과 3-way 병합(충돌 21건).
+        // · warm ivory 테마·글자 굵기·라운드 카드 리뉴얼(v460~v464), 성장 책장(v464Growth·v464ReadingMarkup·v464ListeningMarkup),
+        //   v463 프리미엄 등록 모달(v463-category-core·v463-premium-js), v459 서재(분야·스위치), v462 흘려듣기 대화상자, v461 책장형 보기·표지/제목 표지(v461Level glue).
+        // · bs453 북쑥 레벨(B0~B10)/추천 학년 배지·독서 난이도 분석, v4.4.0 추천 학년 체계, v4.4.8 이하 기능(독립 책장·중복 보호·AI 기록 유형·등록 위치 4버튼·4열 피드·학교 PDF·바코드 바로 열기·카메라 3:4) 유지.
         // applicationId 는 기존 '북쑥' 앱과 같아야 데이터 손실 없이 덮어쓰기 업데이트됩니다.
         applicationId = "com.bookssuk.readinglog"
         minSdk = 24
         targetSdk = 34
-        versionCode = 28
-        versionName = "4.5.3"
+        versionCode = 29
+        versionName = "4.6.4"
 
         vectorDrawables {
             useSupportLibrary = true
