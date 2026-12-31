@@ -6,7 +6,7 @@
 <!-- 우드 라이브러리 · 통합 디자인(한 파일) · v3.9.2 -->
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#fcfaf6">
-<title>북쑥 PREMIUM v4.6.8 · 성장 책장</title>
+<title>북쑥 PREMIUM v4.6.9 · 성장 책장</title>
 <style>
 /*!
  * 독서 기록장 · 화면 스타일 (v1.4.0 통합 디자인)
@@ -12087,7 +12087,7 @@ function myAboutScreen(){
   return '<section class="card"><h2>앱 정보</h2>' +
     '<div class="rows" style="display:grid;gap:6px;font-size:13px">' +
     '<div style="display:flex;justify-content:space-between"><span style="color:#606964">앱</span><b>북쑥</b></div>' +
-    '<div style="display:flex;justify-content:space-between"><span style="color:#606964">버전</span><b>v4.6.8</b></div>' +
+    '<div style="display:flex;justify-content:space-between"><span style="color:#606964">버전</span><b>v4.6.9</b></div>' +
     '<div style="display:flex;justify-content:space-between"><span style="color:#606964">사용자</span><b>' + esc(profile().name) + '</b></div>' +
     '<div style="display:flex;justify-content:space-between"><span style="color:#606964">화면</span><b>' + document.documentElement.clientWidth + ' × ' + document.documentElement.clientHeight + '</b></div></div>' +
     '<p class="muted" style="margin-top:10px">독서 기록·평가·학습 기록은 모두 이 기기 안에만 저장되고 외부로 보내지 않습니다. 구글 AI 모드에 붙여넣는 프롬프트는 보호자가 직접 눌렀을 때만 복사·전송됩니다.</p>' +
@@ -17069,7 +17069,7 @@ html:not(.dk) body :is(.v9-av,.v9-uav) :is(.in,.v9-av-ic){color:#81745e!importan
 html:not(.dk) body .v9-usradd{border-top-color:#e8e1d5!important}
 html:not(.dk) body .v9-linkbtn{border-radius:12px;background:#f7f3eb!important}
 html:not(.dk) body #wood25Status{background:#fff!important;color:#766d60!important;font-size:11px!important;padding:3px 5px!important;border:0!important}
-body #wood25Status::before{content:"v4.6.8 · ";color:var(--sub);font-weight:500}
+body #wood25Status::before{content:"v4.6.9 · ";color:var(--sub);font-weight:500}
 html:not(.dk) body :is(.aq407-header,.so409-dialoghead,.wp-head,.p412-tools){background:#fff!important;color:#514a40!important;border-color:#e8e1d5!important}
 html:not(.dk) body #app :is(.br416-status,.la413-summary,.home-week-activities span){background:#eee8dc!important;color:#81745e!important}
 html:not(.dk) body #app :is(.br416-more,.v9-more,.so409-back){color:#81745e!important}
@@ -20052,7 +20052,10 @@ html body #app .v467-note{margin:0;font-size:12px;line-height:1.5;color:#766d60;
  * ① 오프라인: 제목·시리즈·쪽수·분야 단서 즉시 판별. ② 온라인: Google Books·Open Library 제목·ISBN 검색.
  * 연도 제한 없이 날짜 미확인 책까지 전체 저장 도서(읽은 책+읽을 책) 대상. 이미 지정된 책 종류는 덮어쓰지 않음.
  * v4.6.8: Google Books 429/한도 초과 시 이번 검색 동안 Open Library로 자동 전환 · 병렬 2·요청 간격 300ms · 저장된 API 키(key=) 재사용
- *         · id 없는 책장 도서도 인덱스 키(@idx:store:index)로 스캔·적용·되돌리기 · 스캔 진단 줄 표시 */
+ *         · id 없는 책장 도서도 인덱스 키(@idx:store:index)로 스캔·적용·되돌리기 · 스캔 진단 줄 표시
+ * v4.6.9: Open Library ISBN 우선 조회(isbn: → isbn=, 제목 불일치라도 ISBN이 맞으면 채택) · cleanSearchTitle(괄호·시리즈/판본 표시·앞의 J1/JK3 단계 접두 제거)
+ *         · 제목+저자 → 정리 제목만 → 메인 제목(:·- 앞) 대체 조회 · pickOpenLibrary 원제목/정리 제목/메인 제목/토큰 겹침(≥2단어·≥60%) 매칭
+ *         · Open Library subject·number_of_pages_median·title·subtitle·publisher 매핑 · 건너뜀 사유(검색 결과 없음·분류 단서 부족·네트워크 오류) */
 const KINDS=['그림책','그림책 같은 리더스북','리더스북','챕터북','소설책','지식책'];
 function quotaMsg467(){return (window.v468Net&&window.v468Net.quotaMessage)?window.v468Net.quotaMessage():'Google Books 한도 초과로 Open Library로 전환했습니다'}
 function titleOf467(b){if(!b)return '제목 없음';const raw=[b.title,b.bookTitle,b.name,b.cleanTitle].find(x=>typeof x==='string'&&x.trim());return raw?raw.trim():'제목 없음'}
@@ -20193,17 +20196,18 @@ function onlinePreviewHtml(p){
  let countsTxt='';if(found)countsTxt='<br>'+escH(kindsLine(p.counts));
  const yl=yearsLine(p.years);
  const dl=diagLine467(p.diag,0,true);
+ const skipNote=p.skipped?'<p class="v467-note v469-skip" role="note">건너뜀 '+p.skipped+'권 ('+escH(skipReasonsLine(p.skipReasons))+') — 앱은 멈추지 않고 계속 진행합니다.</p>':'';
  let list='';
  if(found){
   const shown=p.items.slice(0,300);
   list='<details open><summary>검색 결과 도서 보기 ('+found+'권'+(found>shown.length?' · 상위 '+shown.length+'권 표시':'')+')</summary><div class="v466-list">'+shown.map(it=>'<div class="v466-item"><b>'+escH(it.title)+'</b><span>'+escH(it.to)+(it.subject&&it.subject!=='미분류'?'<small class="v467-sub">분야 '+escH(it.subject)+'</small>':'')+'</span></div>').join('')+'</div></details>';
  }
- return '<div class="v466-auto v467-en"><p class="v466-sum" role="status"><b>'+escH(head)+'</b>'+countsTxt+'</p><p class="v467-note">'+escH(note)+'</p><p class="v466-diag" role="note">'+escH(dl)+'</p>'+(yl?'<p class="v466-years" role="note">연도별 검색 결과: '+escH(yl)+'</p>':'')+list+'<div class="v466-actions"><button type="button" class="btn primary" data-v467="apply" '+(found?'':'disabled')+'>'+(found?'적용 ('+found+'권)':'적용할 결과 없음')+'</button><button type="button" class="btn" data-v467="close">닫기</button></div></div>';
+ return '<div class="v466-auto v467-en"><p class="v466-sum" role="status"><b>'+escH(head)+'</b>'+countsTxt+'</p>'+skipNote+'<p class="v467-note">'+escH(note)+'</p><p class="v466-diag" role="note">'+escH(dl)+'</p>'+(yl?'<p class="v466-years" role="note">연도별 검색 결과: '+escH(yl)+'</p>':'')+list+'<div class="v466-actions"><button type="button" class="btn primary" data-v467="apply" '+(found?'':'disabled')+'>'+(found?'적용 ('+found+'권)':'적용할 결과 없음')+'</button><button type="button" class="btn" data-v467="close">닫기</button></div></div>';
 }
 function runningHtml(){
  const r=run||{done:0,total:0,results:[],skipped:0,scope:scope};
  const pct=r.total?Math.round(r.done/r.total*100):0;
- return '<div class="v466-auto v467-en"><p class="v466-sum" role="status"><b>온라인 자동 검색 중 '+r.done+' / '+r.total+'권 · 분류 제안 '+r.results.length+'권 · 건너뜀 '+r.skipped+'권</b></p><div class="v467-progress" role="progressbar" aria-valuemin="0" aria-valuemax="'+r.total+'" aria-valuenow="'+r.done+'"><i style="width:'+pct+'%"></i></div><p class="v467-note">검색 범위: '+(r.scope==='dated'?'날짜 있는 책만':'전체(날짜 미확인 포함)')+' · 중단을 누르면 그때까지 찾은 결과로 미리보기를 보여 줍니다.</p><p class="v467-note v468-quota" role="status"'+(r.googleOff?'':' hidden')+'>'+escH(quotaMsg467())+'</p><div class="v466-actions"><button type="button" class="btn" data-v467="stop">중단</button></div></div>';
+ return '<div class="v466-auto v467-en"><p class="v466-sum" role="status"><b>온라인 자동 검색 중 '+r.done+' / '+r.total+'권 · 분류 제안 '+r.results.length+'권 · 건너뜀 '+r.skipped+'권</b></p><div class="v467-progress" role="progressbar" aria-valuemin="0" aria-valuemax="'+r.total+'" aria-valuenow="'+r.done+'"><i style="width:'+pct+'%"></i></div><p class="v467-note">검색 범위: '+(r.scope==='dated'?'날짜 있는 책만':'전체(날짜 미확인 포함)')+' · 중단을 누르면 그때까지 찾은 결과로 미리보기를 보여 줍니다.</p><p class="v467-note v469-skiprun" role="note"'+(r.skipped?'':' hidden')+'>건너뜀 '+(r.skipped||0)+'권 ('+escH(skipReasonsLine(r.skipReasons))+')</p><p class="v467-note v468-quota" role="status"'+(r.googleOff?'':' hidden')+'>'+escH(quotaMsg467())+'</p><div class="v466-actions"><button type="button" class="btn" data-v467="stop">중단</button></div></div>';
 }
 function appliedHtml(){
  const r=lastResult||{count:0,counts:{}};
@@ -20273,6 +20277,62 @@ function undoLast(){
  lastUndo=stamps.length;undo=null;mode='undone';renderPanel();toast(lastUndo+'권 영어책 책 종류를 되돌렸습니다');
 }
 function normKey(s){return String(s||'').toLowerCase().replace(/[^a-z0-9\uac00-\ud7a3]/g,'')}
+/* v4.6.9: 검색 제목 정리 — 괄호(...)[...]{...} · 시리즈/판본 표시 · 앞의 단계 접두(J1·JK3·[J2]·AR 1.5) 제거
+ * J·JK 뒤에 숫자가 바로 와야만 지운다 → Jack·Jane·Jungle·Jump 같은 보통 단어는 건드리지 않는다. */
+function cleanSearchTitle(raw){
+ let s=String(raw==null?'':raw);
+ if(!s.trim())return '';
+ for(let i=0;i<3;i++){s=s.replace(/\([^()]*\)/g,' ').replace(/\[[^\[\]]*\]/g,' ').replace(/\{[^{}]*\}/g,' ');}
+ for(let i=0;i<4;i++){
+  const b=s;
+  s=s.replace(/^(?:JK|J)\s*\d{1,2}(?:\.\d+)?\s*[\]\)]?\s*(?:[-:.·_/)]\s*|\s+|(?=(?:JK|J)\s*\d))/i,'');
+  s=s.replace(/^(?:AR|B)\s*\d+(?:\.\d+)?\s*[-:.·_/)]\s*/i,'');
+  if(s===b)break;
+ }
+ s=s.replace(/#\s*\d+\b/g,' ');
+ s=s.replace(/\b(?:vol\.?|volume)\s*\d+\b/gi,' ');
+ s=s.replace(/\bbook\s*\d+\b/gi,' ');
+ s=s.replace(/\blevel\s*\d+\b/gi,' ');
+ s=s.replace(/\bstage\s*\d+\b/gi,' ');
+ s=s.replace(/\bstep\s*\d+\b/gi,' ');
+ s=s.replace(/\bpart\s*\d+\b/gi,' ');
+ s=s.replace(/\bi\s+can\s+read\b/gi,' ');
+ s=s.replace(/\bread\s+along\b/gi,' ');
+ s=s.replace(/\bpaperback\b/gi,' ');
+ s=s.replace(/\bhardcover\b/gi,' ');
+ s=s.replace(/\bboard\s+book\b/gi,' ');
+ s=s.replace(/\baudio\s*cd\b/gi,' ');
+ s=s.replace(/\s+/g,' ').trim();
+ s=s.replace(/^[\s"'“”‘’.,;:!?~·\-–—_/|]+/,'').replace(/[\s"'“”‘’.,;:!?~·\-–—_/|]+$/,'').trim();
+ return s;
+}
+function mainTitleOf(cleaned){
+ const s=String(cleaned||'').replace(/\s+/g,' ').trim();
+ if(!s)return '';
+ const m=s.match(/^(.+?)(?:\s*:\s*|\s+[-–—]\s+)/);
+ let t=m?m[1]:s;
+ t=t.replace(/\s+/g,' ').trim().replace(/^[\s"'“”‘’.,;:!?~·\-–—_/|]+/,'').replace(/[\s"'“”‘’.,;:!?~·\-–—_/|]+$/,'').trim();
+ return t;
+}
+const STOP_WORDS={a:1,an:1,the:1,and:1,or:1,of:1,in:1,on:1,at:1,to:1,for:1,by:1,with:1,from:1,is:1,it:1,its:1,my:1,his:1,her:1,their:1,our:1,your:1,be:1,as:1,that:1,this:1,these:1,those:1,but:1,not:1,no:1,so:1,up:1,out:1,all:1,are:1,was:1,were:1,will:1,can:1,do:1,does:1,has:1,have:1,had:1,he:1,she:1,we:1,you:1,they:1,i:1,me:1,him:1,them:1,us:1,into:1,over:1,under:1,about:1,after:1,before:1,then:1,than:1,too:1,very:1,just:1};
+function sigWords(s){
+ return String(s||'').toLowerCase().replace(/[^a-z0-9\uac00-\ud7a3]+/g,' ').trim().split(/\s+/).filter(w=>w&&!STOP_WORDS[w]);
+}
+function titleTokenMatch(a,b){
+ const A=sigWords(a),B=sigWords(b);
+ if(A.length<2||B.length<2)return false;
+ const setB=new Set(B);let hit=0;
+ for(const w of new Set(A))if(setB.has(w))hit++;
+ return hit>=2&&(hit/Math.min(new Set(A).size,setB.size))>=0.6;
+}
+function olDocScore(doc){
+ return (doc&&doc.subject&&doc.subject.length?2:0)+(Number(doc&&doc.number_of_pages_median)>0?1:0)+(doc&&doc.cover_i?1:0);
+}
+function pickOlByIsbn(d){
+ const docs=(d&&d.docs)||[];let best=null,bs=-1;
+ for(const doc of docs){if(!doc)continue;const sc=olDocScore(doc);if(sc>bs){bs=sc;best=doc}}
+ return best;
+}
 function pickGoogle(d,b,isbn){
  const items=(d&&d.items)||[];
  if(!items.length)return null;
@@ -20290,12 +20350,26 @@ function pickGoogle(d,b,isbn){
  return best;
 }
 function pickOpenLibrary(d,b){
- const docs=(d&&d.docs)||[];const tk=normKey(b.title);let best=null,bs=-1;
+ const docs=(d&&d.docs)||[];if(!docs.length)return null;
+ const raw=String((b&&b.title)||'');
+ const cleaned=cleanSearchTitle(raw)||raw.trim();
+ const main=mainTitleOf(cleaned)||cleaned;
+ const qTitles=[raw,cleaned,main];
+ const keys=[];for(const q of qTitles){const k=normKey(q);if(k&&keys.indexOf(k)<0)keys.push(k)}
+ let best=null,bs=-1;
  for(const doc of docs){
-  const dt=normKey(doc.title);
-  const ok=!!dt&&!!tk&&(dt===tk||dt.indexOf(tk)>=0||tk.indexOf(dt)>=0);
+  if(!doc)continue;
+  const dtRaw=String(doc.title||'');
+  const dt=normKey(dtRaw);
+  let ok=false,tier=0;
+  if(dt){for(const k of keys){if(dt===k||dt.indexOf(k)>=0||k.indexOf(dt)>=0){ok=true;tier=3;break}}}
+  if(!ok&&dt){
+   const dk=normKey(cleanSearchTitle(dtRaw));
+   if(dk){for(const k of keys){if(dk===k||dk.indexOf(k)>=0||k.indexOf(dk)>=0){ok=true;tier=2;break}}}
+  }
+  if(!ok){for(const q of qTitles){if(titleTokenMatch(q,dtRaw)||titleTokenMatch(dtRaw,q)){ok=true;tier=1;break}}}
   if(!ok)continue;
-  const sc=(doc.number_of_pages_median?1:0)+(doc.subject&&doc.subject.length?1:0)+(doc.cover_i?1:0);
+  const sc=tier*10+olDocScore(doc);
   if(sc>bs){bs=sc;best=doc}
  }
  return best;
@@ -20307,37 +20381,89 @@ async function getJson467(url,signal){
 }
 async function lookupEn(t,signal,session){
  const isbn=normalizeIsbn(t.isbn||'');
- const q=isbn?('isbn:'+isbn):('intitle:'+String(t.title||'').replace(/["'’]/g,' ').trim()+(t.author?' inauthor:'+String(t.author).split(/[,/]/)[0].trim():''));
- let meta=null,src='';
+ const rawTitle=String(t.title||'');
+ const cleanedTitle=cleanSearchTitle(rawTitle)||rawTitle.trim();
+ const mainTitle=mainTitleOf(cleanedTitle)||cleanedTitle;
+ const authorFirst=String(t.author||'').split(/[,/]/)[0].trim();
+ const q=isbn?('isbn:'+isbn):('intitle:'+String(t.title||'').replace(/[\"'’]/g,' ').trim()+(t.author?' inauthor:'+authorFirst:''));
+ let meta=null,src='',netErr=false,gotDoc=false;
  const net=window.v468Net;
+ const fromOlDoc=(doc)=>{
+  const sub=(doc.subject||[]).slice(0,40);
+  const pub=Array.isArray(doc.publisher)?doc.publisher.join(' '):String(doc.publisher||'');
+  return {title:doc.title||'',subtitle:doc.subtitle||'',authors:doc.author_name||[],publisher:pub,categories:sub.slice(0,30),subjects:sub,pageCount:Number(doc.number_of_pages_median)||0,description:''};
+ };
+ const mergeMeta=(om)=>{
+  if(!om)return;
+  if(!meta)meta=om;
+  else{
+   if(!meta.pageCount)meta.pageCount=om.pageCount;
+   if(!(meta.categories||[]).length)meta.categories=om.categories;
+   if(!meta.subtitle)meta.subtitle=om.subtitle;
+   if(!meta.publisher)meta.publisher=om.publisher;
+   if((!(meta.subjects||[]).length)&&(om.subjects||[]).length)meta.subjects=om.subjects;
+  }
+  if(!src)src='openlibrary';
+ };
+ const olTries=[];
+ if(isbn)olTries.push({q:'isbn:'+isbn,limit:'5'});
+ if(authorFirst)olTries.push({title:cleanedTitle,author:authorFirst,limit:'5'});
+ olTries.push({title:cleanedTitle,limit:'5'});
+ if((cleanedTitle.indexOf(':')>=0||/\s[-–—]\s/.test(cleanedTitle))&&mainTitle&&normKey(mainTitle)&&normKey(mainTitle)!==normKey(cleanedTitle))olTries.push({title:mainTitle,limit:'5'});
+ const useOlDoc=(doc)=>{gotDoc=true;mergeMeta(fromOlDoc(doc))};
  if(net){
   /* v4.6.8: Google Books 429/한도 초과 시 이번 검색 세션에서는 Google Books를 다시 부르지 않고 Open Library로 자동 전환 */
   const g=await net.googleBooks({q:q,maxResults:'5'},session,signal);
-  if(g&&g.json){const v=pickGoogle(g.json,t,isbn);if(v){meta={title:v.title||'',subtitle:v.subtitle||'',authors:v.authors||[],categories:v.categories||[],pageCount:Number(v.pageCount)||0,description:String(v.description||'')};src='google'}}
+  if(g&&g.error)netErr=true;
+  if(g&&g.json){const v=pickGoogle(g.json,t,isbn);if(v){meta={title:v.title||'',subtitle:v.subtitle||'',authors:v.authors||[],publisher:v.publisher||'',categories:v.categories||[],pageCount:Number(v.pageCount)||0,description:String(v.description||'')};src='google'}}
   if(!meta||(!(meta.categories||[]).length&&!meta.pageCount)){
-   const o=await net.openLibrary({title:String(t.title||''),author:String(t.author||''),limit:'5'},signal);
-   if(o&&o.json){const doc=pickOpenLibrary(o.json,t);if(doc){const om={title:doc.title||'',authors:doc.author_name||[],categories:(doc.subject||[]).slice(0,30),pageCount:Number(doc.number_of_pages_median)||0,description:''};if(!meta)meta=om;else{if(!meta.pageCount)meta.pageCount=om.pageCount;if(!(meta.categories||[]).length)meta.categories=om.categories}if(!src)src='openlibrary'}}
+   /* v4.6.9: ISBN 우선 → (없거나 0건이면) 정리 제목+저자 → 정리 제목만 → 메인 제목 */
+   if(isbn){
+    const o1=await net.openLibrary({q:'isbn:'+isbn,limit:'5'},signal);
+    if(o1&&o1.error)netErr=true;
+    const j1=o1&&o1.json;if(j1&&(j1.docs||[]).length){useOlDoc(pickOlByIsbn(j1))}
+    if(!gotDoc){
+     const o2=await net.openLibrary({isbn:isbn,limit:'5'},signal);
+     if(o2&&o2.error)netErr=true;
+     const j2=o2&&o2.json;if(j2&&(j2.docs||[]).length){useOlDoc(pickOlByIsbn(j2))}
+    }
+   }
+   if(!gotDoc){
+    for(let i=0;i<olTries.length;i++){
+     if(i===0&&isbn)continue; /* 이미 ISBN 조회를 마쳤다 */
+     const o=await net.openLibrary(olTries[i],signal);
+     if(o&&o.error)netErr=true;
+     const j=o&&o.json;
+     if(j&&(j.docs||[]).length){const picked=pickOpenLibrary(j,t);if(picked){useOlDoc(picked);break}}
+    }
+   }
   }
  }else{
   try{
    const d=await getJson467('https://www.googleapis.com/books/v1/volumes?'+new URLSearchParams({q:q,maxResults:'5'}),signal);
    const v=pickGoogle(d,t,isbn);
-   if(v){meta={title:v.title||'',subtitle:v.subtitle||'',authors:v.authors||[],categories:v.categories||[],pageCount:Number(v.pageCount)||0,description:String(v.description||'')};src='google'}
-  }catch(e){if(e&&e.name==='AbortError')throw e}
+   if(v){meta={title:v.title||'',subtitle:v.subtitle||'',authors:v.authors||[],publisher:v.publisher||'',categories:v.categories||[],pageCount:Number(v.pageCount)||0,description:String(v.description||'')};src='google'}
+  }catch(e){if(e&&e.name==='AbortError')throw e;netErr=true}
   if(!meta||(!(meta.categories||[]).length&&!meta.pageCount)){
-   try{
-    const d=await getJson467('https://openlibrary.org/search.json?'+new URLSearchParams({title:String(t.title||''),author:String(t.author||''),limit:'5'}),signal);
-    const doc=pickOpenLibrary(d,t);
-    if(doc){const om={title:doc.title||'',authors:doc.author_name||[],categories:(doc.subject||[]).slice(0,30),pageCount:Number(doc.number_of_pages_median)||0,description:''};if(!meta)meta=om;else{if(!meta.pageCount)meta.pageCount=om.pageCount;if(!(meta.categories||[]).length)meta.categories=om.categories}if(!src)src='openlibrary'}
-   }catch(e){if(e&&e.name==='AbortError')throw e}
+   for(let i=0;i<olTries.length;i++){
+    try{
+     const d=await getJson467('https://openlibrary.org/search.json?'+new URLSearchParams(olTries[i]),signal);
+     if(i===0&&isbn&&olTries[i].q){if((d.docs||[]).length){useOlDoc(pickOlByIsbn(d));break}continue}
+     if((d.docs||[]).length){const picked=pickOpenLibrary(d,t);if(picked){useOlDoc(picked);break}}
+    }catch(e){if(e&&e.name==='AbortError')throw e;netErr=true}
+   }
   }
  }
- if(!meta)return null;
+ if(!meta)return {kind:'',skip:netErr?'netErr':'notFound',source:src};
  let kind=kindFromMeta(meta);
- if(!kind)kind=guessEnKind({title:meta.title||t.title,subtitle:meta.subtitle||'',series:'',author:(meta.authors||[]).join(' '),publisher:'',pages:meta.pageCount||t.pages,cat:'영어책읽기'});
- if(!kind)return null;
+ if(!kind)kind=guessEnKind({title:meta.title||t.title,subtitle:meta.subtitle||'',series:'',author:(meta.authors||[]).join(' '),publisher:meta.publisher||'',pages:(meta.pageCount||0)||t.pages||0,cat:'영어책읽기'});
+ if(!kind)return {kind:'',skip:'noCue',source:src};
  const subject=subjectFromMeta(meta);
  return {kind:kind,subject:subject,source:src,pageCount:meta.pageCount||0};
+}
+function skipReasonsLine(sr){
+ sr=sr||{};
+ return '검색 결과 없음 '+(sr.notFound||0)+' · 분류 단서 부족 '+(sr.noCue||0)+' · 네트워크 오류 '+(sr.netErr||0);
 }
 function paintProgress(){
  if(mode!=='running'||!run)return;
@@ -20351,6 +20477,8 @@ function paintProgress(){
  if(bar)bar.setAttribute('aria-valuenow',String(run.done));
  if(fill)fill.style.width=pct+'%';
  const qn=el.querySelector('.v468-quota');if(qn){if(run.googleOff)qn.removeAttribute('hidden');else qn.setAttribute('hidden','')}
+ const skn=el.querySelector('.v469-skiprun');
+ if(skn){if(run.skipped){skn.removeAttribute('hidden');skn.textContent='건너뜀 '+run.skipped+'권 ('+skipReasonsLine(run.skipReasons)+')'}else skn.setAttribute('hidden','')}
 }
 async function startOnline(){
  if(running)return;
@@ -20358,11 +20486,11 @@ async function startOnline(){
  const base=enScan(sc);
  const targets=base.targets.slice();
  if(!targets.length){
-  preview={source:'online',scope:sc,items:[],counts:{},years:{},total:0,done:0,skipped:0,stopped:false,unclassified:base.unclassified,excludedUndated:base.excludedUndated,googleOff:false,diag:base.diag};
+  preview={source:'online',scope:sc,items:[],counts:{},years:{},total:0,done:0,skipped:0,skipReasons:{notFound:0,noCue:0,netErr:0},stopped:false,unclassified:base.unclassified,excludedUndated:base.excludedUndated,googleOff:false,diag:base.diag};
   mode='preview';renderPanel();return;
  }
  running=true;stopReq=false;aborters=[];
- run={scope:sc,total:targets.length,done:0,skipped:0,results:[],counts:{},years:{},stopped:false,startedAt:Date.now(),googleOff:false,onSwitch:null};
+ run={scope:sc,total:targets.length,done:0,skipped:0,skipReasons:{notFound:0,noCue:0,netErr:0},results:[],counts:{},years:{},stopped:false,startedAt:Date.now(),googleOff:false,onSwitch:null};
  mode='running';lastPaint=0;renderPanel();
  run.onSwitch=()=>{lastPaint=0;paintProgress()};
  let idx=0;const CONC=Math.min(2,targets.length);
@@ -20381,7 +20509,11 @@ async function startOnline(){
     run.results.push({store:t.store,id:t.id,title:t.title,to:res.kind,subject:res.subject||'미분류',source:res.source,year:t.year});
     run.counts[res.kind]=(run.counts[res.kind]||0)+1;
     run.years[t.year]=(run.years[t.year]||0)+1;
-   }else run.skipped++;
+   }else{
+    run.skipped++;
+    const why=(res&&res.skip)||(failed?'netErr':'netErr');
+    run.skipReasons[why]=(run.skipReasons[why]||0)+1;
+   }
    paintProgress();
    if(!stopReq)await new Promise(r=>setTimeout(r,300));
   }
@@ -20391,7 +20523,7 @@ async function startOnline(){
   if(paintTimer){clearTimeout(paintTimer);paintTimer=null}
   running=false;stopReq=false;aborters=[];
   const stopped=run.stopped||run.done<run.total;
-  preview={source:'online',scope:run.scope,items:run.results,counts:run.counts,years:run.years,total:run.total,done:run.done,skipped:run.skipped,stopped:stopped,unclassified:base.unclassified,excludedUndated:base.excludedUndated,googleOff:!!run.googleOff,diag:base.diag};
+  preview={source:'online',scope:run.scope,items:run.results,counts:run.counts,years:run.years,total:run.total,done:run.done,skipped:run.skipped,skipReasons:Object.assign({notFound:0,noCue:0,netErr:0},run.skipReasons),stopped:stopped,unclassified:base.unclassified,excludedUndated:base.excludedUndated,googleOff:!!run.googleOff,diag:base.diag};
   run=null;mode='preview';renderPanel();
  }
 }
@@ -20419,7 +20551,8 @@ render=function(){
  return r;
 };
 window.v467GuessEnglishBookKind=guessEnKind;
-window.v467EnKind={KINDS:KINDS,guess:guessEnKind,kindFromMeta:kindFromMeta,subjectFromMeta:subjectFromMeta,scan:enScan,apply:applyPreview,undo:undoLast,phase:()=>mode,preview:()=>preview,undoState:()=>undo,panel:renderPanel,lookup:lookupEn,startOnline:startOnline,stop:stopOnline,setScope:s=>{scope=s==='all'?'all':'dated'},getScope:()=>scope};
+window.v469CleanSearchTitle=cleanSearchTitle;window.v469MainTitle=mainTitleOf;
+window.v467EnKind={KINDS:KINDS,guess:guessEnKind,kindFromMeta:kindFromMeta,subjectFromMeta:subjectFromMeta,scan:enScan,apply:applyPreview,undo:undoLast,phase:()=>mode,preview:()=>preview,undoState:()=>undo,panel:renderPanel,lookup:lookupEn,startOnline:startOnline,stop:stopOnline,setScope:s=>{scope=s==='all'?'all':'dated'},getScope:()=>scope,cleanTitle:cleanSearchTitle,mainTitle:mainTitleOf,skipLine:skipReasonsLine};
 })();
 </script>
 <style id="v468-style">
@@ -20551,10 +20684,13 @@ function pickGoogle468(d,b,isbn){
  return best;
 }
 function pickOpenLibrary468(d,b){
- const docs=(d&&d.docs)||[];const tk=normKey468(b.title);let best=null,bs=-1;
+ const docs=(d&&d.docs)||[];let best=null,bs=-1;
+ const clean469=x=>(window.v469CleanSearchTitle?window.v469CleanSearchTitle(x):String(x||''));
+ const tks=[normKey468(b.title)];const tc=normKey468(clean469(b.title));if(tc&&tks.indexOf(tc)<0)tks.push(tc);
  for(const doc of docs){
-  const dt=normKey468(doc.title);
-  const ok=!!dt&&!!tk&&(dt===tk||dt.indexOf(tk)>=0||tk.indexOf(dt)>=0);
+  const dts=[normKey468(doc.title)];const dc=normKey468(clean469(doc.title));if(dc&&dts.indexOf(dc)<0)dts.push(dc);
+  let ok=false;
+  for(const dt of dts){if(!dt)continue;for(const tk of tks){if(tk&&(dt===tk||dt.indexOf(tk)>=0||tk.indexOf(dt)>=0)){ok=true;break}}if(ok)break}
   if(!ok)continue;
   const sc=(doc.number_of_pages_median?1:0)+(doc.subject&&doc.subject.length?1:0)+(doc.cover_i?1:0);
   if(sc>bs){bs=sc;best=doc}
@@ -20572,10 +20708,18 @@ async function lookupSubject468(t,session,signal){
   if(v)meta={title:v.title||'',subtitle:v.subtitle||'',categories:v.categories||[],subjects:[],description:String(v.description||''),source:'Google Books'};
  }
  if(!meta||!(meta.categories||[]).length){
-  const o=await v468Net.openLibrary({title:String(t.title||''),author:String(t.author||''),limit:'5'},signal);
-  if(o&&o.json){
+  const rawT=String(t.title||'');
+  const cleanT=(window.v469CleanSearchTitle?window.v469CleanSearchTitle(rawT):'')||rawT;
+  let o=await v468Net.openLibrary({title:cleanT,author:String(t.author||''),limit:'5'},signal);
+  let oJson=o&&o.json?o.json:null;
+  let doc=oJson?pickOpenLibrary468(oJson,t):null;
+  if(!doc&&cleanT!==rawT){
+   o=await v468Net.openLibrary({title:rawT,author:String(t.author||''),limit:'5'},signal);
+   oJson=o&&o.json?o.json:null;
+   doc=oJson?pickOpenLibrary468(oJson,t):null;
+  }
+  if(oJson){
    anyOk=true;
-   const doc=pickOpenLibrary468(o.json,t);
    if(doc){
     const sub=(doc.subject||[]).slice(0,40);
     if(!meta)meta={title:doc.title||'',subtitle:'',categories:sub.slice(0,30),subjects:sub,description:'',source:'Open Library'};

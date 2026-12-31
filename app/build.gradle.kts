@@ -101,8 +101,15 @@ android {
         //   과학(뇌·유전자·세포·화석·인공지능…), 문학(유령·괴물·마녀·마법·여신·가면·거울…) 키워드 확대(사용자 실제 10권 10/10).
         // · 자동 분류 스캔 수정: id 없는 책장 도서도 인덱스 키(@idx)로 스캔·적용·되돌리기, 제목 필드 대체(title/bookTitle/name/cleanTitle),
         //   미리보기에 진단 줄 (읽은 책 X · 책장 Y · ID 없음 Z · 키워드 미매칭 W) 표시(v466·v467 모두).
-        versionCode = 33
-        versionName = "4.6.8"
+        // v4.6.9 북쑥: 영어책 온라인 자동 검색 Open Library 수정 —
+        // · Google Books 429 → Open Library ISBN 우선 조회(q=isbn: → isbn=). 제목에 #1·(I Can Read)·앞의 J1/JK3 단계 접두가 있거나 저자가 달라도 ISBN이 맞으면 채택.
+        // · cleanSearchTitle: 괄호(...)[...]{...} · 시리즈/판본 표시 · 앞의 단계 접두(J1·JK3·[J2]·AR 1.5) 제거(Jack·Jungle 같은 단어는 보존).
+        // · 제목+저자 → 정리 제목만 → 메인 제목(:·- 앞) 대체 조회 · pickOpenLibrary 원제목/정리 제목/메인 제목/토큰 겹침(≥2단어·≥60%) 매칭.
+        // · Open Library subject·number_of_pages_median·title·subtitle·publisher 메타 매핑 → kindFromMeta/guessEnKind.
+        // · 건너뜀 사유 분해 표시: (검색 결과 없음 X · 분류 단서 부족 Y · 네트워크 오류 Z) — 실행 중·미리보기 요약 아래.
+        // · v468 분야 온라인 검색의 Open Library 제목 조회에도 정리 제목 사용(0건이면 원제목 재시도).
+        versionCode = 34
+        versionName = "4.6.9"
 
         vectorDrawables {
             useSupportLibrary = true
