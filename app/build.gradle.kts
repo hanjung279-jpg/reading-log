@@ -71,8 +71,13 @@ android {
         applicationId = "com.bookssuk.readinglog"
         minSdk = 24
         targetSdk = 34
-        versionCode = 29
-        versionName = "4.6.4"
+        // v4.6.5 북쑥: v4.6.4 사용자 피드백 버그 수정.
+        // · 홈 '한글책 0권' 수정: w431MonthGroups 에 koCount:0 초기화, w431Monthly 한글책 분기에 g.koCount++ 추가(원인은 권수 누락).
+        // · 기록 탭 B1 3중 중복 수정: 색상 bs453 레벨 배지 1개만 유지하고 베이지 v461-cover-level 배지 제거, v463-bookmeta 는 분야(문학)만 표시.
+        // · 기록 탭에서 숨김처럼 보이던 필터 안내: 분야 필터/기록 유형 탭이 적용 중이면 전체 권수와 함께 안내하고 [전체 보기] 로 바로 해제.
+        //   날짜 변경·하단 '기록' 탭 재진입·홈 달력 날짜 이동 시 분야/기록 유형 필터 자동 초기화.
+        versionCode = 30
+        versionName = "4.6.5"
 
         vectorDrawables {
             useSupportLibrary = true

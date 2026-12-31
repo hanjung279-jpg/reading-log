@@ -6,7 +6,7 @@
 <!-- 우드 라이브러리 · 통합 디자인(한 파일) · v3.9.2 -->
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#fcfaf6">
-<title>북쑥 PREMIUM v4.6.4 · 성장 책장</title>
+<title>북쑥 PREMIUM v4.6.5 · 성장 책장</title>
 <style>
 /*!
  * 독서 기록장 · 화면 스타일 (v1.4.0 통합 디자인)
@@ -725,12 +725,12 @@ function w431Stats(books,eff,lang,a='',z=todayStr()){
  const origin=a||first,months=origin&&days?Math.max(1,(+z.slice(0,4)-+origin.slice(0,4))*12+(+z.slice(5,7)-+origin.slice(5,7))+1):0;
  return {count:rows.length,pages,known:known.length,ar:ars.length?w431Round(ars.reduce((n,x)=>n+x,0)/ars.length):null,avg:known.length?w431Round(pages/known.length):null,daily:days?w431Round(dp/days):null,monthly:months?w431Round(dp/months):null}
 }
-function w431MonthGroups(anchor,mode){const d=new Date(anchor+'T12:00:00'),out=[];for(let i=0;i<(mode==='year'?12:6);i++){const x=mode==='year'?new Date(d.getFullYear(),i,1):new Date(d.getFullYear(),d.getMonth()-5+i,1);out.push({key:x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0'),label:(x.getMonth()+1)+'월',en:0,ko:0,enCount:0,enMin:0,focus:0,casual:0,math:0,total:0})}return out}
+function w431MonthGroups(anchor,mode){const d=new Date(anchor+'T12:00:00'),out=[];for(let i=0;i<(mode==='year'?12:6);i++){const x=mode==='year'?new Date(d.getFullYear(),i,1):new Date(d.getFullYear(),d.getMonth()-5+i,1);out.push({key:x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0'),label:(x.getMonth()+1)+'월',en:0,ko:0,enCount:0,koCount:0,enMin:0,focus:0,casual:0,math:0,total:0})}return out}
 function w431Monthly(books,days,eff,anchor=todayStr(),mode='six'){
  const result=w431MonthGroups(anchor,mode),map=new Map(result.map(g=>[g.key,g]));
  const entry=d=>{d=w431Date(d);return d&&d<=anchor?map.get(d.slice(0,7)):null};
  const math=v=>/(수학|math|연산|산수)/i.test(String(v||''));
- for(const b of w431Unique(books)){const g=entry(eff(b));if(!g)continue;const n=w431Num(b.pages),t=w431Num(b.listenMin);if(b.cat===W431_EN){g.en+=n;g.enCount++}else if(b.cat===W431_KO)g.ko+=n;else if(b.cat===W431_FOCUS){g.focus+=t;g.total+=t}else if(b.cat===W431_CASUAL){g.casual+=t;g.total+=t}}
+ for(const b of w431Unique(books)){const g=entry(eff(b));if(!g)continue;const n=w431Num(b.pages),t=w431Num(b.listenMin);if(b.cat===W431_EN){g.en+=n;g.enCount++}else if(b.cat===W431_KO){g.ko+=n;g.koCount++}else if(b.cat===W431_FOCUS){g.focus+=t;g.total+=t}else if(b.cat===W431_CASUAL){g.casual+=t;g.total+=t}}
  // Direct listening time in existing days is stored net of per-book listening time.
  const daySeen=new Set();for(const d of days){const g=entry(d.date);if(!g||daySeen.has(d.date))continue;daySeen.add(d.date);const cats=d.categories||{};for(const [cat,x] of Object.entries(cats)){const t=w431Num(x.hours)*60+w431Num(x.minutes);g.total+=t;if(cat===W431_EN)g.enMin+=t;if(cat===W431_FOCUS)g.focus+=t;if(cat===W431_CASUAL)g.casual+=t;if(math(cat))g.math+=t}
  const ids=new Set();for(const x of d.studies||[]){const id=x.id==null?'':String(x.id);if(id&&ids.has(id))continue;if(id)ids.add(id);const t=w431Num(x.hours)*60+w431Num(x.minutes);g.total+=t;if(math(x.title||x.name))g.math+=t}}
@@ -12073,7 +12073,7 @@ function myAboutScreen(){
   return '<section class="card"><h2>앱 정보</h2>' +
     '<div class="rows" style="display:grid;gap:6px;font-size:13px">' +
     '<div style="display:flex;justify-content:space-between"><span style="color:#606964">앱</span><b>북쑥</b></div>' +
-    '<div style="display:flex;justify-content:space-between"><span style="color:#606964">버전</span><b>v4.6.4</b></div>' +
+    '<div style="display:flex;justify-content:space-between"><span style="color:#606964">버전</span><b>v4.6.5</b></div>' +
     '<div style="display:flex;justify-content:space-between"><span style="color:#606964">사용자</span><b>' + esc(profile().name) + '</b></div>' +
     '<div style="display:flex;justify-content:space-between"><span style="color:#606964">화면</span><b>' + document.documentElement.clientWidth + ' × ' + document.documentElement.clientHeight + '</b></div></div>' +
     '<p class="muted" style="margin-top:10px">독서 기록·평가·학습 기록은 모두 이 기기 안에만 저장되고 외부로 보내지 않습니다. 구글 AI 모드에 붙여넣는 프롬프트는 보호자가 직접 눌렀을 때만 복사·전송됩니다.</p>' +
@@ -13813,6 +13813,7 @@ function setDate(date) {
   state.v9Date = date;
   if (state.page === 'home') { state.homeDay = date; state.homeAnchor = date.slice(0, 7) + '-01'; }
   else state.date = date;
+  if (state.v463SubjectFilter && state.v463SubjectFilter !== '전체') state.v463SubjectFilter = '전체';
 }
 function rerender() { render(); }
 function openStudyRegister(key) {
@@ -14128,7 +14129,7 @@ function v461Archive(d,p){
  return '<section class="f438-card v461-archive"><div class="f438-head"><h2>'+esc2(period+(scope==='subject'?' 분야별':'')+' 독서 책장')+'</h2><small>'+all.length.toLocaleString('ko-KR')+'권 · '+bookPages(all).toLocaleString('ko-KR')+'쪽</small></div><p class="v461-note">선택한 기간의 독서 도서만 표시합니다. 듣기 기록은 아래 선택 날짜에 표시됩니다.</p>'+(groups.size?[...groups].map(([name,rows])=>{const key=prefix+'|'+scope+'|'+name,limit=limits[key]||60,shown=rows.slice(0,limit);return '<details class="v461-archive-group" open><summary>'+esc2(name)+' <small>'+rows.length.toLocaleString('ko-KR')+'권 · '+bookPages(rows).toLocaleString('ko-KR')+'쪽</small></summary>'+v461Shelf(shown)+(rows.length>limit?'<button class="v461-more" data-v461-more="'+esc2(key)+'">더 보기 ('+shown.length+'/'+rows.length+')</button>':'')+'</details>'}).join(''):'<p class="v461-note">해당 기간에 등록된 독서 도서가 없습니다.</p>')+'</section>';
 }
 
-function f438Feed(m,cat,p){const rows=m.books.filter(b=>b.cat===cat&&(!F438_LANG.slice(0,2).includes(cat)||!state.v463SubjectFilter||state.v463SubjectFilter==='전체'||window.v459?.subject(b)===state.v463SubjectFilter)),listen=F438_LANG.slice(2).includes(cat),mins=m.mins[cat]||0,fold=!!p.folds[cat],label=F438_META[cat][0],ico=F438_META[cat][1];return '<section class="f438-card f438-feed"><div class="f438-head"><h3>'+w428Icon(ico)+label+' <b class="f438-count">'+rows.length+'권</b></h3><div class="f438-feedactions"><button type="button" data-v39="studyRegister|'+cat+'" aria-label="'+label+' 도서 등록">'+w428Icon('plus')+'</button><button type="button" data-v39="f438Fold|'+cat+'" aria-expanded="'+!fold+'" aria-label="'+label+(fold?' 펼치기':' 접기')+'">'+(fold?'펼치기 ▾':'접기 ▴')+'</button></div></div><div class="f438-sumline">'+(!listen?'<span>'+bookPages(rows).toLocaleString('ko-KR')+'쪽</span>':'')+'<button type="button" data-v39="studyDetail|'+cat+'" aria-label="'+label+' 시간 기록">'+w428Icon('clock')+' '+fmtT(mins)+' '+ic('pencil','sm')+'</button></div>'+(!fold?(p.mode==='spine'&&!listen?v461Shelf(rows):'<div class="f438-books '+(p.mode==='spine'?'cover':p.mode)+'">'+rows.map(b=>f438Book(b,p.mode==='spine'?'cover':p.mode,cat)).join('')+'</div>')+(rows.length?'':'<button type="button" class="f438-addbook" data-v39="studyRegister|'+cat+'">'+w428Icon('plus')+' 책 추가</button>')+(listen?'<button class="f438-reuse" type="button" data-v39="f438Reuse|'+cat+'">'+w428Icon('book')+' 읽은 책에서 불러오기</button>':''):'')+'</section>'}
+function f438Feed(m,cat,p){const all=m.books.filter(b=>b.cat===cat),subj=(F438_LANG.slice(0,2).includes(cat)&&state.v463SubjectFilter&&state.v463SubjectFilter!=='전체')?state.v463SubjectFilter:'',rows=subj?all.filter(b=>window.v459?.subject(b)===subj):all,listen=F438_LANG.slice(2).includes(cat),mins=m.mins[cat]||0,fold=!!p.folds[cat],label=F438_META[cat][0],ico=F438_META[cat][1],filterNote=subj?'<div class="v465-filternote"><span>분야 ‘'+esc2(subj)+'’ 필터 적용 중 · 이 날 '+label+' 전체 '+all.length+'권 중 '+rows.length+'권 표시</span><button type="button" class="v465-clearbtn" data-v463="subject" data-v463-arg="전체">전체 보기</button></div>':'';return '<section class="f438-card f438-feed"><div class="f438-head"><h3>'+w428Icon(ico)+label+' <b class="f438-count">'+rows.length+'권</b></h3><div class="f438-feedactions"><button type="button" data-v39="studyRegister|'+cat+'" aria-label="'+label+' 도서 등록">'+w428Icon('plus')+'</button><button type="button" data-v39="f438Fold|'+cat+'" aria-expanded="'+!fold+'" aria-label="'+label+(fold?' 펼치기':' 접기')+'">'+(fold?'펼치기 ▾':'접기 ▴')+'</button></div></div>'+filterNote+'<div class="f438-sumline">'+(!listen?'<span>'+bookPages(rows).toLocaleString('ko-KR')+'쪽</span>':'')+'<button type="button" data-v39="studyDetail|'+cat+'" aria-label="'+label+' 시간 기록">'+w428Icon('clock')+' '+fmtT(mins)+' '+ic('pencil','sm')+'</button></div>'+(!fold?(p.mode==='spine'&&!listen?v461Shelf(rows):'<div class="f438-books '+(p.mode==='spine'?'cover':p.mode)+'">'+rows.map(b=>f438Book(b,p.mode==='spine'?'cover':p.mode,cat)).join('')+'</div>')+(rows.length?'':'<button type="button" class="f438-addbook" data-v39="studyRegister|'+cat+'">'+w428Icon('plus')+' 책 추가</button>')+(listen?'<button class="f438-reuse" type="button" data-v39="f438Reuse|'+cat+'">'+w428Icon('book')+' 읽은 책에서 불러오기</button>':''):'')+'</section>'}
 function f438Info(id){const b=booksAll().find(x=>String(x.id)===id);if(!b)return;if(b.cat==='흘려듣기'&&window.bs462){window.bs462.edit(id);return;}const listen=F438_LANG.slice(2).includes(b.cat),lv=actualBookAR(b),rows=[['저자',b.author],['읽은 날짜',effectiveDates()(b)],['쪽수',b.pages?b.pages+'쪽':''],['도서 평점',f439Score(b)===null?'':'★ '+f439Score(b).toFixed(1)],['북쑥 레벨',window.bs453?.lang(b)==='영어책읽기'&&window.bs453?.level(b)!=null?'B'+window.bs453.level(b):''],['추천 학년',window.bs453?.lang(b)==='한글책읽기'?window.bs453.knownGrade(b):''],['AR 지수',lv===null?'':lv.toFixed(1)],['듣기 시간',listen&&b.listenMin?fmtT(b.listenMin):''],['ISBN',b.isbn],['메모',b.memo]].filter(([,v])=>v);state.v9Sheet={type:'book',id:b.id};sheetOpen(v9SheetHtml('도서 정보','<div class="f438-detail"><span class="f438-cover">'+coverImage(b)+'</span><h3>'+esc2(b.title)+'</h3><button class="btn ghost" type="button" data-v39="f461TitleCover|'+esc2(b.id)+'">'+(b.v461TitleCover===true?'원래 표지 다시 시도':'제목 표지 사용')+'</button>'+rows.map(([l,v])=>'<div class="f438-detailrow"><small>'+l+'</small><b>'+esc2(v)+'</b></div>').join('')+'<div class="row2"><button class="btn primary" type="button" data-v39="f438Edit|'+esc2(b.id)+'">수정</button><button class="btn" type="button" data-v39="f438Delete|'+esc2(b.id)+'">삭제</button></div></div>'));mountCovers(sheetRoot())}
 function f438ReuseRows(q){const o=state.v9Sheet;if(o?.type!=='f438Reuse')return '';const query=String(q||'').trim().toLowerCase(),eff=effectiveDates(),seen=new Set(),rows=loadBooks().filter(b=>b.cat==='영어책읽기'&&(!query||[b.title,b.author,b.isbn].join(' ').toLowerCase().includes(query))).sort((a,b)=>String(eff(b)).localeCompare(String(eff(a)))).filter(b=>{const key=String(b.isbn||'').trim()||String(b.title+'|'+(b.author||'')).toLowerCase();if(seen.has(key))return false;seen.add(key);return true}).slice(0,50);return rows.map(b=>'<button type="button" class="f438-reuserow" data-v39="f438ReuseBook|'+esc2(b.id)+'"><span class="f438-cover">'+coverImage(b)+'</span><span>'+esc2(b.title)+' '+f438BookAR(b)+'</span>'+w428Icon('plus')+'</button>').join('')||'<p>해당 영어책이 없습니다.</p>'}
 function f438Reuse(cat){if(!F438_LANG.slice(2).includes(cat))return;state.v9Sheet={type:'f438Reuse',cat,date:state.date||todayK(),user:String(ACTIVE_USER)};sheetOpen(v9SheetHtml('읽은 책에서 불러오기','<div class="d437-picker"><input id="f438ReuseQuery" placeholder="제목 · 저자 · ISBN" aria-label="등록한 책 검색"><div id="f438ReuseList">'+f438ReuseRows('')+'</div></div>'));mountCovers(sheetRoot())}
@@ -14164,7 +14165,7 @@ function f438View(){
 // v439: compact reading feed; activity definitions are stored in original ACT_KEY.
 function f439Score(b){const n=Number(b?.score);return Number.isFinite(n)&&n>=1&&n<=5?n:null}
 function f439Rating(b){const n=f439Score(b);return n===null?'':'<span class="f439-rating" aria-label="도서 평점 '+n+'점">★ '+n.toFixed(1)+'</span>'}
-function f438Book(b,mode,cat){const title=String(b.title||'제목 없음'),listen=F438_LANG.slice(2).includes(cat),info=listen?(Number(b.listenMin)>0?fmtT(Number(b.listenMin)):''):(Number(b.pages)>0?Number(b.pages).toLocaleString('ko-KR')+'쪽':'');const rating=f439Rating(b),ar=f438BookAR(b),level=v461Level(b);return '<button type="button" class="f438-book" data-v39="f438Book|'+esc2(b.id)+'" aria-label="'+esc2(title)+' 상세 정보'+(f439Score(b)!==null?' · 평점 '+f439Score(b)+'점':'')+'"><span class="f438-cover">'+coverImage(b)+(mode==='list'?'':rating)+'</span>'+(mode==='cover'?'<span class="v461-cover-caption" title="'+esc2(title)+'">'+esc2(title)+'</span>'+(level?'<span class="v461-cover-level">'+esc2(level)+'</span>':''):'<span class="f438-booktext"><span class="f438-title"><span>'+esc2(title)+'</span></span><span class="f439-meta">'+(level?'<small class="v461-cover-level">'+esc2(level)+'</small>':'')+ar+((mode==='list'||listen)&&info?'<small class="f438-info">'+esc2(info)+'</small>':'')+'</span></span>')+(mode==='list'?rating:'')+'</button>'}
+function f438Book(b,mode,cat){const title=String(b.title||'제목 없음'),listen=F438_LANG.slice(2).includes(cat),info=listen?(Number(b.listenMin)>0?fmtT(Number(b.listenMin)):''):(Number(b.pages)>0?Number(b.pages).toLocaleString('ko-KR')+'쪽':'');const rating=f439Rating(b),ar=f438BookAR(b);return '<button type="button" class="f438-book" data-v39="f438Book|'+esc2(b.id)+'" aria-label="'+esc2(title)+' 상세 정보'+(f439Score(b)!==null?' · 평점 '+f439Score(b)+'점':'')+'"><span class="f438-cover">'+coverImage(b)+(mode==='list'?'':rating)+'</span>'+(mode==='cover'?'<span class="v461-cover-caption" title="'+esc2(title)+'">'+esc2(title)+'</span>'+ar:'<span class="f438-booktext"><span class="f438-title"><span>'+esc2(title)+'</span></span><span class="f439-meta">'+ar+((mode==='list'||listen)&&info?'<small class="f438-info">'+esc2(info)+'</small>':'')+'</span></span>')+(mode==='list'?rating:'')+'</button>'}
 function f439Icon(a){return ic(ICON_COLOR[a.icon]||'leaf')}
 function f439Kind(a){return a.d437Kind==='other'?'other':d437ActKind(a)}
 function f439Active(a){return !a.ended&&!a.paused&&!['english','video'].includes(f439Kind(a))}
@@ -17053,7 +17054,7 @@ html:not(.dk) body :is(.v9-av,.v9-uav) :is(.in,.v9-av-ic){color:#81745e!importan
 html:not(.dk) body .v9-usradd{border-top-color:#e8e1d5!important}
 html:not(.dk) body .v9-linkbtn{border-radius:12px;background:#f7f3eb!important}
 html:not(.dk) body #wood25Status{background:#fff!important;color:#766d60!important;font-size:11px!important;padding:3px 5px!important;border:0!important}
-body #wood25Status::before{content:"v4.6.4 · ";color:var(--sub);font-weight:500}
+body #wood25Status::before{content:"v4.6.5 · ";color:var(--sub);font-weight:500}
 html:not(.dk) body :is(.aq407-header,.so409-dialoghead,.wp-head,.p412-tools){background:#fff!important;color:#514a40!important;border-color:#e8e1d5!important}
 html:not(.dk) body #app :is(.br416-status,.la413-summary,.home-week-activities span){background:#eee8dc!important;color:#81745e!important}
 html:not(.dk) body #app :is(.br416-more,.v9-more,.so409-back){color:#81745e!important}
@@ -19549,8 +19550,14 @@ function homePanel(){
 }
 function recordHeader(){
  const selected=state.v463RecordFilter||'전체';
+ const eff=effectiveDates(),nowT=todayStr(),d=/^\d{4}-\d{2}-\d{2}$/.test(String(state.date||''))?state.date:nowT,dayBooks=loadBooks().filter(b=>(eff(b)||'')===d),cnt=c=>dayBooks.filter(b=>b.cat===c).length;
+ const subj=(state.v463SubjectFilter&&state.v463SubjectFilter!=='전체')?state.v463SubjectFilter:'';
+ const dose=dayBooks.filter(b=>[KO,EN].includes(b.cat)),subjShown=subj?dose.filter(b=>window.v459?.subject(b)===subj).length:dose.length;
+ let note='';
+ if(selected!=='전체')note+='<span>‘'+E(selected===KO?'한글책':selected===EN?'영어책':selected)+'’ 기록만 보는 중 · 이 날 기록: 한글책 '+cnt(KO)+'권 · 영어책 '+cnt(EN)+'권 · 집중듣기 '+cnt(FO)+'권 · 흘려듣기 '+cnt(CA)+'권</span><button type="button" class="v465-clearbtn" data-v463="recordFilter" data-v463-arg="전체">전체 유형 보기</button>';
+ if(subj)note+='<span>분야 ‘'+E(subj)+'’ 필터 적용 중 · 이 날 도서 '+dose.length+'권 중 '+subjShown+'권 표시</span><button type="button" class="v465-clearbtn" data-v463="subject" data-v463-arg="전체">전체 분야 보기</button>';
  return '<section class="v463-recordhead"><div class="v463-heading"><h1>독서·학습 기록</h1>'+button('기록 입력','open',selected==='전체'?KO:selected,'plus','v463-primary')+'</div>'+
- tabBar(selected,'recordFilter')+'<div class="v463-links" style="margin-top:7px">'+button('전체 기록','recordFilter','전체')+button('학습 기록','study','','notes')+button('바코드','startBarcode','','scan')+button('바코드 없는 도서','startPhoto','','photo')+'</div>'+subjectBar()+'</section>';
+ tabBar(selected,'recordFilter')+'<div class="v463-links" style="margin-top:7px">'+button('전체 기록','recordFilter','전체')+button('학습 기록','study','','notes')+button('바코드','startBarcode','','scan')+button('바코드 없는 도서','startPhoto','','photo')+'</div>'+subjectBar()+(note?'<div class="v465-filternote">'+note+'</div>':'')+'</section>';
 }
 function shelfHeader(){
  return '<section class="v463-heading"><div><h1>도서 관리</h1></div><div class="v463-links">'+button('책 등록','shelfStart','','plus','v463-primary')+button('바코드','shelfBarcode','','scan')+button('표지·연속 촬영','shelfPhoto','','photo')+'</div></section>';
@@ -19582,7 +19589,7 @@ function enhance(){
  const recordCards=app.querySelectorAll('.f438-books.cover .f438-book,.f438-books.feed .f438-book');const bookMap=recordCards.length?new Map(loadBooks().map(b=>[String(b.id),b])):new Map();recordCards.forEach(el=>{
   const id=(el.dataset.v39||'').split('|')[1];if(!id||el.querySelector('.v463-bookmeta'))return;
   const b=bookMap.get(id);if(!b||![KO,EN].includes(b.cat))return;
-  const meta=document.createElement('small');meta.className='v463-bookmeta';meta.textContent=[window.v459?.subject(b),v461Level(b)].filter(Boolean).join(' · ');el.append(meta);
+  const meta=document.createElement('small');meta.className='v463-bookmeta';meta.textContent=window.v459?.subject(b)||'';el.append(meta);
  });
 }
 const previousRender=render;
@@ -19608,7 +19615,7 @@ document.addEventListener('click',e=>{
  if(a==='open')startRegistration(v||KO,'read');
  else if(a==='close')closeModal();
  else if(a==='records'){state.page='records';render();window.scrollTo(0,0)}
- else if(a==='day'){state.date=v;state.v9Date=v;state.page='records';state.v463RecordFilter='전체';render();window.scrollTo(0,0)}
+ else if(a==='day'){state.date=v;state.v9Date=v;state.page='records';state.v463RecordFilter='전체';state.v463SubjectFilter='전체';render();window.scrollTo(0,0)}
  else if(a==='recordFilter'){state.v463RecordFilter=state.v463RecordFilter===v&&v!=='전체'?'전체':v;render()}
  else if(a==='subject'){state.v463SubjectFilter=v;render()}
  else if(a==='study')quickStudy();
@@ -19629,6 +19636,7 @@ document.addEventListener('click',e=>{
  else if(a==='manual')acts.manual()
  else if(a==='save')saveDraft();
 },true);
+document.addEventListener('click',e=>{const n=e.target.closest&&e.target.closest('#bottomNav [data-nav="records"]');if(n){state.v463SubjectFilter='전체';state.v463RecordFilter='전체'}},true);
 document.addEventListener('input',e=>{if(e.target.id==='v463LocalQ'){localQuery=e.target.value;drawLocal()}});
 document.addEventListener('keydown',e=>{
  if(!overlay||document.querySelector('dialog[open],.modal.show,.v9-sheet'))return;
@@ -19816,4 +19824,9 @@ if(typeof woodShelfReady!=='undefined'&&woodShelfReady)render();
 })();
 
 </script>
+<style id="v465-fix-style">
+html body #app .v465-filternote{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin:6px 0 2px;padding:8px 10px;border:1px solid #e5dfd4;background:#f3efe7;border-radius:12px;font-size:12px;line-height:1.45;color:#655c50;min-width:0;overflow-wrap:anywhere}
+html body #app .v465-filternote>span{flex:1 1 180px;min-width:0}
+html body #app .v465-clearbtn{flex:none;min-height:30px!important;padding:3px 10px!important;border:1px solid #d5ccbc!important;border-radius:9px!important;background:#fffdf9!important;color:#524735!important;font-size:12px!important;font-weight:500!important;line-height:1.3!important;white-space:nowrap}
+</style>
 </html>
