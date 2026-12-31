@@ -83,8 +83,18 @@ android {
         // · AI 일괄 등록(br425): JSON subject/domain/category/분야 파싱, 없으면 자동 추정, 카드마다 [문학][수학][과학][사회][기타][미분류] 칩,
         //   등록 시 v463Subject·domain 저장, 복사용 AI 프롬프트에 subject 항목 추가.
         // · 설정 → 데이터 관리 → '분야 자동 분류': 과거 미분류 도서 미리보기(권수 요약) → 적용(books+shelf 저장) → 되돌리기(Undo), confirm/alert 없음.
-        versionCode = 31
-        versionName = "4.6.6"
+        // v4.6.7 북쑥: 영어책 '책 종류' 자동 분류 + 온라인 제목/ISBN 검색 + 전체 연도(날짜 미확인 포함) 일괄 정리.
+        // · 영어책 책 종류(그림책·그림책 같은 리더스북·리더스북·챕터북·소설책·지식책) 자동 판별(v467GuessEnglishBookKind):
+        //   시리즈/제목 키워드(National Geographic Kids, I Can Read, Magic Tree House, Harry Potter, Very Hungry Caterpillar 등) + 쪽수 + 분야(과학/사회/기타→지식책).
+        //   기존에 지정된 책 종류는 절대 덮어쓰지 않음. 읽은 책+읽을 책, 연도 제한 없이 날짜 미확인 도서까지 스캔.
+        // · 설정 → 분야 자동 분류: [미분류 도서 자동 분류](분야) 아래 [영어책 책 종류 자동 분류] 추가.
+        //   ① 제목·시리즈로 자동 분류(오프라인): 미리보기 요약(권수·종류별·연도별 분포) → 적용 → 되돌리기
+        //   ② 미분류 영어책 온라인 자동 검색: 검색 범위(날짜 있는 책만/전체(날짜 미확인 포함)), 진행률 M / N권 + 중단,
+        //      Google Books·Open Library categories/pageCount/description 으로 책 종류·분야 제안 → 미리보기 → 적용 → 되돌리기.
+        //      네트워크 오류/오프라인은 건너뜀 권수만 안내(앱 멈춤 없음).
+        // · 분야 자동 분류(v466)에도 연도별 분포(YYYY년·날짜 미확인) 표시, 대용량(1만 권대) O(N) 적용/되돌리기 최적화.
+        versionCode = 32
+        versionName = "4.6.7"
 
         vectorDrawables {
             useSupportLibrary = true

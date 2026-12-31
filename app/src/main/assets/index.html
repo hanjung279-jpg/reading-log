@@ -6,7 +6,7 @@
 <!-- 우드 라이브러리 · 통합 디자인(한 파일) · v3.9.2 -->
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#fcfaf6">
-<title>북쑥 PREMIUM v4.6.6 · 성장 책장</title>
+<title>북쑥 PREMIUM v4.6.7 · 성장 책장</title>
 <style>
 /*!
  * 독서 기록장 · 화면 스타일 (v1.4.0 통합 디자인)
@@ -12081,7 +12081,7 @@ function myAboutScreen(){
   return '<section class="card"><h2>앱 정보</h2>' +
     '<div class="rows" style="display:grid;gap:6px;font-size:13px">' +
     '<div style="display:flex;justify-content:space-between"><span style="color:#606964">앱</span><b>북쑥</b></div>' +
-    '<div style="display:flex;justify-content:space-between"><span style="color:#606964">버전</span><b>v4.6.6</b></div>' +
+    '<div style="display:flex;justify-content:space-between"><span style="color:#606964">버전</span><b>v4.6.7</b></div>' +
     '<div style="display:flex;justify-content:space-between"><span style="color:#606964">사용자</span><b>' + esc(profile().name) + '</b></div>' +
     '<div style="display:flex;justify-content:space-between"><span style="color:#606964">화면</span><b>' + document.documentElement.clientWidth + ' × ' + document.documentElement.clientHeight + '</b></div></div>' +
     '<p class="muted" style="margin-top:10px">독서 기록·평가·학습 기록은 모두 이 기기 안에만 저장되고 외부로 보내지 않습니다. 구글 AI 모드에 붙여넣는 프롬프트는 보호자가 직접 눌렀을 때만 복사·전송됩니다.</p>' +
@@ -12091,7 +12091,7 @@ function mySub(key){
   const head = (title) => '<div class="my-subhead"><button type="button" class="my-back" data-my="back">‹ 설정</button><h1>' + title + '</h1></div>';
   if (key === 'goal') return '<div class="my-wrap">' + head('독서목표') + '<div class="my-subbody v26-my"><section class="card">' + v26Goals() + '</section></div></div>';
   if (key === 'audit') return '<div class="my-wrap">' + head('도서 점검') + '<div class="my-subbody v26-my"><section class="card"><h2>도서 데이터 점검</h2><div id="v26AuditBody">도서 현황을 계산하는 중…</div><p class="muted">AR 미확인·표지·쪽수·저자가 비어 있는 책을 찾아 채울 수 있게 보여 줍니다.</p></section></div></div>';
-  if (key === 'autosubj') return '<div class="my-wrap">' + head('분야 자동 분류') + '<div class="my-subbody"><section class="card"><h2>미분류 도서 자동 분류</h2><p class="muted">저장된 전체 도서(읽은 책·읽을 책) 중 분야가 비어 있거나 미분류인 책의 제목·부제·시리즈·독서 유형·출판사를 보고 <b>수학 → 과학 → 사회 → 기타 → 문학</b> 순서로 분야를 추천합니다. 이미 문학·수학·과학·사회·기타로 직접 지정한 책은 바꾸지 않습니다. 미리보기에서 권수를 확인한 뒤 적용하고, 적용 직후 되돌릴 수 있습니다.</p><div id="v466AutoPanel"></div></section></div></div>';
+  if (key === 'autosubj') return '<div class="my-wrap">' + head('분야 자동 분류') + '<div class="my-subbody"><section class="card"><h2>미분류 도서 자동 분류</h2><p class="muted">저장된 전체 도서(읽은 책·읽을 책) 중 분야가 비어 있거나 미분류인 책을 연도 제한 없이(2024년 이전·날짜 미확인 포함) 제목·부제·시리즈·독서 유형·출판사를 보고 <b>수학 → 과학 → 사회 → 기타 → 문학</b> 순서로 분야를 추천합니다. 미리보기에 연도별 분포를 함께 보여 주며, 이미 문학·수학·과학·사회·기타로 직접 지정한 책은 바꾸지 않습니다. 적용 직후 되돌릴 수 있습니다.</p><div id="v466AutoPanel"></div></section><section class="card" id="v467EnCard"><h2>영어책 책 종류 자동 분류</h2><p class="muted">영어책의 <b>책 종류</b>(그림책·그림책 같은 리더스북·리더스북·챕터북·소설책·지식책)가 비어 있거나 미분류인 책을 제목·시리즈·쪽수·분야 단서로 자동 분류합니다. 날짜가 없는 책까지 전체 저장 도서가 대상이며, 이미 지정한 책 종류는 바꾸지 않습니다. ① 제목·시리즈로 자동 분류(오프라인) ② 미분류 영어책 온라인 자동 검색(Google Books·Open Library) 중 필요한 방법을 쓰고, 미리보기 → 적용 → 되돌리기 순서로 진행합니다.</p><div id="v467EnPanel"></div></section></div></div>';
   if (key === 'excel') return '<div class="my-wrap">' + head('엑셀 가져오기') + '<div class="my-subbody">' + mySection('엑셀·CSV 가져오기') + '</div></div>';
   if (key === 'backup' || key === 'storage') return '<div class="my-wrap">' + head('저장·백업·복원') + '<div class="my-subbody">' + myBackupScreen() + '</div></div>';
   if (key === 'users') return '<div class="my-wrap">' + head('사용자 관리') + '<div class="my-subbody">' + userPanel() + mySection('기록장 설정') + '</div></div>';
@@ -17063,7 +17063,7 @@ html:not(.dk) body :is(.v9-av,.v9-uav) :is(.in,.v9-av-ic){color:#81745e!importan
 html:not(.dk) body .v9-usradd{border-top-color:#e8e1d5!important}
 html:not(.dk) body .v9-linkbtn{border-radius:12px;background:#f7f3eb!important}
 html:not(.dk) body #wood25Status{background:#fff!important;color:#766d60!important;font-size:11px!important;padding:3px 5px!important;border:0!important}
-body #wood25Status::before{content:"v4.6.6 · ";color:var(--sub);font-weight:500}
+body #wood25Status::before{content:"v4.6.7 · ";color:var(--sub);font-weight:500}
 html:not(.dk) body :is(.aq407-header,.so409-dialoghead,.wp-head,.p412-tools){background:#fff!important;color:#514a40!important;border-color:#e8e1d5!important}
 html:not(.dk) body #app :is(.br416-status,.la413-summary,.home-week-activities span){background:#eee8dc!important;color:#81745e!important}
 html:not(.dk) body #app :is(.br416-more,.v9-more,.so409-back){color:#81745e!important}
@@ -19888,8 +19888,10 @@ function storedSubject(b){
  return '미분류';
 }
 function guess(b){return typeof v463GuessSubject==='function'?v463GuessSubject(b.title,b.subtitle,b.series,b.bookKind,b.publisher):'미분류'}
+function yearOf466(b){let d='';try{d=importDate(b&&b.date)}catch(e){}if(d)return d.slice(0,4);const m=String((b&&b.date)||'').match(/^(\d{4})/);return m?m[1]:'미확인'}
+function yearsLine466(years){if(!years)return '';const keys=Object.keys(years).filter(k=>/^\d{4}$/.test(k)&&years[k]>0).sort();const parts=keys.map(k=>k+'년 '+years[k]+'권');if(years['미확인']>0)parts.push('날짜 미확인 '+years['미확인']+'권');return parts.join(' · ')}
 function scan(){
- const items=[], counts={};ORDER.forEach(k=>counts[k]=0);
+ const items=[], counts={}, years={};ORDER.forEach(k=>counts[k]=0);
  let unclassified=0, manualSkipped=0, remain=0;
  const visit=(store,list)=>{
   for(const b of list||[]){
@@ -19900,20 +19902,22 @@ function scan(){
    if(!b.id){remain++;continue}
    const g=guess(b);
    if(!ORDER.includes(g)){remain++;continue}
-   counts[g]++;items.push({store,id:String(b.id),title:String(b.title||'제목 없음'),to:g});
+   const y=yearOf466(b);years[y]=(years[y]||0)+1;
+   counts[g]++;items.push({store,id:String(b.id),title:String(b.title||'제목 없음'),to:g,year:y});
   }
  };
  visit('books',loadBooks());visit('shelf',loadShelf());
- return {items,counts,unclassified,manualSkipped,remain,can:items.length,at:Date.now()};
+ return {items,counts,years,unclassified,manualSkipped,remain,can:items.length,at:Date.now()};
 }
 function applyPlan(){
  if(!preview||!preview.items.length)return;
  const stamps=[];
  const applyTo=(store,list,save)=>{
   let changed=false;
+  const byId=new Map(list.map(x=>[String(x.id),x]));
   for(const it of preview.items){
    if(it.store!==store)continue;
-   const b=list.find(x=>String(x.id)===it.id);if(!b||isManual(b))continue;
+   const b=byId.get(it.id);if(!b||isManual(b))continue;
    stamps.push({store,id:it.id,v463Subject:b.v463Subject,v459Subject:b.v459Subject,domain:b.domain,v463Manual:b.v463Manual,v459Manual:b.v459Manual,v466Auto:b.v466Auto});
    b.v463Subject=it.to;b.domain=it.to;b.v466Auto=true;changed=true;
   }
@@ -19933,9 +19937,10 @@ function undoLast(){
  const stamps=undo.stamps.slice();
  const restore=(store,list,save)=>{
   let changed=false;
+  const byId=new Map(list.map(x=>[String(x.id),x]));
   for(const s of stamps){
    if(s.store!==store)continue;
-   const b=list.find(x=>String(x.id)===s.id);if(!b)continue;
+   const b=byId.get(s.id);if(!b)continue;
    for(const k of ['v463Subject','v459Subject','domain','v463Manual','v459Manual','v466Auto']){
     if(s[k]===undefined)delete b[k];else b[k]=s[k];
    }
@@ -19958,12 +19963,13 @@ function previewHtml(){
  if(p.can)sum+=' · '+countsLine(p.counts);
  if(p.remain)sum+=' · 제목만으로 판단 어려움 '+p.remain+'권(미분류 유지)';
  if(p.manualSkipped)sum+=' · 직접 지정 '+p.manualSkipped+'권 제외';
+ const yl=yearsLine466(p.years);
  let list='';
  if(p.items.length){
   const shown=p.items.slice(0,300);
   list='<details><summary>분류 대상 도서 보기 ('+p.items.length+'권'+(p.items.length>shown.length?' · 상위 '+shown.length+'권 표시':'')+')</summary><div class="v466-list">'+shown.map(it=>'<div class="v466-item"><b>'+escH(it.title)+'</b><span>'+escH(it.to)+'</span></div>').join('')+'</div></details>';
  }
- return '<div class="v466-auto"><p class="v466-sum" role="status"><b>'+escH(sum)+'</b></p>'+list+'<div class="v466-actions"><button type="button" class="btn primary" data-v466="apply" '+(p.can?'':'disabled')+'>'+(p.can?'적용 ('+p.can+'권)':'적용할 도서 없음')+'</button><button type="button" class="btn" data-v466="close">닫기</button></div></div>';
+ return '<div class="v466-auto"><p class="v466-sum" role="status"><b>'+escH(sum)+'</b></p>'+(yl?'<p class="v466-years" role="note">연도별 분류 대상: '+escH(yl)+'</p>':'')+list+'<div class="v466-actions"><button type="button" class="btn primary" data-v466="apply" '+(p.can?'':'disabled')+'>'+(p.can?'적용 ('+p.can+'권)':'적용할 도서 없음')+'</button><button type="button" class="btn" data-v466="close">닫기</button></div></div>';
 }
 function appliedHtml(){
  const r=lastResult||{count:0,counts:{}};
@@ -19991,6 +19997,366 @@ document.addEventListener('click',e=>{
  else if(a==='close'){phase='idle';preview=null;renderPanel()}
 });
 window.v466Auto={scan,apply:applyPlan,undo:undoLast,storedSubject,guess,isManual,phase:()=>phase,preview:()=>preview,undoState:()=>undo,renderPanel};
+})();
+</script>
+<style id="v467-en-style">
+html body #app .v466-years{margin:0;padding:8px 11px;border:1px dashed #ddd2bd;border-radius:12px;background:#fbf7ef;font-size:12px;line-height:1.5;color:#6a5f4e;overflow-wrap:anywhere}
+html body #app .v467-scope{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+html body #app .v467-scope .v467-scope-lbl{font-size:12px;color:#766d60;margin-right:2px}
+html body #app .v467-scope-btn{min-height:36px!important;padding:4px 10px!important;border-radius:9px!important;border:1px solid #e5dfd4!important;background:#f7f3eb!important;color:#655c50!important;font:inherit;font-size:12px!important;cursor:pointer}
+html body #app .v467-scope-btn.on{background:#e4d9c6!important;color:#524735!important;border-color:#c7b69d!important;font-weight:600!important}
+html body #app .v467-progress{height:10px;border-radius:6px;background:#eee7da;overflow:hidden}
+html body #app .v467-progress>i{display:block;height:100%;width:0;background:#b39a6b}
+html body #app .v466-auto .v466-item .v467-sub{color:#8a7c66;font-weight:500;font-size:11px;margin-left:4px;white-space:nowrap}
+html body #app .v467-note{margin:0;font-size:12px;line-height:1.5;color:#766d60;overflow-wrap:anywhere}
+@media (max-width:420px){html body #app .v467-scope-btn{flex:1 1 130px}}
+</style>
+<script id="v467-en-kind">
+(function(){
+'use strict';
+/* v4.6.7: 영어책 책 종류(그림책·그림책 같은 리더스북·리더스북·챕터북·소설책·지식책) 자동 분류.
+ * ① 오프라인: 제목·시리즈·쪽수·분야 단서 즉시 판별. ② 온라인: Google Books·Open Library 제목·ISBN 검색.
+ * 연도 제한 없이 날짜 미확인 책까지 전체 저장 도서(읽은 책+읽을 책) 대상. 이미 지정된 책 종류는 덮어쓰지 않음. */
+const KINDS=['그림책','그림책 같은 리더스북','리더스북','챕터북','소설책','지식책'];
+const RX={
+ novel:/\bharry\s+potter\b|\bpercy\s+jackson\b|\bchronicles\s+of\s+narnia\b|\bnarnia\b|\broald\s+dahl\b|\bmatilda\b|\bcharlie\s+and\s+the\s+chocolate\s+factory\b|\bthe\s+bfg\b|\bthe\s+witches\b|\bholes\b|\bwonder\b(?!\s+why)|\bcharlotte['’]?s\s+web\b|\bthe\s+tale\s+of\s+despereaux\b|\bdespereaux\b|\bfrindle\b|\bhatchet\b|\bisland\s+of\s+the\s+blue\s+dolphins\b|\bnewbery\b|\bnovel\b/i,
+ chapter:/\bmagic\s+tree\s+house\b|\bmercy\s+watson\b|\bnate\s+the\s+great\b|\bcam\s+jansen\b|\bjunie\s+b\.?\s+jones\b|\bjudy\s+moody\b|\bivy\s*(?:\+|and)\s*bean\b|\bdragon\s+masters\b|\bowl\s+diaries\b|\bunicorn\s+diaries\b|\bzoey\s+and\s+sassafras\b|\bbad\s+guys\b|\bdog\s+man\b|\bcaptain\s+underpants\b|\bdiary\s+of\s+a\s+wimpy\s+kid\b|\bgeronimo\s+stilton\b|\bboxcar\s+children\b|\ba\s+to\s+z\s+mysteries\b|\bhorrid\s+henry\b|\bflat\s+stanley\b|\bclementine\b|\bramona\b/i,
+ know:/\bnational\s*geographic\b|\bnat\s*geo\b|\blet'?s[\s-]*read[\s-]*and[\s-]*find[\s-]*out\b|\bwho\s+(?:was|is)\b|\bwhat\s+was\b|\bi\s+wonder\s+why\b|\bmagic\s+school\s+bus\b/i,
+ pic:/\bgoodnight\s+moon\b|\bbrown\s+bear\b|\bvery\s+hungry\s+caterpillar\b|\bwhere\s+the\s+wild\s+things\s+are\b|\bcurious\s+george\b|\bcorduroy\b|\bclifford\b|\bdr\.?\s*seuss\b|\bpicture\s+book\b|\bboard\s+book\b/i,
+ picReader:/\belephant\s*(?:&|and)\s*piggie\b|\bmo\s+willems\b|\bbiscuit\b|\bpete\s+the\s+cat\b|\bfly\s+guy\b|\bfrog\s+and\s+toad\b|\blittle\s+bear\b|\bhenry\s+and\s+mudge\b|\bworld\s+of\s+reading\b|\bpenguin\s+young\s+readers?\b/i,
+ fox:/\bat\s+night\b|\bhas\s+a\s+problem\b|\bthe\s+tiger\b|\bversus\b|\bvs\.?\b|\bis\s+late\b|\bplays\s+ball\b|\bwants\s+to\s+fly\b|\bout\s+of\s+time\b|\btabor\b/i,
+ reader:/\boxford\s+reading\s+tree\b|\busborne\s+(?:first|young)\s+reading\b|\bscholastic\s+readers?\b|\bread\s+it\s+yourself\b|\bphonics\b|\bdk\s+readers?\b/i,
+ iCanRead:/\bi\s+can\s+read\b/i,
+ stepInto:/\bstep\s+into\s+reading\b/i,
+ readyToRead:/\bready[\s-]*to[\s-]*read\b/i,
+ topic:/\bencyclopedia\b|\batlas\b|\bbiography\b|\bfacts?\b|\bguide\s+to\b|\bplanet\b|\bspace\b|\bsolar\s+system\b|\bdinosaur(?:s)?\b|\banimals?\b|\bweather\b|\b(?:human\s+)?body\b|\bocean\b|\bearth\b|\bscience\b|\bhistory\b|\bgeography\b/i,
+ chapterWord:/\bchapter|mystery|diary\b/i
+};
+function subjectOfEn(b){try{if(window.v459&&typeof v459.subject==='function')return v459.subject(b)}catch(e){}return String((b&&(b.v463Subject||b.domain))||'미분류')}
+function guessEnKind(b){
+ if(!b)return '';
+ const title=String(b.title||''),series=String(b.series||''),sub=String(b.subtitle||''),author=String(b.author||''),pub=String(b.publisher||b.pub||'');
+ const pages=Math.max(0,Number(b.pages)||0);
+ const hay=(title+' '+series+' '+sub).replace(/\s+/g,' ').trim();
+ const hayW=(hay+' '+author+' '+pub).trim();
+ if(!hay)return '';
+ if(RX.novel.test(hayW))return '소설책';
+ if(RX.chapter.test(hayW))return '챕터북';
+ if(RX.know.test(hayW))return '지식책';
+ if(RX.pic.test(hayW))return '그림책';
+ if(RX.iCanRead.test(hayW))return /level\s*(?:2|3)\b|\blevel\s+(?:two|three)\b/i.test(hayW)?'리더스북':'그림책 같은 리더스북';
+ if(RX.stepInto.test(hayW)){const m=hayW.match(/\bstep\s*(?:into\s+reading\s*)?([1-5])\b/i);return m&&Number(m[1])>=3?'리더스북':'그림책 같은 리더스북'}
+ if(RX.readyToRead.test(hayW))return /level\s*(?:2|3)\b/i.test(hayW)?'리더스북':'그림책 같은 리더스북';
+ if(RX.picReader.test(hayW))return '그림책 같은 리더스북';
+ if(/\bfox\b/i.test(hay)&&RX.fox.test(hayW))return '그림책 같은 리더스북';
+ if(RX.reader.test(hayW)){if(/\bdk\s+readers?\b/i.test(hayW))return subjectOfEn(b)==='문학'?'리더스북':'지식책';return '리더스북'}
+ const subj=subjectOfEn(b);
+ if(subj==='과학'||subj==='사회'||subj==='기타')return '지식책';
+ if(RX.topic.test(hay)&&(pages===0||pages>=24))return '지식책';
+ if(pages>=150)return '소설책';
+ if(pages>=50&&pages<150&&RX.chapterWord.test(hay))return '챕터북';
+ if(pages>=1&&pages<=40&&(subj==='문학'||subj==='미분류'||!subj))return '그림책';
+ return '';
+}
+function kindFromMeta(meta){
+ if(!meta)return '';
+ const cats=(meta.categories||[]).join(' ');
+ const subjTxt=(meta.subjects||[]).slice(0,40).join(' ');
+ const catTxt=(cats+' '+subjTxt).toLowerCase();
+ const desc=String(meta.description||'').toLowerCase();
+ const pages=Math.max(0,Number(meta.pageCount)||0);
+ const titleHay=String(meta.title||'')+' '+String(meta.subtitle||'');
+ const hay=(titleHay+' '+desc.slice(0,700)).toLowerCase();
+ if(/\bharry\s+potter\b|\bpercy\s+jackson\b|\bnarnia\b/.test(hay))return '소설책';
+ if(RX.chapter.test(hay))return '챕터북';
+ if(RX.know.test(hay))return '지식책';
+ if(RX.pic.test(hay))return '그림책';
+ if(RX.picReader.test(hay))return '그림책 같은 리더스북';
+ if(RX.iCanRead.test(hay)||RX.stepInto.test(hay)||RX.readyToRead.test(hay)||RX.reader.test(hay))return /level\s*[23]|step\s*3|young\s+reading/.test(hay)?'리더스북':'그림책 같은 리더스북';
+ const nonfic=/non[\s-]*fiction|science|history|biography|autobiography|reference|encyclopedia|nature|animals|juvenile\s+literature|technology|engineering|mathematics|social|geography|earth\s+sciences|health|travel|computers|true\s+crime/.test(catTxt);
+ const ficTxt=catTxt.replace(/non[\s-]*fiction/g,' ');
+ const fic=/fiction|fantasy|adventure|humor|humour|mystery|comics|graphic/.test(ficTxt);
+ if(nonfic&&!(fic&&/juvenile\s+fiction/.test(catTxt)))return '지식책';
+ if(pages>=150)return '소설책';
+ if(pages>=50)return '챕터북';
+ const readerHint=/beginning\s+reader|early\s+reader|level\s*\d|step\s+into\s+reading|i\s+can\s+read|ready[\s-]*to[\s-]*read|easy[\s-]*to[\s-]*read|easy\s+reader|grades?\s*[k1]/.test(desc);
+ if(readerHint)return pages>32?'리더스북':'그림책 같은 리더스북';
+ if(pages>=1)return '그림책';
+ return '';
+}
+function subjectFromMeta(meta){
+ if(!meta)return '미분류';
+ const c1=v463Category((meta.categories||[]).join(' '));if(c1!=='미분류')return c1;
+ const c2=v463Category((meta.subjects||[]).slice(0,30).join(' ').slice(0,800));if(c2!=='미분류')return c2;
+ return v463Category(String(meta.description||'').slice(0,240));
+}
+function yearOf(b){let d='';try{d=typeof importDate==='function'?importDate(b&&b.date):''}catch(e){}if(d)return d.slice(0,4);const m=String((b&&b.date)||'').match(/^(\d{4})/);return m?m[1]:'미확인'}
+function yearsLine(years){if(!years)return '';const keys=Object.keys(years).filter(k=>/^\d{4}$/.test(k)&&years[k]>0).sort();const parts=keys.map(k=>k+'년 '+years[k]+'권');if(years['미확인']>0)parts.push('날짜 미확인 '+years['미확인']+'권');return parts.join(' · ')}
+function kindsLine(c){c=c||{};return KINDS.map(k=>k+' '+(c[k]||0)+'권').join(', ')}
+let mode='idle',preview=null,undo=null,lastResult=null,lastUndo=0,scope='dated';
+let running=false,stopReq=false,aborters=[],run=null,lastPaint=0,paintTimer=null;
+function escH(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function enScan(scopeMode){
+ const datedOnly=scopeMode==='dated';
+ const items=[],targets=[],counts={};KINDS.forEach(k=>counts[k]=0);
+ const years={};let unclassified=0,excludedUndated=0,remain=0,englishTotal=0,classified=0;
+ const visit=(store,list)=>{
+  for(const b of list||[]){
+   if(!b||b.cat!=='영어책읽기')continue;
+   englishTotal++;
+   if(kindOf(b)!=='미분류'){classified++;continue}
+   const y=yearOf(b);
+   if(datedOnly&&y==='미확인'){excludedUndated++;continue}
+   unclassified++;
+   if(!b.id){remain++;continue}
+   targets.push({store,id:String(b.id),title:String(b.title||'제목 없음'),author:String(b.author||''),isbn:normalizeIsbn(b.isbn||''),pages:Math.max(0,Number(b.pages)||0),year:y});
+   const g=guessEnKind(b);
+   if(KINDS.includes(g)){counts[g]++;years[y]=(years[y]||0)+1;items.push({store,id:String(b.id),title:String(b.title||'제목 없음'),to:g,year:y})}
+   else remain++;
+  }
+ };
+ visit('books',loadBooks());visit('shelf',loadShelf());
+ return {items,targets,counts,years,unclassified,excludedUndated,remain,englishTotal,classified,can:items.length,scope:scopeMode||'all',at:Date.now()};
+}
+function offlinePreview(){const p=enScan('all');preview=Object.assign({source:'offline'},p);mode='preview';renderPanel()}
+function idleHtml(){
+ return '<div class="v466-auto v467-en">'
+ +'<p class="v466-sum">아직 실행하지 않았습니다. <b>제목·시리즈로 자동 분류</b>는 오프라인에서 즉시 미리보기를 보여 주고, <b>온라인 자동 검색</b>은 제목·ISBN으로 Google Books·Open Library를 조회해 책 종류와 분야를 제안합니다.</p>'
+ +'<div class="v467-scope" role="group" aria-label="온라인 검색 범위"><span class="v467-scope-lbl">온라인 검색 범위</span><button type="button" class="v467-scope-btn'+(scope==='dated'?' on':'')+'" data-v467-scope="dated" aria-pressed="'+(scope==='dated')+'">날짜 있는 책만</button><button type="button" class="v467-scope-btn'+(scope==='all'?' on':'')+'" data-v467-scope="all" aria-pressed="'+(scope==='all')+'">전체(날짜 미확인 포함)</button></div>'
+ +'<div class="v466-actions"><button type="button" class="btn primary" data-v467="offline">제목·시리즈로 자동 분류(오프라인)</button><button type="button" class="btn" data-v467="online">미분류 영어책 온라인 자동 검색</button></div>'
+ +'</div>';
+}
+function offlinePreviewHtml(p){
+ p=p||enScan('all');
+ let sum='전체 미분류 영어책 '+p.unclassified+'권 중 '+p.can+'권 분류 가능';
+ if(p.can)sum+=' · '+kindsLine(p.counts);
+ if(p.remain)sum+=' · 제목만으로 판단 어려움 '+p.remain+'권(미분류 유지)';
+ const yl=yearsLine(p.years);
+ let list='';
+ if(p.items.length){
+  const shown=p.items.slice(0,300);
+  list='<details><summary>분류 대상 도서 보기 ('+p.items.length+'권'+(p.items.length>shown.length?' · 상위 '+shown.length+'권 표시':'')+')</summary><div class="v466-list">'+shown.map(it=>'<div class="v466-item"><b>'+escH(it.title)+'</b><span>'+escH(it.to)+'</span></div>').join('')+'</div></details>';
+ }
+ return '<div class="v466-auto v467-en"><p class="v466-sum" role="status"><b>'+escH(sum)+'</b></p>'+(yl?'<p class="v466-years" role="note">연도별 분류 대상: '+escH(yl)+'</p>':'')+list+'<div class="v466-actions"><button type="button" class="btn primary" data-v467="apply" '+(p.can?'':'disabled')+'>'+(p.can?'적용 ('+p.can+'권)':'적용할 도서 없음')+'</button><button type="button" class="btn" data-v467="close">닫기</button></div></div>';
+}
+function onlinePreviewHtml(p){
+ const found=p.items.length;
+ const head='온라인 자동 검색 '+(p.stopped?'중단':'완료')+' · '+p.done+' / '+p.total+'권 검색 · '+found+'권 분류 제안 · 건너뜀 '+p.skipped+'권';
+ let note='검색 범위: '+(p.scope==='dated'?'날짜 있는 책만':'전체(날짜 미확인 포함)');
+ if(p.scope==='dated'&&p.excludedUndated>0)note+=' · 날짜 미확인 '+p.excludedUndated+'권 제외(전체 범위로 다시 검색할 수 있습니다)';
+ let countsTxt='';if(found)countsTxt='<br>'+escH(kindsLine(p.counts));
+ const yl=yearsLine(p.years);
+ let list='';
+ if(found){
+  const shown=p.items.slice(0,300);
+  list='<details open><summary>검색 결과 도서 보기 ('+found+'권'+(found>shown.length?' · 상위 '+shown.length+'권 표시':'')+')</summary><div class="v466-list">'+shown.map(it=>'<div class="v466-item"><b>'+escH(it.title)+'</b><span>'+escH(it.to)+(it.subject&&it.subject!=='미분류'?'<small class="v467-sub">분야 '+escH(it.subject)+'</small>':'')+'</span></div>').join('')+'</div></details>';
+ }
+ return '<div class="v466-auto v467-en"><p class="v466-sum" role="status"><b>'+escH(head)+'</b>'+countsTxt+'</p><p class="v467-note">'+escH(note)+'</p>'+(yl?'<p class="v466-years" role="note">연도별 검색 결과: '+escH(yl)+'</p>':'')+list+'<div class="v466-actions"><button type="button" class="btn primary" data-v467="apply" '+(found?'':'disabled')+'>'+(found?'적용 ('+found+'권)':'적용할 결과 없음')+'</button><button type="button" class="btn" data-v467="close">닫기</button></div></div>';
+}
+function runningHtml(){
+ const r=run||{done:0,total:0,results:[],skipped:0,scope:scope};
+ const pct=r.total?Math.round(r.done/r.total*100):0;
+ return '<div class="v466-auto v467-en"><p class="v466-sum" role="status"><b>온라인 자동 검색 중 '+r.done+' / '+r.total+'권 · 분류 제안 '+r.results.length+'권 · 건너뜀 '+r.skipped+'권</b></p><div class="v467-progress" role="progressbar" aria-valuemin="0" aria-valuemax="'+r.total+'" aria-valuenow="'+r.done+'"><i style="width:'+pct+'%"></i></div><p class="v467-note">검색 범위: '+(r.scope==='dated'?'날짜 있는 책만':'전체(날짜 미확인 포함)')+' · 중단을 누르면 그때까지 찾은 결과로 미리보기를 보여 줍니다.</p><div class="v466-actions"><button type="button" class="btn" data-v467="stop">중단</button></div></div>';
+}
+function appliedHtml(){
+ const r=lastResult||{count:0,counts:{}};
+ return '<div class="v466-auto v467-en"><p class="v466-sum" role="status"><b>'+r.count+'권을 영어책 책 종류로 자동 분류해 저장했습니다.</b><br>'+escH(kindsLine(r.counts||{}))+(r.subjectApplied?' · 분야 제안 '+r.subjectApplied+'권 반영':'')+'</p><div class="v466-actions"><button type="button" class="btn" data-v467="undo">되돌리기</button><button type="button" class="btn primary" data-v467="reset">다시 검사</button></div></div>';
+}
+function undoneHtml(){
+ return '<div class="v466-auto v467-en"><p class="v466-sum" role="status">적용 전 상태로 되돌렸습니다 ('+lastUndo+'권).</p><div class="v466-actions"><button type="button" class="btn primary" data-v467="reset">다시 검사</button></div></div>';
+}
+function renderPanel(){
+ const el=document.getElementById('v467EnPanel');if(!el)return;
+ el.innerHTML=mode==='running'?runningHtml():mode==='preview'?(preview&&preview.source==='online'?onlinePreviewHtml(preview):offlinePreviewHtml(preview)):mode==='applied'?appliedHtml():mode==='undone'?undoneHtml():idleHtml();
+}
+function applyPreview(){
+ if(!preview||!preview.items.length)return;
+ const stamps=[];let n=0,subjApplied=0;
+ const src=preview.source;
+ const applyStore=(store,list,save)=>{
+  let changed=false;
+  const byId=new Map(list.map(x=>[String(x.id),x]));
+  for(const it of preview.items){
+   if(it.store!==store)continue;
+   const b=byId.get(it.id);if(!b)continue;
+   if(kindOf(b)!=='미분류')continue;
+   stamps.push({store:store,id:String(it.id),bookKind:b.bookKind,v467KindAuto:b.v467KindAuto,v467KindSrc:b.v467KindSrc,v463Subject:b.v463Subject,domain:b.domain,v466Auto:b.v466Auto});
+   b.bookKind=it.to;b.v467KindAuto=true;b.v467KindSrc=src==='online'?('online:'+(it.source||'')):'offline';
+   if(src==='online'&&it.subject&&it.subject!=='미분류'){
+    const manual=!!(b.v463Manual||b.v459Manual);
+    const stored=window.v466Auto&&window.v466Auto.storedSubject?window.v466Auto.storedSubject(b):'미분류';
+    if(!manual&&stored==='미분류'){b.v463Subject=it.subject;b.domain=it.subject;b.v466Auto=true;subjApplied++}
+   }
+   changed=true;n++;
+  }
+  if(changed)save(list);
+ };
+ applyStore('books',loadBooks(),list=>saveBooks(list));
+ applyStore('shelf',loadShelf(),list=>write(KEY_SHELF,list));
+ undo=n?{stamps:stamps,at:Date.now(),source:src}:null;
+ lastResult={count:n,counts:Object.assign({},preview.counts),subjectApplied:subjApplied,source:src};
+ preview=null;mode='applied';
+ renderPanel();
+ if(n)toast(n+'권 영어책 책 종류를 자동 분류해 저장했습니다');
+}
+function undoLast(){
+ if(!undo)return;
+ const stamps=undo.stamps.slice();
+ const restore=(store,list,save)=>{
+  let changed=false;
+  const byId=new Map(list.map(x=>[String(x.id),x]));
+  for(const s of stamps){
+   if(s.store!==store)continue;
+   const b=byId.get(s.id);if(!b)continue;
+   for(const k of ['bookKind','v467KindAuto','v467KindSrc','v463Subject','domain','v466Auto']){
+    if(s[k]===undefined)delete b[k];else b[k]=s[k];
+   }
+   changed=true;
+  }
+  if(changed)save(list);
+ };
+ restore('books',loadBooks(),list=>saveBooks(list));
+ restore('shelf',loadShelf(),list=>write(KEY_SHELF,list));
+ lastUndo=stamps.length;undo=null;mode='undone';renderPanel();toast(lastUndo+'권 영어책 책 종류를 되돌렸습니다');
+}
+function normKey(s){return String(s||'').toLowerCase().replace(/[^a-z0-9\uac00-\ud7a3]/g,'')}
+function pickGoogle(d,b,isbn){
+ const items=(d&&d.items)||[];
+ if(!items.length)return null;
+ const tk=normKey(b.title);let best=null,bs=-1;
+ for(const it of items){
+  const v=it&&it.volumeInfo;if(!v)continue;
+  const ids=v.industryIdentifiers||[];
+  const isbnOk=!!isbn&&ids.some(x=>String(x.identifier||'').replace(/-/g,'')===isbn);
+  const vt=normKey(v.title);
+  const titleOk=!!vt&&!!tk&&(vt===tk||vt.indexOf(tk)>=0||tk.indexOf(vt)>=0);
+  if(!isbnOk&&!titleOk)continue;
+  const sc=(isbnOk?10:0)+(titleOk?5:0)+((v.categories||[]).length?1:0)+((Number(v.pageCount)||0)>0?1:0);
+  if(sc>bs){bs=sc;best=v}
+ }
+ return best;
+}
+function pickOpenLibrary(d,b){
+ const docs=(d&&d.docs)||[];const tk=normKey(b.title);let best=null,bs=-1;
+ for(const doc of docs){
+  const dt=normKey(doc.title);
+  const ok=!!dt&&!!tk&&(dt===tk||dt.indexOf(tk)>=0||tk.indexOf(dt)>=0);
+  if(!ok)continue;
+  const sc=(doc.number_of_pages_median?1:0)+(doc.subject&&doc.subject.length?1:0)+(doc.cover_i?1:0);
+  if(sc>bs){bs=sc;best=doc}
+ }
+ return best;
+}
+async function getJson467(url,signal){
+ const r=await fetch(url,{signal:signal});
+ if(!r||!r.ok)throw Error('http:'+(r&&r.status));
+ return r.json();
+}
+async function lookupEn(t,signal){
+ const isbn=normalizeIsbn(t.isbn||'');
+ let meta=null,src='';
+ try{
+  const q=isbn?('isbn:'+isbn):('intitle:'+String(t.title||'').replace(/["'’]/g,' ').trim()+(t.author?' inauthor:'+String(t.author).split(/[,/]/)[0].trim():''));
+  const d=await getJson467('https://www.googleapis.com/books/v1/volumes?'+new URLSearchParams({q:q,maxResults:'5'}),signal);
+  const v=pickGoogle(d,t,isbn);
+  if(v){meta={title:v.title||'',subtitle:v.subtitle||'',authors:v.authors||[],categories:v.categories||[],pageCount:Number(v.pageCount)||0,description:String(v.description||'')};src='google'}
+ }catch(e){if(e&&e.name==='AbortError')throw e}
+ if(!meta||(!(meta.categories||[]).length&&!meta.pageCount)){
+  try{
+   const d=await getJson467('https://openlibrary.org/search.json?'+new URLSearchParams({title:String(t.title||''),author:String(t.author||''),limit:'5'}),signal);
+   const doc=pickOpenLibrary(d,t);
+   if(doc){
+    const om={title:doc.title||'',authors:doc.author_name||[],categories:(doc.subject||[]).slice(0,30),pageCount:Number(doc.number_of_pages_median)||0,description:''};
+    if(!meta)meta=om;else{if(!meta.pageCount)meta.pageCount=om.pageCount;if(!(meta.categories||[]).length)meta.categories=om.categories}
+    if(!src)src='openlibrary';
+   }
+  }catch(e){if(e&&e.name==='AbortError')throw e}
+ }
+ if(!meta)return null;
+ let kind=kindFromMeta(meta);
+ if(!kind)kind=guessEnKind({title:meta.title||t.title,subtitle:meta.subtitle||'',series:'',author:(meta.authors||[]).join(' '),publisher:'',pages:meta.pageCount||t.pages,cat:'영어책읽기'});
+ if(!kind)return null;
+ const subject=subjectFromMeta(meta);
+ return {kind:kind,subject:subject,source:src,pageCount:meta.pageCount||0};
+}
+function paintProgress(){
+ if(mode!=='running'||!run)return;
+ const now=Date.now();
+ if(now-lastPaint<90&&run.done<run.total){if(!paintTimer)paintTimer=setTimeout(()=>{paintTimer=null;lastPaint=0;paintProgress()},95);return}
+ lastPaint=now;
+ const el=document.getElementById('v467EnPanel');if(!el)return;
+ const pct=run.total?Math.round(run.done/run.total*100):0;
+ const bar=el.querySelector('.v467-progress');const txt=el.querySelector('.v466-sum b');const fill=el.querySelector('.v467-progress>i');
+ if(txt)txt.textContent='온라인 자동 검색 중 '+run.done+' / '+run.total+'권 · 분류 제안 '+run.results.length+'권 · 건너뜀 '+run.skipped+'권';
+ if(bar)bar.setAttribute('aria-valuenow',String(run.done));
+ if(fill)fill.style.width=pct+'%';
+}
+async function startOnline(){
+ if(running)return;
+ const sc=scope;
+ const base=enScan(sc);
+ const targets=base.targets.slice();
+ if(!targets.length){
+  preview={source:'online',scope:sc,items:[],counts:{},years:{},total:0,done:0,skipped:0,stopped:false,unclassified:base.unclassified,excludedUndated:base.excludedUndated};
+  mode='preview';renderPanel();return;
+ }
+ running=true;stopReq=false;aborters=[];
+ run={scope:sc,total:targets.length,done:0,skipped:0,results:[],counts:{},years:{},stopped:false,startedAt:Date.now()};
+ mode='running';lastPaint=0;renderPanel();
+ let idx=0;const CONC=Math.min(3,targets.length);
+ const worker=async()=>{
+  while(!stopReq){
+   const i=idx++;if(i>=targets.length)break;
+   const t=targets[i];
+   const ctrl=new AbortController();aborters.push(ctrl);
+   const timer=setTimeout(()=>{try{ctrl.abort()}catch(e){}},8000);
+   let res=null,failed=false;
+   try{res=await lookupEn(t,ctrl.signal)}catch(e){failed=true}
+   clearTimeout(timer);const ai=aborters.indexOf(ctrl);if(ai>=0)aborters.splice(ai,1);
+   if(stopReq&&failed)break;
+   run.done++;
+   if(res&&res.kind){
+    run.results.push({store:t.store,id:t.id,title:t.title,to:res.kind,subject:res.subject||'미분류',source:res.source,year:t.year});
+    run.counts[res.kind]=(run.counts[res.kind]||0)+1;
+    run.years[t.year]=(run.years[t.year]||0)+1;
+   }else run.skipped++;
+   paintProgress();
+  }
+ };
+ try{await Promise.all(Array.from({length:CONC},()=>worker()))}
+ finally{
+  if(paintTimer){clearTimeout(paintTimer);paintTimer=null}
+  running=false;stopReq=false;aborters=[];
+  const stopped=run.stopped||run.done<run.total;
+  preview={source:'online',scope:run.scope,items:run.results,counts:run.counts,years:run.years,total:run.total,done:run.done,skipped:run.skipped,stopped:stopped,unclassified:base.unclassified,excludedUndated:base.excludedUndated};
+  run=null;mode='preview';renderPanel();
+ }
+}
+function stopOnline(){
+ if(!running)return;
+ stopReq=true;if(run)run.stopped=true;
+ for(const c of aborters.slice()){try{c.abort()}catch(e){}}
+}
+document.addEventListener('click',e=>{
+ const sc=e.target.closest&&e.target.closest('[data-v467-scope]');
+ if(sc){if(running)return;scope=sc.dataset.v467Scope==='all'?'all':'dated';renderPanel();return}
+ const t=e.target.closest&&e.target.closest('[data-v467]');if(!t)return;
+ const a=t.dataset.v467;
+ if(a==='offline'){if(running)return;offlinePreview()}
+ else if(a==='online'){if(running)return;startOnline()}
+ else if(a==='stop'){stopOnline()}
+ else if(a==='apply'){applyPreview()}
+ else if(a==='undo'){undoLast()}
+ else if(a==='close'||a==='reset'){if(running)return;mode='idle';preview=null;renderPanel()}
+});
+const prevRender467=render;
+render=function(){
+ const r=prevRender467.apply(this,arguments);
+ try{if(state.page==='settings'&&state.mySub==='autosubj')renderPanel()}catch(e){console.error('v467 en kind',e)}
+ return r;
+};
+window.v467GuessEnglishBookKind=guessEnKind;
+window.v467EnKind={KINDS:KINDS,guess:guessEnKind,kindFromMeta:kindFromMeta,subjectFromMeta:subjectFromMeta,scan:enScan,apply:applyPreview,undo:undoLast,phase:()=>mode,preview:()=>preview,undoState:()=>undo,panel:renderPanel,lookup:lookupEn,startOnline:startOnline,stop:stopOnline,setScope:s=>{scope=s==='all'?'all':'dated'},getScope:()=>scope};
 })();
 </script>
 </html>
