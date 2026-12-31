@@ -93,8 +93,16 @@ android {
         //      Google Books·Open Library categories/pageCount/description 으로 책 종류·분야 제안 → 미리보기 → 적용 → 되돌리기.
         //      네트워크 오류/오프라인은 건너뜀 권수만 안내(앱 멈춤 없음).
         // · 분야 자동 분류(v466)에도 연도별 분포(YYYY년·날짜 미확인) 표시, 대용량(1만 권대) O(N) 적용/되돌리기 최적화.
-        versionCode = 32
-        versionName = "4.6.7"
+        // v4.6.8 북쑥: 한글책 분야 온라인 자동 검색(Google Books → Open Library → categories/subjects/설명 분석 → 문학·수학·과학·사회·기타 제안:
+        //   검색 범위 날짜 있는 책만/전체(날짜 미확인 포함), 언어 범위 전체/한글책만/영어책만, 진행률 M / N권 + 중단, 미리보기(연도별 분포) → 적용 → 되돌리기).
+        // · Google Books HTTP 429 / rateLimitExceeded / quotaExceeded → 이번 배치에서 Google Books 호출 중단하고 Open Library로 자동 전환
+        //   ("Google Books 한도 초과로 Open Library로 전환했습니다" 안내) · 병렬 2·요청 간격 300ms · 설정의 Google Books API 키(key=) 자동 재사용.
+        // · v463GuessSubject 보강: 초등 창작·판타지·추리 시리즈(소능력자들·헌터걸·찰리 9세·암행어사 박아지 등) 우선 문학,
+        //   과학(뇌·유전자·세포·화석·인공지능…), 문학(유령·괴물·마녀·마법·여신·가면·거울…) 키워드 확대(사용자 실제 10권 10/10).
+        // · 자동 분류 스캔 수정: id 없는 책장 도서도 인덱스 키(@idx)로 스캔·적용·되돌리기, 제목 필드 대체(title/bookTitle/name/cleanTitle),
+        //   미리보기에 진단 줄 (읽은 책 X · 책장 Y · ID 없음 Z · 키워드 미매칭 W) 표시(v466·v467 모두).
+        versionCode = 33
+        versionName = "4.6.8"
 
         vectorDrawables {
             useSupportLibrary = true
