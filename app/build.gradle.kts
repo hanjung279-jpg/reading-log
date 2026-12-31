@@ -76,8 +76,15 @@ android {
         // · 기록 탭 B1 3중 중복 수정: 색상 bs453 레벨 배지 1개만 유지하고 베이지 v461-cover-level 배지 제거, v463-bookmeta 는 분야(문학)만 표시.
         // · 기록 탭에서 숨김처럼 보이던 필터 안내: 분야 필터/기록 유형 탭이 적용 중이면 전체 권수와 함께 안내하고 [전체 보기] 로 바로 해제.
         //   날짜 변경·하단 '기록' 탭 재진입·홈 달력 날짜 이동 시 분야/기록 유형 필터 자동 초기화.
-        versionCode = 30
-        versionName = "4.6.5"
+        // v4.6.6 북쑥: 한글책/영어책 자동 분야 분류 강화 + AI 일괄 등록 분야 선택 칩 + 과거 미분류 도서 일괄 자동 분류.
+        // · v463Category/v459.subject(b): 사용자가 직접 지정한 분야(문학/수학/과학/사회/기타, 직접 고른 미분류) 최우선 보존 →
+        //   명시 필드(v459Subject·domain·subject·v459Catalog·bs455Evidence) → 제목·부제·시리즈·독서 유형·출판사 자동 추론(수학→과학→사회→기타→문학).
+        //   예: '페르마, 수리수리 규칙을 찾아라'(챕터북·미분류 저장) → 수학, '내 다리가 부러진 날'(챕터북) → 문학.
+        // · AI 일괄 등록(br425): JSON subject/domain/category/분야 파싱, 없으면 자동 추정, 카드마다 [문학][수학][과학][사회][기타][미분류] 칩,
+        //   등록 시 v463Subject·domain 저장, 복사용 AI 프롬프트에 subject 항목 추가.
+        // · 설정 → 데이터 관리 → '분야 자동 분류': 과거 미분류 도서 미리보기(권수 요약) → 적용(books+shelf 저장) → 되돌리기(Undo), confirm/alert 없음.
+        versionCode = 31
+        versionName = "4.6.6"
 
         vectorDrawables {
             useSupportLibrary = true
